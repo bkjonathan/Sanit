@@ -104,6 +104,29 @@ Lessons are TypeScript data files, validated with zod and prerendered at build t
   `src/content/lessons/scaling/caching.ts • step 1 › sceneState.visible[3]: "queue" is not in scene.nodes`.
 - Body text marks highlights with `**word**` (`parseHighlights`); content is never rendered as HTML.
 
+## Lesson player
+
+`/[locale]/lessons/[slug]/[step]`. Every step has its own prerendered URL, and the URL is the
+source of truth: refreshing keeps the step.
+
+- The player (`src/components/lesson/LessonPlayer.tsx`) is rendered by the lesson **layout**,
+  not the step page. A layout stays mounted while its child segment changes, so moving between
+  steps keeps the stage running. The player reads the step with `useParams()`; the step page only
+  rejects unknown steps.
+- Back/Next, the stepper and ← → call `router.push(…, { scroll: false })`. The shown step changes
+  at once and follows the URL on browser back/forward; quick repeated presses don't bounce back
+  as earlier URLs arrive. Neighbouring steps are prefetched.
+- Keys: ← → step, `R` replay, `Space` pause. Ignored while typing in a field or with a modifier;
+  Space keeps its native meaning on a focused button or link.
+- Server-side, `localizeLesson()` (`src/lib/content/localize.ts`) sends the client only the
+  current language. `nextLesson()` gives the next lesson in course order, or "coming soon".
+- Reaching the last step marks the lesson complete in localStorage (`src/lib/progress/storage.ts`).
+- Layout: two columns from 961px, one below; below 600px the diagram's tags and panel move
+  under the stage.
+- Unknown steps and lessons show the not-found page with `noindex`. With Cache Components and
+  Partial Prefetching the HTTP status of an unlisted path is 200, because it is served from the
+  route's prerendered shell; real paths are all prerendered.
+
 ## Scene engine
 
 The animated isometric stage that every lesson drives through its steps' `sceneState`.
@@ -137,7 +160,8 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
 - `/` redirects to the language picked in the switcher (cookie), else `/my` when the browser
   prefers Myanmar, else `/en` (`src/proxy.ts`). Any other path without a locale prefix is
   redirected the same way.
-- `/[locale]` is the course home; `/[locale]/lessons/[slug]/[step]` is the lesson player.
+- `/[locale]` is the course home; `/[locale]/lessons/[slug]/[step]` is the lesson player (see
+  [Lesson player](#lesson-player)).
 - Unknown pages under a locale use `app/[locale]/not-found.tsx`; URLs that match no route at all
   use `app/global-not-found.tsx` (bilingual), because the root layout sits under `[locale]`.
 
@@ -150,7 +174,8 @@ src/
       layout.tsx                      html/body per locale, fonts, header
       page.tsx                        course home
       not-found.tsx                   localised 404
-      lessons/[slug]/[step]/page.tsx  lesson player
+      lessons/[slug]/layout.tsx       lesson player (stays mounted between steps)
+      lessons/[slug]/[step]/page.tsx  one URL per step
     global-not-found.tsx              404 for unmatched URLs
     sitemap.ts  robots.ts
   components/
@@ -162,9 +187,9 @@ src/
     course.ts                         sections and lesson order
     lessons/<section>/<slug>.ts       one file per lesson
   lib/
+    content/   schema, load, localize, highlight
     i18n/      config, dictionaries (en is the source type, my must match), digits, format,
                paths, metadata, negotiate
-    content/   schema, load, index
     scene/     engine, simulation, flows, geometry, metrics
     progress/  localStorage progress
     theme/     theme ids, init script, browser store

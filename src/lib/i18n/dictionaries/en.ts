@@ -1,5 +1,5 @@
 import type { SectionId } from "@/content/course";
-import type { Level } from "@/lib/content/schema";
+import type { Level, StepKind } from "@/lib/content/schema";
 import type { NodeId } from "@/lib/scene/geometry";
 import type { MetricId, MetricWord } from "@/lib/scene/metrics";
 
@@ -68,7 +68,38 @@ export const en = {
     stepOf: "Step {n} of {total}",
     /** Lesson duration chip. */
     minutes: "{n} min",
-    placeholder: "The lesson player is coming soon.",
+    /** Step count chip. */
+    steps: "{n} steps",
+    /** Breadcrumb: position of the lesson in its section. */
+    lessonOf: "Lesson {n} of {total}",
+    breadcrumb: "Breadcrumb",
+    /** Stepper heading and its navigation label. */
+    inLesson: "In this lesson",
+    stepsNav: "Lesson steps",
+    kinds: {
+      problem: "Problem",
+      insight: "Insight",
+      solution: "Solution",
+      technique: "Technique",
+      tradeoff: "Trade-off",
+      recap: "Recap",
+    } satisfies Record<StepKind, string>,
+    callouts: {
+      watch: "Watch out",
+      key: "Key idea",
+      good: "Good to know",
+      next: "Coming up",
+    },
+    changed: "What changed",
+    changeSigns: { "+": "added", "-": "removed", "~": "changed" },
+    learn: "You'll learn",
+    back: "Back",
+    /** Next button; `{step}` is the next step's short name. */
+    next: "Next: {step}",
+    nextLesson: "Next lesson: {title}",
+    complete: "Lesson complete",
+    /** Keyboard hint, shown with the keys. */
+    hint: { step: "step", replay: "replay", pause: "pause", space: "Space" },
   },
   scene: {
     /** Accessible name of the diagram. `{nodes}` is a list of node names. */
