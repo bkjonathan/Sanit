@@ -15,7 +15,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border-2 border-line px-4 font-bold shadow-[var(--shadow)] ${look} ${className}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-card border-2 border-line px-4 font-bold shadow-card ${look} ${className}`}
       {...props}
     />
   );

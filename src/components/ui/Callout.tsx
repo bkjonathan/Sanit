@@ -2,7 +2,14 @@ import type { ReactNode } from "react";
 
 export type CalloutKind = "watch" | "key" | "good" | "next";
 
-/** Callout box. Task 3 adds per-kind colours (--note-*) and Task 7 the icons. */
+const background: Record<CalloutKind, string> = {
+  watch: "bg-note-watch",
+  key: "bg-note-key",
+  good: "bg-note-good",
+  next: "bg-note-next",
+};
+
+/** Callout box coloured by the theme's --note-* tokens. Task 7 adds the icons. */
 export function Callout({
   kind,
   children,
@@ -13,7 +20,7 @@ export function Callout({
   return (
     <aside
       data-kind={kind}
-      className="rounded-lg border-2 border-line bg-soft p-3 text-ink"
+      className={`rounded-card border-2 border-line p-3 text-ink ${background[kind]}`}
     >
       {children}
     </aside>

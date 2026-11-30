@@ -18,6 +18,17 @@ export const my: Dictionary = {
     label: "ဘာသာစကား",
     names: { en: "English", my: "မြန်မာ" },
   },
+  theme: {
+    label: "Theme",
+    names: {
+      system: "System အတိုင်း",
+      paper: "စက္ကူ",
+      night: "ညဘက်",
+      blueprint: "Blueprint",
+      terminal: "Terminal",
+      contrast: "Contrast မြင့်",
+    },
+  },
   home: {
     tagline: "System design ကို တစ်ဆင့်ချင်း လေ့လာကြမယ်။",
     placeholder: "Course ကို တည်ဆောက်နေဆဲပါ။ Lesson တွေ မကြာခင် ဒီမှာ ပေါ်လာပါမယ်။",

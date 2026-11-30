@@ -1,0 +1,63 @@
+/* Contrast — high-contrast black and white with strong focus rings. Accessibility theme. */
+[data-theme="contrast"] {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --card: #000000;
+  --ink: #ffffff;
+  --mute: #e6e6e6;
+  --line: #ffffff;
+  --soft: #1f1f1f;
+  --grid: #262626;
+  --accent: #ffff00;
+  --accent-ink: #000000;
+  --focus: #ffff00;
+  --shadow: 3px 3px 0 #ffffff;
+  --radius: 8px;
+
+  --ok: #00e676;
+  --warn: #ffd600;
+  --bad: #ff5252;
+
+  --note-watch: #4d0000;
+  --note-key: #001f5c;
+  --note-good: #003d14;
+  --note-next: #403600;
+
+  --node-app-top: #003d99;
+  --node-app-left: #00337f;
+  --node-app-front: #002966;
+  --node-app-right: #001f4d;
+  --node-app-ink: #ffffff;
+  --node-cache-top: #00591c;
+  --node-cache-left: #004d18;
+  --node-cache-front: #004014;
+  --node-cache-right: #003310;
+  --node-cache-ink: #ffffff;
+  --node-db-top: #4d0080;
+  --node-db-left: #42006e;
+  --node-db-front: #38005c;
+  --node-db-right: #2e004a;
+  --node-db-ink: #ffffff;
+  --node-users-top: #000000;
+  --node-users-left: #1a1a1a;
+  --node-users-front: #141414;
+  --node-users-right: #0d0d0d;
+  --node-users-ink: #ffffff;
+
+  --pk-request: #ff9d00;
+  --pk-response: #00ff66;
+  --pk-miss: #ffff00;
+  --pk-fill: #ffffff;
+  --pk-invalidate: #ff3b3b;
+  --pk-notfound: #bdbdbd;
+}
+
+html[data-theme="contrast"] :focus-visible {
+  outline-width: 4px;
+  outline-offset: 3px;
+}
+
+html[data-theme="contrast"] a {
+  text-decoration: underline;
+}

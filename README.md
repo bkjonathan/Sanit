@@ -26,8 +26,9 @@ as a behavioural and visual reference (not code to reuse).
 | `npm run lint`      | Biome lint + format check                               |
 | `npm run format`    | Biome format, writing changes                           |
 | `npm run typecheck` | Generate Next route types, then `tsc --noEmit`          |
+| `npm test`          | Vitest unit tests (`src/**/*.test.ts`)                  |
 
-`lint`, `typecheck` and `build` must all pass before every commit.
+`lint`, `typecheck`, `test` and `build` must all pass before every commit.
 
 ## Deployment
 
@@ -45,6 +46,23 @@ Hosted on Vercel, connected to the GitHub repo through Vercel's Git integration:
   only when a custom domain is added.
 - Vercel Web Analytics and Speed Insights are mounted in `src/app/[locale]/layout.tsx`. They
   collect data only once enabled in the Vercel project dashboard.
+
+## Themes
+
+Five themes plus `system` (follows the OS: `paper` in light mode, `night` in dark):
+`paper` (default light), `night` (default dark), `blueprint`, `terminal`, `contrast`.
+
+- `src/styles/tokens.css` is the token contract. It maps every theme token to a Tailwind
+  utility (`bg-card`, `text-mute`, `fill-node-app-top`…) and removes Tailwind's default palette,
+  so colour literals can't sneak into components. Scene SVG uses `var(--token)` directly.
+- `src/styles/themes/<id>.css` defines every token for one theme. `src/styles/themes.test.ts`
+  fails if a theme misses a token (or adds one outside the contract), and checks WCAG contrast
+  for text (4.5:1) and outlines/focus rings (3:1) in every theme.
+- An inline script in `<head>` (`src/lib/theme/config.ts`) sets `data-theme` on `<html>` before
+  first paint, so there is no flash. The choice is stored in `localStorage`
+  (`scale-notes:theme`) and synced across tabs.
+- To add a token: add it to `tokens.css`, then to every theme file — the test lists what's missing.
+- `/en/dev/themes` (dev server only) shows every token, node and packet colour in the active theme.
 
 ## Routing
 
@@ -79,9 +97,10 @@ src/
     content/   schema, load, index
     scene/     engine, flows, geometry
     progress/  localStorage progress
+    theme/     theme ids, init script, browser store
     fonts.ts  site.ts
   styles/
-    globals.css  tokens.css  themes/
+    globals.css  tokens.css (token contract)  themes/<id>.css  themes.test.ts
   proxy.ts
 reference/caching-prototype.html
 .githooks/commit-msg

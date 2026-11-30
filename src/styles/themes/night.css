@@ -1,0 +1,54 @@
+/* Night — the paper notebook after dark: deep warm charcoal, light ink. Default dark theme. */
+[data-theme="night"] {
+  color-scheme: dark;
+
+  --bg: #191816;
+  --card: #22211e;
+  --ink: #ece7dc;
+  --mute: #a39d91;
+  --line: #7a7366;
+  --soft: #2c2a26;
+  --grid: #2b2925;
+  --accent: #3b4a2c;
+  --accent-ink: #d2ebb4;
+  --focus: #8fb8ff;
+  --shadow: 3px 3px 0 var(--line);
+  --radius: 10px;
+
+  --ok: #7fbf62;
+  --warn: #e8c04a;
+  --bad: #e8695d;
+
+  --note-watch: #4d2a24;
+  --note-key: #2c3147;
+  --note-good: #3b4a2c;
+  --note-next: #4a3d22;
+
+  --node-app-top: #44558a;
+  --node-app-left: #3a4a7a;
+  --node-app-front: #33416c;
+  --node-app-right: #2c385e;
+  --node-app-ink: #eef2fd;
+  --node-cache-top: #4a6a33;
+  --node-cache-left: #405d2c;
+  --node-cache-front: #375126;
+  --node-cache-right: #2f4621;
+  --node-cache-ink: #eef8e2;
+  --node-db-top: #5a4b85;
+  --node-db-left: #4e4175;
+  --node-db-front: #453a68;
+  --node-db-right: #3c325b;
+  --node-db-ink: #f3effd;
+  --node-users-top: #2c2a26;
+  --node-users-left: #22211e;
+  --node-users-front: #1f1e1b;
+  --node-users-right: #1b1a18;
+  --node-users-ink: #ece7dc;
+
+  --pk-request: #e8a052;
+  --pk-response: #7fbf62;
+  --pk-miss: #ecc53a;
+  --pk-fill: #cfd5e0;
+  --pk-invalidate: #ef6a5c;
+  --pk-notfound: #8a857b;
+}

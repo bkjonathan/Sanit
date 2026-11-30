@@ -1,0 +1,61 @@
+/* Terminal — phosphor green on near-black, square corners, monospace everywhere. Dark. */
+[data-theme="terminal"] {
+  color-scheme: dark;
+
+  --bg: #070b07;
+  --card: #0c140c;
+  --ink: #b6f7ad;
+  --mute: #7fc277;
+  --line: #3f9a3a;
+  --soft: #122012;
+  --grid: #0f1c0f;
+  --accent: #1c4a1c;
+  --accent-ink: #d2ffcb;
+  --focus: #ffb000;
+  --shadow: 0 0 0 1px var(--line), 0 0 14px #39ff6a2e;
+  --radius: 0px;
+
+  --ok: #39d353;
+  --warn: #ffb000;
+  --bad: #ff5f56;
+
+  --note-watch: #3a1412;
+  --note-key: #0f2a33;
+  --note-good: #143a14;
+  --note-next: #3a2c08;
+
+  --node-app-top: #1f4d26;
+  --node-app-left: #1a4221;
+  --node-app-front: #16381c;
+  --node-app-right: #122f17;
+  --node-app-ink: #d2ffcb;
+  --node-cache-top: #2d5a12;
+  --node-cache-left: #264d0f;
+  --node-cache-front: #20420d;
+  --node-cache-right: #1a370a;
+  --node-cache-ink: #e2ffc4;
+  --node-db-top: #4a3d0a;
+  --node-db-left: #3f340a;
+  --node-db-front: #362c08;
+  --node-db-right: #2d2507;
+  --node-db-ink: #ffe2a3;
+  --node-users-top: #0c140c;
+  --node-users-left: #0a110a;
+  --node-users-front: #080e08;
+  --node-users-right: #060b06;
+  --node-users-ink: #b6f7ad;
+
+  --pk-request: #ffb000;
+  --pk-response: #39ff6a;
+  --pk-miss: #ffe14d;
+  --pk-fill: #b6f7ad;
+  --pk-invalidate: #ff5f56;
+  --pk-notfound: #4f7a4b;
+}
+
+/* Monospace everywhere — except Burmese, which never uses a monospace font. */
+html[data-theme="terminal"]:not([lang="my"]) body,
+html[data-theme="terminal"]:not([lang="my"])
+  :is(input, button, select, textarea) {
+  font-family: var(--font-mono);
+}

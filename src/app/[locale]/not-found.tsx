@@ -14,7 +14,7 @@ export default async function LocaleNotFound() {
       <p className="text-mute">{dict.notFound.body}</p>
       <Link
         href={`/${locale}`}
-        className="inline-flex min-h-11 items-center self-start font-bold text-accent-ink underline underline-offset-4"
+        className="inline-flex min-h-11 items-center self-start font-bold text-ink underline decoration-2 underline-offset-4"
       >
         {dict.common.backHome}
       </Link>

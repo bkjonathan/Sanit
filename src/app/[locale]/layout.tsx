@@ -3,6 +3,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/shell/Header";
+import { ThemeScript } from "@/components/shell/ThemeScript";
 import { fontVariables } from "@/lib/fonts";
 import { getDictionary, hasLocale, htmlLang, locales } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
@@ -41,7 +42,15 @@ export default async function LocaleLayout({
   const dict = getDictionary(locale);
 
   return (
-    <html lang={htmlLang[locale]} className={fontVariables}>
+    // suppressHydrationWarning: the theme script sets data-theme on <html> before hydration.
+    <html
+      lang={htmlLang[locale]}
+      className={fontVariables}
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-dvh flex-col bg-bg text-ink">
         <a
           href="#main"

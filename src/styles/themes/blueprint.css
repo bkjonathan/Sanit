@@ -1,0 +1,54 @@
+/* Blueprint — engineering drawing: deep blue ground, white and cyan line work. Dark. */
+[data-theme="blueprint"] {
+  color-scheme: dark;
+
+  --bg: #0e2a4f;
+  --card: #123463;
+  --ink: #eaf3ff;
+  --mute: #b0c9ea;
+  --line: #bcd8ff;
+  --soft: #17406f;
+  --grid: #1b4a7d;
+  --accent: #0f5372;
+  --accent-ink: #c4f6ff;
+  --focus: #ffd84d;
+  --shadow: 3px 3px 0 #07182e;
+  --radius: 4px;
+
+  --ok: #6fe3a0;
+  --warn: #ffd84d;
+  --bad: #ff7a6b;
+
+  --note-watch: #5a2a3a;
+  --note-key: #1e4f8a;
+  --note-good: #125750;
+  --note-next: #5a4a1e;
+
+  --node-app-top: #2a6bb0;
+  --node-app-left: #235d9c;
+  --node-app-front: #1e5189;
+  --node-app-right: #184576;
+  --node-app-ink: #f2f8ff;
+  --node-cache-top: #12706f;
+  --node-cache-left: #106463;
+  --node-cache-front: #0e5857;
+  --node-cache-right: #0b4c4b;
+  --node-cache-ink: #f0ffff;
+  --node-db-top: #4a55a8;
+  --node-db-left: #404a95;
+  --node-db-front: #384184;
+  --node-db-right: #303873;
+  --node-db-ink: #f3f4ff;
+  --node-users-top: #123463;
+  --node-users-left: #0f2c55;
+  --node-users-front: #0d264a;
+  --node-users-right: #0b213f;
+  --node-users-ink: #eaf3ff;
+
+  --pk-request: #ffb24d;
+  --pk-response: #7ee08a;
+  --pk-miss: #ffe066;
+  --pk-fill: #eaf3ff;
+  --pk-invalidate: #ff6b5e;
+  --pk-notfound: #8aa4c4;
+}

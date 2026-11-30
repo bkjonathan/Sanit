@@ -16,6 +16,17 @@ export const en = {
     label: "Language",
     names: { en: "English", my: "Myanmar" },
   },
+  theme: {
+    label: "Theme",
+    names: {
+      system: "System",
+      paper: "Paper",
+      night: "Night",
+      blueprint: "Blueprint",
+      terminal: "Terminal",
+      contrast: "High contrast",
+    },
+  },
   home: {
     tagline: "System design, one step at a time.",
     placeholder: "The course is being built. Lessons will appear here soon.",

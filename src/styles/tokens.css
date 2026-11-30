@@ -1,22 +1,71 @@
 /*
- * Design tokens. Components read colours only from these variables.
- * Task 3 adds the full token set and one file per theme in ./themes/;
- * the values below are the default `paper` look from the prototype.
+ * Theme token contract.
+ *
+ * Every `var(--token)` referenced below is a theme token: each file in
+ * ./themes/ must define all of them (enforced by src/styles/themes.test.ts).
+ * Components never use colour literals — only these tokens, either through
+ * the Tailwind utilities mapped here (bg-card, text-mute, fill-node-app-top…)
+ * or directly as var(--token) (scene SVG).
  */
-:root {
-  color-scheme: light;
 
-  --bg: #efe9dc;
-  --card: #f8f4ea;
-  --ink: #272522;
-  --mute: #6d675d;
-  --line: #2a2824;
-  --soft: #e4dccb;
-  --accent: #cfe5b3;
-  --accent-ink: #3d5e1f;
+/* Drop Tailwind's default palette so only theme colours exist. */
+@theme {
+  --color-*: initial;
+}
 
-  --radius: 10px;
-  --shadow: 3px 3px 0 var(--line);
-  --focus-ring: 3px solid var(--accent-ink);
-  --touch-target: 44px;
+@theme inline {
+  /* UI */
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-grid: var(--grid);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-focus: var(--focus);
+  --shadow-card: var(--shadow);
+  --radius-card: var(--radius);
+
+  /* Status */
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+
+  /* Callouts */
+  --color-note-watch: var(--note-watch);
+  --color-note-key: var(--note-key);
+  --color-note-good: var(--note-good);
+  --color-note-next: var(--note-next);
+
+  /* Scene nodes: four isometric faces plus the label colour */
+  --color-node-app-top: var(--node-app-top);
+  --color-node-app-left: var(--node-app-left);
+  --color-node-app-front: var(--node-app-front);
+  --color-node-app-right: var(--node-app-right);
+  --color-node-app-ink: var(--node-app-ink);
+  --color-node-cache-top: var(--node-cache-top);
+  --color-node-cache-left: var(--node-cache-left);
+  --color-node-cache-front: var(--node-cache-front);
+  --color-node-cache-right: var(--node-cache-right);
+  --color-node-cache-ink: var(--node-cache-ink);
+  --color-node-db-top: var(--node-db-top);
+  --color-node-db-left: var(--node-db-left);
+  --color-node-db-front: var(--node-db-front);
+  --color-node-db-right: var(--node-db-right);
+  --color-node-db-ink: var(--node-db-ink);
+  --color-node-users-top: var(--node-users-top);
+  --color-node-users-left: var(--node-users-left);
+  --color-node-users-front: var(--node-users-front);
+  --color-node-users-right: var(--node-users-right);
+  --color-node-users-ink: var(--node-users-ink);
+
+  /* Scene packets */
+  --color-pk-request: var(--pk-request);
+  --color-pk-response: var(--pk-response);
+  --color-pk-miss: var(--pk-miss);
+  --color-pk-fill: var(--pk-fill);
+  --color-pk-invalidate: var(--pk-invalidate);
+  --color-pk-notfound: var(--pk-notfound);
 }

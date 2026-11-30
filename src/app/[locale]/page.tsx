@@ -14,12 +14,12 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         {dict.meta.siteName}
       </h1>
       <p className="text-xl">{dict.home.tagline}</p>
-      <p className="rounded-[var(--radius)] border-2 border-line bg-card p-4 text-mute shadow-[var(--shadow)] leading-loose">
+      <p className="rounded-card border-2 border-line bg-card p-4 text-mute shadow-card leading-loose">
         {dict.home.placeholder}
       </p>
       <Link
         href={`/${locale}/lessons/caching/1`}
-        className="inline-flex min-h-11 items-center self-start font-bold text-accent-ink underline underline-offset-4"
+        className="inline-flex min-h-11 items-center self-start font-bold text-ink underline decoration-2 underline-offset-4"
       >
         {dict.home.previewLink}
       </Link>

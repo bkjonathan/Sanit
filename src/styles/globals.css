@@ -1,15 +1,13 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+@import "./themes/paper.css";
+@import "./themes/night.css";
+@import "./themes/blueprint.css";
+@import "./themes/terminal.css";
+@import "./themes/contrast.css";
+
 @theme inline {
-  --color-bg: var(--bg);
-  --color-card: var(--card);
-  --color-ink: var(--ink);
-  --color-mute: var(--mute);
-  --color-line: var(--line);
-  --color-soft: var(--soft);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --font-myanmar:
     var(--font-noto-myanmar), "Myanmar Text", "Padauk", sans-serif;
@@ -31,7 +29,7 @@ html[lang="my"] body {
 }
 
 :focus-visible {
-  outline: var(--focus-ring);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 

@@ -14,7 +14,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
       </Link>
       <div className="flex items-center gap-2">
         <LocaleSwitcher />
-        <ThemeSwitcher />
+        <ThemeSwitcher label={dict.theme.label} names={dict.theme.names} />
       </div>
     </header>
   );

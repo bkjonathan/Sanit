@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ThemeScript } from "@/components/shell/ThemeScript";
 import { fontVariables } from "@/lib/fonts";
 import { getDictionary, locales } from "@/lib/i18n";
 import "@/styles/globals.css";
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en" className={fontVariables}>
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body className="flex min-h-dvh flex-col items-center justify-center gap-10 bg-bg px-6 text-ink">
         {locales.map((locale) => {
           const dict = getDictionary(locale);
@@ -34,7 +38,7 @@ export default function GlobalNotFound() {
               <p className="text-mute">{dict.notFound.body}</p>
               <Link
                 href={`/${locale}`}
-                className="inline-flex min-h-11 items-center font-bold text-accent-ink underline underline-offset-4"
+                className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-2 underline-offset-4"
               >
                 {dict.common.backHome}
               </Link>

@@ -1,0 +1,55 @@
+/* Paper — warm paper, ink outlines, offset shadows, soft green accent. Default light theme. */
+:root,
+[data-theme="paper"] {
+  color-scheme: light;
+
+  --bg: #efe9dc;
+  --card: #f8f4ea;
+  --ink: #272522;
+  --mute: #6d675d;
+  --line: #2a2824;
+  --soft: #e4dccb;
+  --grid: #d9d0bd;
+  --accent: #cfe5b3;
+  --accent-ink: #2f4a17;
+  --focus: #1f5fbf;
+  --shadow: 3px 3px 0 var(--line);
+  --radius: 10px;
+
+  --ok: #6aa84f;
+  --warn: #e2b21d;
+  --bad: #d9473b;
+
+  --note-watch: #f4c9bf;
+  --note-key: #dfe3f6;
+  --note-good: #cfe5b3;
+  --note-next: #f5dfae;
+
+  --node-app-top: #c9d6f2;
+  --node-app-left: #a9bbe6;
+  --node-app-front: #93a8db;
+  --node-app-right: #7f96cc;
+  --node-app-ink: #1f2a44;
+  --node-cache-top: #cfe5b3;
+  --node-cache-left: #b3d494;
+  --node-cache-front: #9cc47b;
+  --node-cache-right: #86b064;
+  --node-cache-ink: #2c4314;
+  --node-db-top: #ddd3f6;
+  --node-db-left: #c8b9ec;
+  --node-db-front: #bba9e6;
+  --node-db-right: #ab97dc;
+  --node-db-ink: #2c2244;
+  --node-users-top: #f8f4ea;
+  --node-users-left: #e4dccb;
+  --node-users-front: #d9cfba;
+  --node-users-right: #cfc4ad;
+  --node-users-ink: #272522;
+
+  --pk-request: #d9893b;
+  --pk-response: #6aa84f;
+  --pk-miss: #e2b21d;
+  --pk-fill: #3d4451;
+  --pk-invalidate: #d9473b;
+  --pk-notfound: #9a958b;
+}
