@@ -4,6 +4,7 @@ import { ThemeScript } from "@/components/shell/ThemeScript";
 import { fontVariables } from "@/lib/fonts";
 import { getDictionary, locales } from "@/lib/i18n";
 import "@/styles/globals.css";
+import "@/styles/themes";
 
 /**
  * 404 for URLs that match no route. The root layout lives under /[locale],

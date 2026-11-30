@@ -1,12 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
-@import "./themes/paper.css";
-@import "./themes/night.css";
-@import "./themes/blueprint.css";
-@import "./themes/terminal.css";
-@import "./themes/contrast.css";
-
 @theme inline {
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --font-myanmar:

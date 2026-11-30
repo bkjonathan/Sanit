@@ -8,6 +8,7 @@ import { fontVariables } from "@/lib/fonts";
 import { getDictionary, hasLocale, htmlLang, locales } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
 import "@/styles/globals.css";
+import "@/styles/themes";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
