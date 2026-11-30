@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { lessonStepParams } from "@/lib/content";
-import { htmlLang, locales } from "@/lib/i18n";
+import { locales } from "@/lib/i18n";
+import { languageAlternates } from "@/lib/i18n/metadata";
 import { siteUrl } from "@/lib/site";
 
 /** Every locale × page. Task 11 extends this with real lesson content. */
@@ -16,9 +17,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: new URL(`/${locale}${path}`, base).toString(),
       alternates: {
         languages: Object.fromEntries(
-          locales.map((l) => [
-            htmlLang[l],
-            new URL(`/${l}${path}`, base).toString(),
+          Object.entries(languageAlternates(path)).map(([lang, href]) => [
+            lang,
+            new URL(href, base).toString(),
           ]),
         ),
       },

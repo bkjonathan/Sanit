@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ThemeScript } from "@/components/shell/ThemeScript";
 import { fontVariables } from "@/lib/fonts";
-import { getDictionary, locales } from "@/lib/i18n";
+import { getDictionary, htmlLang, locales } from "@/lib/i18n";
 import "@/styles/globals.css";
 import "@/styles/themes";
 
@@ -27,13 +27,9 @@ export default function GlobalNotFound() {
           return (
             <section
               key={locale}
-              lang={locale}
+              // lang switches the font stack and line height (globals.css).
+              lang={htmlLang[locale]}
               className="flex max-w-xl flex-col items-center gap-3 text-center"
-              style={
-                locale === "my"
-                  ? { fontFamily: "var(--font-myanmar)", lineHeight: 1.9 }
-                  : undefined
-              }
             >
               <h1 className="text-2xl font-extrabold">{dict.notFound.title}</h1>
               <p className="text-mute">{dict.notFound.body}</p>

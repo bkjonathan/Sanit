@@ -1,5 +1,10 @@
 import Link from "next/link";
-import type { Dictionary, Locale } from "@/lib/i18n";
+import {
+  type Dictionary,
+  getDictionary,
+  type Locale,
+  locales,
+} from "@/lib/i18n";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
@@ -13,7 +18,14 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         {dict.meta.siteName}
       </Link>
       <div className="flex items-center gap-2">
-        <LocaleSwitcher />
+        <LocaleSwitcher
+          current={locale}
+          label={dict.locale.label}
+          options={locales.map((l) => ({
+            locale: l,
+            label: getDictionary(l).locale.self,
+          }))}
+        />
         <ThemeSwitcher label={dict.theme.label} names={dict.theme.names} />
       </div>
     </header>

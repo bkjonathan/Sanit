@@ -14,6 +14,8 @@ export const en = {
   },
   locale: {
     label: "Language",
+    /** This language's own name, shown in the switcher. */
+    self: "English",
     names: { en: "English", my: "Myanmar" },
   },
   theme: {
@@ -33,7 +35,12 @@ export const en = {
     previewLink: "Preview the lesson player",
   },
   lesson: {
-    step: "Step",
+    /** Heading for a step. `{n}` gets locale digits. */
+    stepTitle: "Step {n}",
+    /** Step counter, e.g. under the stepper. */
+    stepOf: "Step {n} of {total}",
+    /** Lesson duration chip. */
+    minutes: "{n} min",
     placeholder: "The lesson player is coming soon.",
   },
   notFound: {

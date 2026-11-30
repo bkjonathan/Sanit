@@ -5,13 +5,13 @@ import { notFound } from "next/navigation";
 import { Header } from "@/components/shell/Header";
 import { ThemeScript } from "@/components/shell/ThemeScript";
 import { fontVariables } from "@/lib/fonts";
-import { getDictionary, hasLocale, htmlLang, locales } from "@/lib/i18n";
+import { getDictionary, hasLocale, htmlLang, localeParams } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site";
 import "@/styles/globals.css";
 import "@/styles/themes";
 
 export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
+  return localeParams();
 }
 
 export async function generateMetadata({
@@ -27,10 +27,9 @@ export async function generateMetadata({
       template: `%s · ${dict.meta.siteName}`,
     },
     description: dict.meta.description,
-    alternates: {
-      canonical: `/${locale}`,
-      languages: Object.fromEntries(locales.map((l) => [htmlLang[l], `/${l}`])),
-    },
+    // No `alternates` here: metadata merges shallowly, so a layout value
+    // would give every child page the home page's canonical. Each page
+    // sets its own with localeAlternates().
   };
 }
 

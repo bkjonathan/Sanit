@@ -64,10 +64,34 @@ Five themes plus `system` (follows the OS: `paper` in light mode, `night` in dar
 - To add a token: add it to `tokens.css`, then to every theme file — the test lists what's missing.
 - `/en/dev/themes` (dev server only) shows every token, node and packet colour in the active theme.
 
+## Languages (EN / MY)
+
+Every page exists at `/en/...` and `/my/...`; both are prerendered (`localeParams()` in the
+locale layout).
+
+- **Dictionaries:** `src/lib/i18n/dictionaries/en.ts` is the source type; `my.ts` is typed as
+  `Dictionary`, so a missing key is a type error. `src/lib/i18n/dictionaries.test.ts` also fails on
+  empty strings and on `{placeholders}` that differ between the two languages.
+- **Templates:** `interpolate(dict.lesson.stepOf, { n, total }, locale)` fills `{name}`
+  placeholders; number values get the locale's digits.
+- **Digits** (`src/lib/i18n/digits.ts`): in `my`, counters, step numbers, durations and metric
+  values use Myanmar numerals (`၄၅၀ ms`); units stay Latin. Use `formatNumber` / `formatMetric`
+  rather than printing numbers directly.
+- **Switching:** the header `LocaleSwitcher` links to the same path in the other language, so the
+  lesson and step are kept. The pick is stored in the `scale-notes-locale` cookie.
+- **Fonts:** JetBrains Mono for UI/code, Noto Sans Myanmar (Myanmar + Latin subsets) for Burmese.
+  Any `lang="my"` element uses Noto first with a 1.9 line height (`leading-prose` gives prose the
+  locale's line height). Noto also sits behind JetBrains Mono in the mono stack, so Burmese never
+  renders in a monospace font.
+- **SEO:** `<html lang>` is `en` or `my`. Each page sets its own canonical and hreflang alternates
+  (plus `x-default` → English) with `localeAlternates(locale, path)`. Don't set `alternates` in a
+  layout: metadata merges shallowly, so every child page would inherit the layout's canonical.
+
 ## Routing
 
-- `/` redirects to `/my` when the browser prefers Myanmar, otherwise `/en` (`src/proxy.ts`).
-  Any other path without a locale prefix is redirected the same way.
+- `/` redirects to the language picked in the switcher (cookie), else `/my` when the browser
+  prefers Myanmar, else `/en` (`src/proxy.ts`). Any other path without a locale prefix is
+  redirected the same way.
 - `/[locale]` is the course home; `/[locale]/lessons/[slug]/[step]` is the lesson player.
 - Unknown pages under a locale use `app/[locale]/not-found.tsx`; URLs that match no route at all
   use `app/global-not-found.tsx` (bilingual), because the root layout sits under `[locale]`.
@@ -93,7 +117,8 @@ src/
     course.ts                         sections and lesson order
     lessons/<section>/<slug>.ts       one file per lesson
   lib/
-    i18n/      config, dictionaries (en is the source type, my must match), digits, negotiate
+    i18n/      config, dictionaries (en is the source type, my must match), digits, format,
+               paths, metadata, negotiate
     content/   schema, load, index
     scene/     engine, flows, geometry
     progress/  localStorage progress

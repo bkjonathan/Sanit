@@ -13,3 +13,17 @@ export const htmlLang: Record<Locale, string> = {
   en: "en",
   my: "my",
 };
+
+/**
+ * Cookie holding the language the visitor picked in the LocaleSwitcher.
+ * The proxy prefers it over Accept-Language when redirecting `/`.
+ */
+export const LOCALE_COOKIE = "scale-notes-locale";
+
+/** One year, in seconds. */
+export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/** Params for prerendering every locale (`generateStaticParams`). */
+export function localeParams(): { locale: Locale }[] {
+  return locales.map((locale) => ({ locale }));
+}

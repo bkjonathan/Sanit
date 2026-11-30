@@ -1,11 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { locales } from "@/lib/i18n/config";
+import { hasLocale, LOCALE_COOKIE, locales } from "@/lib/i18n/config";
 import { negotiateLocale } from "@/lib/i18n/negotiate";
 
 /**
  * Redirect paths without a locale prefix (`/`, `/lessons/…`) to the
- * visitor's preferred locale: Myanmar when the browser prefers it,
- * English otherwise.
+ * visitor's preferred locale: the language they last picked in the
+ * LocaleSwitcher (cookie), else Myanmar when the browser prefers it,
+ * else English.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -14,7 +15,10 @@ export function proxy(request: NextRequest) {
   );
   if (hasLocalePrefix) return;
 
-  const locale = negotiateLocale(request.headers.get("accept-language"));
+  const picked = request.cookies.get(LOCALE_COOKIE)?.value ?? "";
+  const locale = hasLocale(picked)
+    ? picked
+    : negotiateLocale(request.headers.get("accept-language"));
   const url = request.nextUrl.clone();
   url.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
   return NextResponse.redirect(url);

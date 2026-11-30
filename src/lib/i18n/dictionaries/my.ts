@@ -16,6 +16,7 @@ export const my: Dictionary = {
   },
   locale: {
     label: "ဘာသာစကား",
+    self: "မြန်မာ",
     names: { en: "English", my: "မြန်မာ" },
   },
   theme: {
@@ -35,7 +36,9 @@ export const my: Dictionary = {
     previewLink: "Lesson player ကို ကြိုကြည့်မယ်",
   },
   lesson: {
-    step: "အဆင့်",
+    stepTitle: "အဆင့် {n}",
+    stepOf: "{total} ဆင့်ထဲက အဆင့် {n}",
+    minutes: "{n} မိနစ်",
     placeholder: "Lesson player ကို မကြာခင် ထည့်ပေးပါမယ်။",
   },
   notFound: {
