@@ -1,3 +1,5 @@
+import type { SectionId } from "@/content/course";
+import type { Level } from "@/lib/content/schema";
 import type { NodeId } from "@/lib/scene/geometry";
 import type { MetricId, MetricWord } from "@/lib/scene/metrics";
 
@@ -35,7 +37,29 @@ export const en = {
   home: {
     tagline: "System design, one step at a time.",
     placeholder: "The course is being built. Lessons will appear here soon.",
-    previewLink: "Preview the lesson player",
+  },
+  course: {
+    /** Section titles, keyed by section id (the folder under src/content/lessons/). */
+    sections: {
+      foundations: "Foundations",
+      scaling: "Scaling",
+      "data-storage": "Data & Storage",
+      communication: "Communication",
+      reliability: "Reliability",
+      architecture: "Architecture",
+      security: "Security",
+      shipping: "Shipping",
+      "whole-systems": "Whole Systems",
+    } satisfies Record<SectionId, string>,
+    levels: {
+      beginner: "Beginner",
+      intermediate: "Intermediate",
+      advanced: "Advanced",
+    } satisfies Record<Level, string>,
+    /** Shown on lessons that have no content yet. */
+    comingSoon: "Coming soon",
+    /** Course overview heading on the home page. */
+    overview: "The course",
   },
   lesson: {
     /** Heading for a step. `{n}` gets locale digits. */

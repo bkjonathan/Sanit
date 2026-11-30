@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { lessonStepParams } from "@/lib/content";
+import { hasStep, lessonStepParams } from "@/lib/content";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 import { interpolate } from "@/lib/i18n/format";
 import { localeAlternates } from "@/lib/i18n/metadata";
@@ -27,10 +27,7 @@ export default async function LessonStepPage({
 }: PageProps<"/[locale]/lessons/[slug]/[step]">) {
   const { locale, slug, step } = await params;
   if (!hasLocale(locale)) notFound();
-  const known = lessonStepParams().some(
-    (p) => p.slug === slug && p.step === step,
-  );
-  if (!known) notFound();
+  if (!hasStep(slug, step)) notFound();
   const dict = getDictionary(locale);
 
   return (

@@ -8,20 +8,23 @@
 
 export const VIEWBOX = { width: 640, height: 420 } as const;
 
-export type NodeId =
-  | "users"
-  | "client"
-  | "app"
-  | "cache"
-  | "db"
-  | "lb"
-  | "cdn"
-  | "queue"
-  | "worker"
-  | "replica"
-  | "shard"
-  | "crawler"
-  | "admin";
+export const nodeIds = [
+  "users",
+  "client",
+  "app",
+  "cache",
+  "db",
+  "lb",
+  "cdn",
+  "queue",
+  "worker",
+  "replica",
+  "shard",
+  "crawler",
+  "admin",
+] as const;
+
+export type NodeId = (typeof nodeIds)[number];
 
 export interface Point {
   x: number;

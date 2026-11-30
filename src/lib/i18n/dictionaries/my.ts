@@ -33,7 +33,26 @@ export const my: Dictionary = {
   home: {
     tagline: "System design ကို တစ်ဆင့်ချင်း လေ့လာကြမယ်။",
     placeholder: "Course ကို တည်ဆောက်နေဆဲပါ။ Lesson တွေ မကြာခင် ဒီမှာ ပေါ်လာပါမယ်။",
-    previewLink: "Lesson player ကို ကြိုကြည့်မယ်",
+  },
+  course: {
+    sections: {
+      foundations: "အခြေခံ",
+      scaling: "Scale လုပ်ခြင်း",
+      "data-storage": "Data နှင့် Storage",
+      communication: "ဆက်သွယ်ခြင်း",
+      reliability: "ယုံကြည်စိတ်ချရမှု",
+      architecture: "Architecture",
+      security: "လုံခြုံရေး",
+      shipping: "Ship လုပ်ခြင်း",
+      "whole-systems": "System အပြည့်အစုံ",
+    },
+    levels: {
+      beginner: "အခြေခံ",
+      intermediate: "အလယ်အလတ်",
+      advanced: "အဆင့်မြင့်",
+    },
+    comingSoon: "မကြာခင် လာမယ်",
+    overview: "Course တစ်ခုလုံး",
   },
   lesson: {
     stepTitle: "အဆင့် {n}",

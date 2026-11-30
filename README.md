@@ -87,6 +87,23 @@ locale layout).
   (plus `x-default` → English) with `localeAlternates(locale, path)`. Don't set `alternates` in a
   layout: metadata merges shallowly, so every child page would inherit the layout's canonical.
 
+## Lesson content
+
+Lessons are TypeScript data files, validated with zod and prerendered at build time.
+
+- `src/content/course.ts` is the course map: 9 sections, 40 lessons in order. Section titles live
+  in the dictionaries (`course.sections`); a lesson's title lives here until it has a file.
+- `src/content/lessons/<section>/<slug>.ts` holds one lesson: `export default { … } satisfies
+  LessonInput`. Register it in `src/content/lessons/index.ts` (a test fails if you forget). Lessons
+  without a file show as "coming soon".
+- `src/lib/content/schema.ts` is the schema; the types are inferred from it. Beyond field types it
+  checks references: visible nodes and tag anchors must be in `scene.nodes`, `learn` items must
+  unlock at a real step, the slug and section must match the file path and the course map.
+- Bad content fails the build. Type mistakes fail `tsc` with a file and line; everything else fails
+  prerendering with the file, step and field, e.g.
+  `src/content/lessons/scaling/caching.ts • step 1 › sceneState.visible[3]: "queue" is not in scene.nodes`.
+- Body text marks highlights with `**word**` (`parseHighlights`); content is never rendered as HTML.
+
 ## Scene engine
 
 The animated isometric stage that every lesson drives through its steps' `sceneState`.
