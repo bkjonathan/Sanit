@@ -1,3 +1,5 @@
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/shell/Header";
@@ -51,6 +53,8 @@ export default async function LocaleLayout({
         <main id="main" className="flex flex-1 flex-col">
           {children}
         </main>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

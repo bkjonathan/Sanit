@@ -29,6 +29,23 @@ as a behavioural and visual reference (not code to reuse).
 
 `lint`, `typecheck` and `build` must all pass before every commit.
 
+## Deployment
+
+Production: **<https://sanit.vercel.app>** (`/en`, `/my`)
+
+Hosted on Vercel, connected to the GitHub repo through Vercel's Git integration:
+
+- Push or merge to `main` → **production** deploy to `sanit.vercel.app`.
+- Push any other branch, or open a pull request → **preview** deploy with its own URL,
+  posted on the commit / PR as the "Vercel" status check.
+- Framework preset Next.js; build command and output are Vercel's defaults. Node comes from
+  `engines.node` in `package.json` (`24.x`, matching `.nvmrc`).
+- No environment variables are needed. Absolute URLs (metadata, sitemap, robots) use
+  `VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets automatically; set `NEXT_PUBLIC_SITE_URL`
+  only when a custom domain is added.
+- Vercel Web Analytics and Speed Insights are mounted in `src/app/[locale]/layout.tsx`. They
+  collect data only once enabled in the Vercel project dashboard.
+
 ## Routing
 
 - `/` redirects to `/my` when the browser prefers Myanmar, otherwise `/en` (`src/proxy.ts`).
