@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Scale Notes
 
-## Getting Started
+A bilingual (**English / Myanmar**) interactive system-design course. Each lesson is a
+step-by-step story told with an animated isometric diagram (users, servers, caches,
+databases…), live metric tiles, an explanation card and a stepper.
 
-First, run the development server:
+All text, names, branding and code are our own. The build plan lives in [`PROMPT.md`](PROMPT.md);
+a single-file prototype of the Caching lesson is in [`reference/`](reference/caching-prototype.html)
+as a behavioural and visual reference (not code to reuse).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+
+- Next.js 16 (App Router, Cache Components, React Compiler), React 19, TypeScript `strict`
+- Tailwind CSS 4, with every colour coming from CSS variables in `src/styles/`
+- Biome for linting and formatting
+- npm, Node 24 (see `.nvmrc`)
+- No database: lessons are TypeScript data files, statically generated at build time
+
+## Scripts
+
+| Command             | What it does                                            |
+| ------------------- | ------------------------------------------------------- |
+| `npm run dev`       | Dev server on <http://localhost:3000>                   |
+| `npm run build`     | Production build (prerenders every locale and page)     |
+| `npm start`         | Serve the production build                              |
+| `npm run lint`      | Biome lint + format check                               |
+| `npm run format`    | Biome format, writing changes                           |
+| `npm run typecheck` | Generate Next route types, then `tsc --noEmit`          |
+
+`lint`, `typecheck` and `build` must all pass before every commit.
+
+## Routing
+
+- `/` redirects to `/my` when the browser prefers Myanmar, otherwise `/en` (`src/proxy.ts`).
+  Any other path without a locale prefix is redirected the same way.
+- `/[locale]` is the course home; `/[locale]/lessons/[slug]/[step]` is the lesson player.
+- Unknown pages under a locale use `app/[locale]/not-found.tsx`; URLs that match no route at all
+  use `app/global-not-found.tsx` (bilingual), because the root layout sits under `[locale]`.
+
+## Folder map
+
+```text
+src/
+  app/
+    [locale]/
+      layout.tsx                      html/body per locale, fonts, header
+      page.tsx                        course home
+      not-found.tsx                   localised 404
+      lessons/[slug]/[step]/page.tsx  lesson player
+    global-not-found.tsx              404 for unmatched URLs
+    sitemap.ts  robots.ts
+  components/
+    shell/    Header, Sidebar, ThemeSwitcher, LocaleSwitcher
+    lesson/   LessonPlayer, StepCard, Stepper, MetricTiles, LearnList
+    scene/    Stage, nodes/, PacketLayer, Tag, Panel
+    ui/       Button, Chip, Callout, Kbd
+  content/
+    course.ts                         sections and lesson order
+    lessons/<section>/<slug>.ts       one file per lesson
+  lib/
+    i18n/      config, dictionaries (en is the source type, my must match), digits, negotiate
+    content/   schema, load, index
+    scene/     engine, flows, geometry
+    progress/  localStorage progress
+    fonts.ts  site.ts
+  styles/
+    globals.css  tokens.css  themes/
+  proxy.ts
+reference/caching-prototype.html
+.githooks/commit-msg
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Conventions
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **All UI strings come from the dictionaries** in `src/lib/i18n/dictionaries/`. Never hard-code
+  English or Burmese in a component. Burmese is natural spoken-tech Burmese; technical terms
+  such as *cache*, *database* and *request* stay in English.
+- **All colours come from CSS variables** (`src/styles/tokens.css`, later `themes/`). No hex values
+  in components or scene code.
+- Accessibility: keyboard reachable, visible focus, `prefers-reduced-motion` respected, 44px
+  touch targets.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Commits
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `chore:`, `docs:`,
+  `refactor:`, `test:`, `style:`, `ci:`. A summary line plus a short body, nothing else.
+- **No AI attribution in commit messages or PR descriptions.** No `Co-Authored-By:` lines and no
+  "Generated with …" lines. The `commit-msg` hook in `.githooks/` rejects them. `npm install`
+  enables it through the `prepare` script (`git config core.hooksPath .githooks`).
+- Never force-push to `main` and never rewrite pushed history.

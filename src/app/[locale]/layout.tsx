@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Header } from "@/components/shell/Header";
+import { fontVariables } from "@/lib/fonts";
+import { getDictionary, hasLocale, htmlLang, locales } from "@/lib/i18n";
+import { siteUrl } from "@/lib/site";
+import "@/styles/globals.css";
+
+export function generateStaticParams() {
+  return locales.map((locale) => ({ locale }));
+}
+
+export async function generateMetadata({
+  params,
+}: LayoutProps<"/[locale]">): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(locale)) return {};
+  const dict = getDictionary(locale);
+  return {
+    metadataBase: siteUrl(),
+    title: {
+      default: dict.meta.siteName,
+      template: `%s · ${dict.meta.siteName}`,
+    },
+    description: dict.meta.description,
+    alternates: {
+      canonical: `/${locale}`,
+      languages: Object.fromEntries(locales.map((l) => [htmlLang[l], `/${l}`])),
+    },
+  };
+}
+
+export default async function LocaleLayout({
+  children,
+  params,
+}: LayoutProps<"/[locale]">) {
+  const { locale } = await params;
+  if (!hasLocale(locale)) notFound();
+  const dict = getDictionary(locale);
+
+  return (
+    <html lang={htmlLang[locale]} className={fontVariables}>
+      <body className="flex min-h-dvh flex-col bg-bg text-ink">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-card focus:p-2"
+        >
+          {dict.common.skipToContent}
+        </a>
+        <Header locale={locale} dict={dict} />
+        <main id="main" className="flex flex-1 flex-col">
+          {children}
+        </main>
+      </body>
+    </html>
+  );
+}

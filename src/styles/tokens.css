@@ -1,0 +1,22 @@
+/*
+ * Design tokens. Components read colours only from these variables.
+ * Task 3 adds the full token set and one file per theme in ./themes/;
+ * the values below are the default `paper` look from the prototype.
+ */
+:root {
+  color-scheme: light;
+
+  --bg: #efe9dc;
+  --card: #f8f4ea;
+  --ink: #272522;
+  --mute: #6d675d;
+  --line: #2a2824;
+  --soft: #e4dccb;
+  --accent: #cfe5b3;
+  --accent-ink: #3d5e1f;
+
+  --radius: 10px;
+  --shadow: 3px 3px 0 var(--line);
+  --focus-ring: 3px solid var(--accent-ink);
+  --touch-target: 44px;
+}

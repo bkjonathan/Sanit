@@ -1,0 +1,14 @@
+#!/bin/sh
+# Reject commit messages that carry AI attribution.
+# Enabled by `npm install` (prepare script → git config core.hooksPath .githooks).
+
+msg_file="$1"
+
+# Ignore comment lines git adds to the editor template.
+if grep -v '^#' "$msg_file" | grep -qiE 'co-authored-by|generated with'; then
+  echo "commit-msg: rejected — remove 'Co-Authored-By' / 'Generated with' lines." >&2
+  echo "This repo does not allow AI attribution in commit messages (see README)." >&2
+  exit 1
+fi
+
+exit 0

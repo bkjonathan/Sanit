@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caching · Scale Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Noto+Sans+Myanmar:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm engineering notebook, step by step, bilingual EN / Myanmar
+   IDEA: a lab bench — an isometric model of the system you poke step by step
+   PICTURE: users, app server, cache and database as blocks with live packets
+   COLOUR and TYPE: warm paper, ink outlines with offset shadows, green progress; JetBrains Mono + Noto Sans Myanmar
+   LAYOUT: stage + stepper on the left, explanation card + checklist on the right */
+:root{color-scheme:light dark;
+--bg:light-dark(#efe9dc,#191816);--card:light-dark(#f8f4ea,#22211e);--ink:light-dark(#272522,#ece7dc);--mute:light-dark(#6d675d,#a39d91);
+--line:light-dark(#2a2824,#4a463f);--soft:light-dark(#e4dccb,#2c2a26);--grid:light-dark(#d9d0bd,#2b2925);
+--green:light-dark(#cfe5b3,#3b4a2c);--greenInk:light-dark(#3d5e1f,#c4e3a0);--amber:light-dark(#f5dfae,#4a3d22);--red:light-dark(#f4c9bf,#4d2a24);--redInk:light-dark(#9a2e1e,#f2a596);
+--blue:light-dark(#dfe3f6,#2c3147);--violet:light-dark(#e4dcf5,#352d48);
+--req:#d9893b;--res:#6aa84f;--miss:#e2b21d;--fill:light-dark(#3d4451,#cfd5e0);--inv:#d9473b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 'JetBrains Mono','Noto Sans Myanmar',ui-monospace,monospace;overflow-x:clip}
+body.my{font-family:'Noto Sans Myanmar','Myanmar Text','Padauk','JetBrains Mono',sans-serif}
+body.my .prose,body.my .tx{line-height:1.9}
+body.my .panel div{white-space:normal}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--req);outline-offset:2px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:12px;box-shadow:3px 3px 0 var(--line)}
+header{display:flex;align-items:center;gap:12px;padding:12px max(2vw,12px);border-bottom:1.5px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;margin-right:auto}
+.brand b{background:var(--green);padding:0 4px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:2px 2px 0 var(--line)}
+.seg button{border:0;background:var(--card);padding:8px 12px;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--green);font-weight:700}
+.seg button+button{border-left:1.5px solid var(--line)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:18px max(2vw,12px);max-width:1320px;margin:0 auto}
+.left{display:grid;gap:16px;align-content:start}
+.right{display:grid;gap:16px;align-content:start}
+.head{padding:16px 18px}
+.crumb{color:var(--mute);font-size:12px}
+.titleRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.05;margin:0 auto 0 0;font-weight:800}
+.chip{border:1.5px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;white-space:nowrap}
+.sub{margin:0;color:var(--mute)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.met{border:1.5px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--card);border-left-width:5px;transition:border-color .4s}
+.met small{display:block;font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.02em}
+body.my .met small{text-transform:none;font-family:'Noto Sans Myanmar',sans-serif}
+.met strong{font-size:19px;white-space:nowrap}
+.ok{border-left-color:#6aa84f}.warn{border-left-color:#e2b21d}.bad{border-left-color:#d9473b}
+.stageBox{padding:10px;position:relative}
+#tagList{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}#tagList .tag{position:static;transform:none}
+.stage{position:relative;aspect-ratio:640/420;width:100%;border-radius:8px;overflow:hidden}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;transform:translate(-50%,-50%);font-size:11px;padding:2px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);white-space:nowrap;transition:opacity .35s;pointer-events:none}
+.tag.bad{background:var(--red);color:var(--redInk)}.tag.good{background:var(--green);color:var(--greenInk)}.tag.note{background:var(--amber)}
+.panel{position:absolute;right:3%;top:3%;width:min(46%,300px);font-size:10.5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);box-shadow:2px 2px 0 var(--line);transition:opacity .35s}
+.panel h4{margin:0 0 4px;font-size:10px;letter-spacing:.04em;color:var(--mute);border-bottom:1px solid var(--soft);padding-bottom:3px}
+.panel div{white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.panel .hl{background:var(--green);border-radius:3px}
+.foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 4px 0;font-size:11.5px;color:var(--mute)}
+.foot i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.ctl{margin-left:auto;display:flex;gap:6px}
+.ctl button{width:40px;height:40px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);box-shadow:2px 2px 0 var(--line)}
+.steps{padding:12px 16px}
+.stepsTop{display:flex;justify-content:space-between;font-size:12px;margin-bottom:10px}
+.stepsTop b{letter-spacing:.04em}
+.dots{display:flex;align-items:flex-start;overflow-x:auto;padding:2px 2px 4px}
+.dot{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;position:relative;min-width:34px}
+.dot:not(:last-child)::after{content:"";position:absolute;top:14px;left:calc(50% + 15px);right:calc(-50% + 15px);height:2px;background:var(--soft)}
+.dot.done:not(:last-child)::after{background:var(--line)}
+.dot button{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:12px;font-weight:700;position:relative;z-index:1}
+.dot.done button{background:var(--green)}
+.dot.cur button{background:var(--green);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--line)}
+.dot span{font-size:11px;font-weight:700;margin-top:6px;white-space:nowrap;height:16px}
+.card{padding:16px 18px}
+.kick{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700}
+.pill{font-size:10.5px;padding:2px 9px;border-radius:99px;border:1.5px solid var(--line);background:var(--blue);font-weight:700}
+.pill.problem{background:var(--red)}.pill.solution{background:var(--green)}.pill.insight{background:var(--amber)}.pill.tradeoff{background:var(--violet)}
+h2{font-size:21px;line-height:1.25;margin:10px 0 8px}
+body.my h2{font-family:'Noto Sans Myanmar',sans-serif;line-height:1.6}
+.prose p{margin:0 0 10px}
+.prose ul{margin:0 0 10px;padding-left:18px}.prose li{margin-bottom:6px}
+.prose em{font-style:normal;background:var(--green);padding:0 3px;border-radius:3px}
+.note{display:flex;gap:10px;border:1.5px solid var(--line);border-radius:10px;padding:10px;margin:12px 0;background:var(--amber)}
+.note.key{background:var(--blue)}.note.good{background:var(--green)}.note.watch{background:var(--red)}
+.note b{display:block;font-size:10.5px;letter-spacing:.04em;margin-bottom:2px}
+.note svg{flex:none}
+.chg h5{margin:12px 0 6px;font-size:10.5px;color:var(--mute);letter-spacing:.04em}
+.chg div{display:flex;gap:8px;align-items:baseline;font-size:12.5px;margin-bottom:4px}
+.chg code{flex:none;width:18px;height:18px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:5px;font-weight:800;font-size:12px}
+.chg .p{background:var(--green)}.chg .m{background:var(--red)}.chg .t{background:var(--amber)}
+.nav{display:flex;gap:10px;margin-top:14px}
+.nav button{min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);box-shadow:2px 2px 0 var(--line);padding:0 14px;font-weight:700}
+.nav .next{flex:1;background:var(--green);text-align:left;display:flex;justify-content:space-between;align-items:center}
+.nav button:disabled{opacity:.4;cursor:default}
+.hint{font-size:11px;color:var(--mute);margin-top:8px}
+kbd{border:1px solid var(--mute);border-radius:4px;padding:0 4px;font:inherit}
+.learn{padding:14px 18px}
+.learn h3{margin:0 0 10px;font-size:13px;letter-spacing:.04em}
+.learn div{display:flex;gap:10px;margin-bottom:8px;font-size:13px;align-items:flex-start;transition:color .3s}
+.learn input{appearance:none;flex:none;width:17px;height:17px;border:1.5px solid var(--line);border-radius:4px;margin:3px 0 0;display:grid;place-items:center;background:var(--card)}
+.learn input:checked{background:var(--res)}
+.learn input:checked::after{content:"✓";color:#fff;font-size:12px;font-weight:800}
+.learn .off{color:var(--mute)}
+#cacheG{transition:opacity .6s}
+.fade{animation:fd .35s ease}
+@keyframes fd{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(max-width:960px){.wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{position:static;width:auto;margin-top:8px;font-size:11px}.panel:empty{display:none}.stage .sc{display:none}#tagList{display:flex}.tag{font-size:9.5px}.foot .lg{display:none}h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}#cacheG{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3l10 5-10 5-10-5z" fill="#cfe5b3" stroke="currentColor" stroke-width="1.5"/><path d="M5 13l10 5 10-5M5 18l10 5 10-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>Scale <b>Notes</b></span>
+  </div>
+  <div class="seg" role="group" aria-label="Language">
+    <button id="lenEn" aria-pressed="true">EN</button><button id="lenMy" aria-pressed="false">မြန်မာ</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="left">
+    <section class="box head">
+      <div class="crumb tx" id="crumb"></div>
+      <div class="titleRow"><h1 id="ttl">Caching</h1><span class="chip tx" id="cMin"></span><span class="chip tx" id="cLvl"></span><span class="chip tx" id="cSteps"></span></div>
+      <p class="sub tx" id="sub"></p>
+      <div class="metrics" id="metrics"></div>
+      <div class="stageBox">
+        <div class="stage" id="stage">
+          <svg viewBox="0 0 640 420" aria-label="Animated diagram of users, app server, cache and database">
+            <defs>
+              <pattern id="iso" width="28" height="16" patternUnits="userSpaceOnUse"><path d="M0 8L14 0L28 8L14 16Z" fill="none" stroke="var(--grid)" stroke-width=".8"/></pattern>
+              <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="var(--line)"/></marker>
+            </defs>
+            <rect width="640" height="420" fill="url(#iso)"/>
+            <g id="edges" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="4 4" fill="none">
+              <line x1="225" y1="270" x2="288" y2="228" marker-start="url(#ar)" marker-end="url(#ar)"/>
+              <line x1="372" y1="232" x2="448" y2="290" marker-start="url(#ar)" marker-end="url(#ar)"/>
+              <line id="eC" x1="300" y1="200" x2="232" y2="150" marker-start="url(#ar)" marker-end="url(#ar)"/>
+            </g>
+            <g id="scene"></g>
+            <g id="pk"></g>
+          </svg>
+          <div id="tags"></div>
+        </div>
+        <div class="panel" id="panel"></div>
+        <div id="tagList"></div>
+        <div class="foot tx" id="legend"></div>
+      </div>
+    </section>
+    <section class="box steps">
+      <div class="stepsTop tx"><b id="inLesson"></b><span id="stepOf"></span></div>
+      <div class="dots" id="dots"></div>
+    </section>
+  </div>
+
+  <div class="right">
+    <section class="box card" id="card" aria-live="polite"></section>
+    <section class="box learn" id="learn"></section>
+  </div>
+</div>
+
+<script>
+{
+const MY_DIG='၀၁၂၃၄၅၆၇၈၉';
+const UI={
+ en:{crumb:'02 · Scaling / Lesson 4 of 5',sub:'Keep the most-requested answers somewhere far faster than the database.',min:'14 min',lvl:'Beginner',steps:'13 steps',
+  met:['P95 latency','Cache hit rate','Database CPU','Data shown'],fresh:'fresh',stale:'stale',
+  leg:['request','response','cache miss','cache fill / write','invalidate'],inLesson:'IN THIS LESSON',stepOf:(a,b)=>`Step ${a} of ${b}`,step:(a,b)=>`STEP ${a} / ${b}`,
+  back:'Back',next:'Next',done:'Lesson complete',hint:'<kbd>←</kbd> <kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause',changed:'WHAT CHANGED',learn:"YOU'LL LEARN",
+  users:'20,000 users',kinds:{problem:'PROBLEM',insight:'INSIGHT',solution:'SOLUTION',technique:'TECHNIQUE',tradeoff:'TRADE-OFF',recap:'RECAP'},
+  notes:{watch:'WATCH OUT',key:'KEY IDEA',good:'GOOD TO KNOW',next:'COMING UP'},replay:'Replay',pause:'Pause'},
+ my:{crumb:'၀၂ · Scaling / သင်ခန်းစာ ၄ (၅ ခုထဲက)',sub:'လူအများဆုံး မေးတဲ့ အဖြေတွေကို database ထက် အများကြီး ပိုမြန်တဲ့နေရာမှာ သိမ်းထားခြင်း။',min:'၁၄ မိနစ်',lvl:'အခြေခံ',steps:'၁၃ ဆင့်',
+  met:['P95 ကြာချိန်','Cache hit rate','Database CPU','ပြနေတဲ့ data'],fresh:'အသစ်',stale:'ဟောင်း',
+  leg:['request','အဖြေ (response)','cache miss','cache ဖြည့် / write','ဖျက် (invalidate)'],inLesson:'ဒီသင်ခန်းစာမှာ',stepOf:(a,b)=>`အဆင့် ${a} / ${b}`,step:(a,b)=>`အဆင့် ${a} / ${b}`,
+  back:'နောက်သို့',next:'ရှေ့ဆက်',done:'သင်ခန်းစာ ပြီးပါပြီ',hint:'<kbd>←</kbd> <kbd>→</kbd> အဆင့်ပြောင်း · <kbd>R</kbd> ပြန်ကြည့် · <kbd>Space</kbd> ခဏရပ်',changed:'ဘာပြောင်းသွားလဲ',learn:'သင်ယူရမယ့် အရာများ',
+  users:'user ၂၀,၀၀၀',kinds:{problem:'ပြဿနာ',insight:'သတိပြုမိချက်',solution:'ဖြေရှင်းနည်း',technique:'နည်းစနစ်',tradeoff:'အပေးအယူ',recap:'အနှစ်ချုပ်'},
+  notes:{watch:'သတိထားရန်',key:'အဓိက အယူအဆ',good:'သိထားသင့်တာ',next:'နောက်သင်ခန်းစာ'},replay:'ပြန်ကြည့်',pause:'ခဏရပ်'}};
+
+const LEARN=[[2,'Why the same reads overload a database','read တူတူတွေက database ကို ဘာကြောင့် ဝန်ပိစေလဲ'],[3,'The cache-aside pattern','Cache-aside pattern'],[4,'Why hit rate matters so much','Hit rate ဘာလို့ အရမ်းအရေးကြီးလဲ'],[7,'Stale data, invalidation and eviction','Data ဟောင်း၊ invalidation နဲ့ eviction'],[11,'Stampedes, missing keys and cache layers','Stampede၊ မရှိတဲ့ key တွေနဲ့ cache layer များ']];
+
+const AVG={t:{en:'AVERAGE READ TIME',my:'ပျမ်းမျှ READ ကြာချိန်'},l:[['cache hit  ≈ 1 ms'],['database   ≈ 20 ms'],['80% hits:  0.8×1 + 0.2×20  = 4.8 ms'],['95% hits: 0.95×1 + 0.05×20 = 2 ms',1]]};
+
+// Each step: kind, short names, metrics, scene mode, tags, panel, and bilingual text
+const S=[
+{k:'problem',n:['DB overload','DB ဝန်ပို'],m:[450,0,92,'fresh'],cache:0,mode:'nocache',
+ en:{t:'Every page hits the database',p:['Your shop is getting popular. Every product page asks the database for the same details — name, price, photos — and the database is now running at <em>92% CPU</em>.','Requests wait in line, and the slowest 5% of pages (p95) take almost half a second.'],n:['watch','Databases are usually the hardest piece to scale, because they own the data. Spare them every bit of work they don’t need to do.']},
+ my:{t:'Page တိုင်းက database ကို တိုက်ရိုက်မေးနေတယ်',p:['ဆိုင်က လူကြိုက်များလာပြီ။ Product page တစ်ခုဖွင့်တိုင်း နာမည်၊ ဈေးနှုန်း၊ ပုံ စတဲ့ data တူတူတွေကို database ဆီ ထပ်ခါထပ်ခါ မေးနေရတယ်။ အခု database CPU <em>92%</em> ထိ တက်နေပြီ။','Request တွေ တန်းစီစောင့်ရလို့ အနှေးဆုံး 5% (p95) က တစ်စက္ကန့်ရဲ့ တစ်ဝက်နီးပါး ကြာနေတယ်။'],n:['watch','Database ကို scale လုပ်ရတာ အခက်ဆုံးပဲ — data အစစ်ကို သူကိုင်ထားလို့။ မလိုအပ်တဲ့ အလုပ်တွေကနေ သူ့ကို ကာကွယ်ပေးရမယ်။']}},
+{k:'insight',n:['Same reads','Read တူတူ'],m:[450,0,92,'fresh'],cache:0,mode:'nocache',
+ panel:{t:{en:'WHO READS WHAT',my:'ဘယ်သူ ဘာဖတ်လဲ'},l:[['top 1% of products  → 60% of reads','product ထိပ်ဆုံး 1%  → read 60%'],['top 10% of products → 90% of reads','product ထိပ်ဆုံး 10% → read 90%',1],['the same rows, read again and again','row တူတူကို ထပ်ခါထပ်ခါ ဖတ်နေတာ']]},
+ en:{t:'The same few things, over and over',p:['Look at what is actually being read: a handful of popular products make up most of the traffic. The database rebuilds the same answers thousands of times a minute.','Data that is <em>read often</em> but <em>changes rarely</em> is the perfect thing to keep somewhere closer and faster.'],n:['key','Most real workloads are skewed like this: a few hot items, and a long tail that is rarely read.']},
+ my:{t:'အတူတူ data နည်းနည်းကိုပဲ ထပ်ခါထပ်ခါ',p:['တကယ်ဖတ်နေတာတွေကို ကြည့်လိုက်ရင် လူကြိုက်များတဲ့ product အနည်းငယ်ကပဲ traffic အများစုကို ယူထားတယ်။ Database က တစ်မိနစ်ကို အဖြေတူတူကို အကြိမ်ထောင်ချီ ပြန်တွက်နေရတယ်။','<em>ခဏခဏ ဖတ်</em>ပြီး <em>ခဏခဏ မပြောင်း</em>တဲ့ data က ပိုနီးပြီး ပိုမြန်တဲ့နေရာမှာ သိမ်းထားဖို့ အကောင်းဆုံးပဲ။'],n:['key','လက်တွေ့ system အများစုက ဒီလိုပဲ — hot item နည်းနည်းနဲ့ ခဏခဏ မဖတ်တဲ့ long tail အရှည်ကြီး ရှိတယ်။']}},
+{k:'solution',n:['Add cache','Cache ထည့်'],m:[60,80,25,'fresh'],cache:1,mode:'cache',hit:.8,
+ en:{t:'Put a cache in front',p:['Add an in-memory cache such as Redis or Memcached. The server checks it first: a <em>hit</em> comes back in about a millisecond.','On a <em>miss</em> (amber), the server reads from the database, then saves a copy in the cache for next time. This is the <em>cache-aside</em> pattern.'],n:['good','A cache lookup is one key read from memory: no query planner, no joins, no disk. It is commonly 10–100× faster than the query it replaces.'],ch:[['+','Cache'],['~','80% of reads served from memory'],['~','Database CPU 92% → 25%']]},
+ my:{t:'ရှေ့မှာ cache တစ်ခု ထားလိုက်',p:['Redis သို့မဟုတ် Memcached လို in-memory cache တစ်ခု ထည့်လိုက်။ Server က cache ကို အရင်စစ်တယ် — <em>hit</em> ဖြစ်ရင် 1 millisecond လောက်နဲ့ ပြန်ရတယ်။','<em>Miss</em> ဖြစ်ရင် (ဝါရောင်) database ကနေ ဖတ်ပြီး နောက်တစ်ခါအတွက် cache ထဲ copy တစ်ခု သိမ်းထားတယ်။ ဒါကို <em>cache-aside</em> pattern လို့ ခေါ်တယ်။'],n:['good','Cache lookup ဆိုတာ memory ထဲက key တစ်ခု ယူတာပဲ — query plan မရှိ၊ join မရှိ၊ disk မရှိ။ ပုံမှန် query ထက် ၁၀ ဆကနေ ၁၀၀ ဆအထိ ပိုမြန်တယ်။'],ch:[['+','Cache'],['~','Read 80% ကို memory က ဖြေပေး'],['~','Database CPU 92% → 25%']]}},
+{k:'technique',n:['Hit rate','Hit rate'],m:[25,95,8,'fresh'],cache:1,mode:'cache',hit:.95,panel:AVG,
+ en:{t:'Hit rate is everything',p:['The share of reads the cache answers is the <em>hit rate</em>. Misses are so much slower that small changes in hit rate make a big difference.','Going from 80% to 95% hits more than halves the average read time and cuts database load by three quarters.'],n:['good','Raise hit rate by caching the right data, giving the cache enough memory, and keeping entries long enough to be reused.'],ch:[['~','Hit rate 80% → 95%'],['~','Database CPU 25% → 8%']]},
+ my:{t:'Hit rate က အရေးအကြီးဆုံး',p:['Cache က ဖြေပေးနိုင်တဲ့ read ရာခိုင်နှုန်းကို <em>hit rate</em> လို့ခေါ်တယ်။ Miss က အရမ်းနှေးလို့ hit rate နည်းနည်းပြောင်းတာနဲ့တောင် ကွာခြားချက် ကြီးတယ်။','80% ကနေ 95% ကို တက်လိုက်ရင် ပျမ်းမျှ read time တစ်ဝက်ကျော် လျော့သွားပြီး database load လေးပုံသုံးပုံ လျော့သွားတယ်။'],n:['good','မှန်တဲ့ data ကို cache လုပ်၊ cache ကို memory လုံလောက်အောင်ပေး၊ ပြန်သုံးလို့ရလောက်အောင် entry တွေကို ကြာကြာထားရင် hit rate တက်တယ်။'],ch:[['~','Hit rate 80% → 95%'],['~','Database CPU 25% → 8%']]}},
+{k:'problem',n:['Stale','Data ဟောင်း'],m:[25,95,8,'stale'],cache:1,mode:'stale',hit:1,
+ tags:[{x:200,y:62,c:'bad',en:'price: $20 · stale',my:'ဈေး: $20 · ဟောင်း'},{x:560,y:248,c:'good',en:'price: $25',my:'ဈေး: $25'},{x:150,y:398,c:'bad',en:'users see $20',my:'user တွေ မြင်တာ $20'}],
+ en:{t:'The price changed. The cache didn’t.',p:['An admin changes a price from $20 to $25. The database has the new price, but the cache still holds the old copy — and that is what users see.','A cache is a <em>second copy</em> of the truth. Keeping the copies in sync is the hard part of caching.'],n:['watch','“There are only two hard things in computer science: cache invalidation and naming things.” — Phil Karlton'],ch:[['~','Database: price $20 → $25'],['−','Cache still says $20']]},
+ my:{t:'ဈေးပြောင်းသွားပြီ၊ cache က မပြောင်းဘူး',p:['Admin က ဈေးကို $20 ကနေ $25 ပြောင်းလိုက်တယ်။ Database မှာ ဈေးအသစ် ရောက်ပြီ၊ ဒါပေမဲ့ cache ထဲမှာ copy အဟောင်း ကျန်နေသေးလို့ user တွေက ဈေးအဟောင်းကိုပဲ မြင်နေရတယ်။','Cache ဆိုတာ အမှန်တရားရဲ့ <em>ဒုတိယ copy</em> ပဲ။ Copy တွေကို တစ်ပြေးညီ (sync) ဖြစ်အောင် ထိန်းရတာက caching ရဲ့ အခက်ဆုံးအပိုင်းပဲ။'],n:['watch','“Computer science မှာ ခက်တာ နှစ်ခုပဲ ရှိတယ် — cache invalidation နဲ့ နာမည်ပေးတာ။” — Phil Karlton'],ch:[['~','Database: ဈေး $20 → $25'],['−','Cache မှာ $20 ပဲ ရှိနေသေး']]}},
+{k:'solution',n:['Invalidate','Invalidate'],m:[26,94,9,'fresh'],cache:1,mode:'inval',hit:.94,
+ tags:[{x:200,y:62,c:'good',en:'price: $25 · TTL 60 s',my:'ဈေး: $25 · TTL 60 s'},{x:560,y:248,c:'good',en:'price: $25',my:'ဈေး: $25'},{x:150,y:398,c:'good',en:'users see $25',my:'user တွေ မြင်တာ $25'}],
+ en:{t:'Invalidate on write, expire with a TTL',p:['When data changes, the server writes to the database and <em>deletes</em> the cached copy (red rings). The next read misses and loads the fresh value.','As a safety net, give every entry a <em>TTL</em> (time to live). Even if an invalidation is lost, stale data disappears within a minute.','Why delete instead of overwrite? Two writes racing each other can leave the older value in the cache. Deleting is always safe — the next read reloads the truth.'],n:['good','Pick a TTL by asking how stale is acceptable: seconds for price and stock, hours for a product description.'],ch:[['+','Writes delete the cached copy'],['+','TTL: 60 s'],['~','Users see $25']]},
+ my:{t:'Write လုပ်တိုင်း ဖျက်၊ TTL နဲ့ သက်တမ်းကန့်သတ်',p:['Data ပြောင်းရင် server က database ကို write လုပ်ပြီး cache ထဲက copy ကို <em>ဖျက်</em>လိုက်တယ် (အနီရောင် ကွင်း)။ နောက် read က miss ဖြစ်ပြီး တန်ဖိုးအသစ်ကို ယူလာတယ်။','အရန်အနေနဲ့ entry တိုင်းကို <em>TTL</em> (time to live) ပေးထား။ Invalidation တစ်ခုခု လွတ်သွားရင်တောင် data ဟောင်းက တစ်မိနစ်အတွင်း ပျောက်သွားမယ်။','ဘာလို့ overwrite မလုပ်ဘဲ ဖျက်တာလဲ? Write နှစ်ခု ပြိုင်ဖြစ်ရင် တန်ဖိုးအဟောင်းက cache ထဲ ကျန်ခဲ့နိုင်တယ်။ ဖျက်တာက အမြဲ safe ဖြစ်တယ် — နောက် read က အမှန်ကို ပြန်ယူလာမှာမို့လို့။'],n:['good','“ဘယ်လောက်ဟောင်းရင် လက်ခံနိုင်လဲ” မေးပြီး TTL ရွေးပါ — ဈေး၊ stock ဆို စက္ကန့်ပိုင်း၊ product description ဆို နာရီပိုင်း။'],ch:[['+','Write တိုင်း cache copy ကို ဖျက်'],['+','TTL: 60 s'],['~','User တွေ $25 ကို မြင်ရပြီ']]}},
+{k:'tradeoff',n:['Eviction','Eviction'],m:[30,92,12,'fresh'],cache:1,mode:'evict',hit:.92,
+ tags:[{x:200,y:62,c:'note',en:'memory full',my:'memory ပြည့်ပြီ'},{x:150,y:398,c:'good',en:'users see $25',my:'user တွေ မြင်တာ $25'}],
+ panel:{t:{en:'LEAST RECENTLY USED',my:'နောက်ဆုံးသုံးတာ အကြာဆုံး (LRU)'},l:[['product:42    used 1 s ago','product:42    1 s အရင်က သုံး'],['product:7     used 4 s ago','product:7     4 s အရင်က သုံး'],['product:913   used 2 min ago','product:913   2 မိနစ်အရင်က'],['evict product:5 · unused 3 h','ထုတ်မယ် product:5 · 3 နာရီ မသုံး',1]]},
+ en:{t:'Memory runs out',p:['The cache can’t hold everything — memory is expensive. When it is full, something must leave to make room.','The common rule is <em>LRU</em>: evict whatever was used least recently. Hot items stay; the long tail rotates through.','The main alternative, <em>LFU</em>, evicts the least frequently used entry — better when a burst of one-off reads would otherwise push out the real favourites.'],n:['key','A cache only needs to hold the hot set. 10% of the data can easily serve 90% of reads.'],ch:[['+','Cache full'],['~','Least recently used entries evicted'],['~','Hit rate 94% → 92%']]},
+ my:{t:'Memory ပြည့်သွားတယ်',p:['Cache က အကုန်မသိမ်းနိုင်ဘူး — memory က ဈေးကြီးတယ်။ ပြည့်သွားရင် နေရာလွတ်ဖို့ တစ်ခုခုကို ထုတ်ပစ်ရမယ်။','အသုံးများတဲ့ စည်းမျဉ်းက <em>LRU</em> — နောက်ဆုံးသုံးခဲ့တာ အကြာဆုံး entry ကို ထုတ်တယ်။ Hot item တွေ ကျန်နေပြီး long tail က အလှည့်ကျ ဝင်ထွက်နေတယ်။','နောက်တစ်နည်း <em>LFU</em> က အသုံးနည်းဆုံး entry ကို ထုတ်တယ် — တစ်ခါသုံး read တွေ အများကြီး ဝင်လာပြီး တကယ်လူကြိုက်တာတွေကို တွန်းထုတ်မှာ စိုးရင် ပိုကောင်းတယ်။'],n:['key','Cache က hot set ကိုပဲ သိမ်းဖို့ လိုတယ်။ Data 10% နဲ့ read 90% ကို အလွယ်တကူ ဖြေပေးနိုင်တယ်။'],ch:[['+','Cache ပြည့်ပြီ'],['~','LRU entry တွေကို ထုတ်ပစ်'],['~','Hit rate 94% → 92%']]}},
+{k:'problem',n:['Stampede','Stampede'],m:[1300,45,100,'fresh'],cache:1,mode:'stampede',hit:.5,
+ tags:[{x:200,y:62,c:'bad',en:'home page · expired',my:'home page · သက်တမ်းကုန်'},{x:560,y:248,c:'bad',en:'2,000 identical queries',my:'query တူတူ ၂,၀၀၀'},{x:150,y:398,c:'note',en:'everyone opens the home page',my:'လူတိုင်း home page ဖွင့်နေ'}],
+ en:{t:'Case: the cache stampede',p:['The home page is the hottest key in the cache — 2,000 reads a second. Its TTL runs out. In that instant, every one of those requests misses and goes to the database for the same answer.','The database, used to 8% load, is hit by a wall of identical queries and stalls. This is a <em>cache stampede</em>, also called a thundering herd.'],n:['watch','The more popular a key, the more dangerous its expiry.'],ch:[['−','Hot key “home page” expires'],['+','2,000 simultaneous misses'],['~','Database CPU 8% → 100%']]},
+ my:{t:'Case: cache stampede',p:['Home page က cache ထဲက အပူဆုံး key — တစ်စက္ကန့်ကို read ၂,၀၀၀။ သူ့ TTL ကုန်သွားတယ်။ အဲ့ခဏမှာပဲ request အားလုံး miss ဖြစ်ပြီး အဖြေတူတူအတွက် database ဆီ တပြိုင်နက် ပြေးကုန်တယ်။','8% load ပဲ နေကျ database ကို query တူတူတွေ နံရံလို ဝင်တိုက်လို့ ရပ်သွားတယ်။ ဒါကို <em>cache stampede</em> (thundering herd) လို့ ခေါ်တယ်။'],n:['watch','Key လူကြိုက်များလေ၊ expire ဖြစ်တာ အန္တရာယ်များလေပဲ။'],ch:[['−','Hot key “home page” expire ဖြစ်'],['+','Miss ၂,၀၀၀ တပြိုင်နက်'],['~','Database CPU 8% → 100%']]}},
+{k:'solution',n:['One fetch','တစ်ခါပဲ fetch'],m:[28,94,9,'fresh'],cache:1,mode:'coalesce',hit:.94,
+ tags:[{x:200,y:62,c:'good',en:'home page · refreshed early',my:'home page · စောစော refresh'},{x:560,y:248,c:'good',en:'1 query per expiry',my:'expire တစ်ခါ query တစ်ခု'},{x:330,y:148,c:'note',en:'others wait a few ms',my:'ကျန်သူတွေ ms အနည်းငယ် စောင့်'}],
+ en:{t:'Let one request refill it',p:['Fix it with <em>request coalescing</em>: the first miss takes a short lock and fetches from the database, while everyone else waits a few milliseconds for that single result.','Add two more habits: refresh hot keys a little <em>before</em> they expire, and add random <em>jitter</em> to TTLs so many keys don’t expire at the same moment.'],n:['good','Libraries call this “single-flight”. CDNs do the same at the edge (“request collapsing”).'],ch:[['+','One fetch per expired key'],['+','Early refresh + TTL jitter'],['~','Database CPU 100% → 9%']]},
+ my:{t:'Request တစ်ခုတည်းကိုပဲ ပြန်ဖြည့်ခိုင်း',p:['<em>Request coalescing</em> နဲ့ ဖြေရှင်းမယ် — ပထမ miss က lock ခဏယူပြီး database ကနေ fetch လုပ်တယ်၊ ကျန်တဲ့သူတွေက အဲ့ result တစ်ခုတည်းကို millisecond အနည်းငယ် စောင့်တယ်။','နောက်ထပ် အလေ့အကျင့် နှစ်ခု — hot key တွေကို expire မဖြစ်<em>ခင်</em> နည်းနည်းစောပြီး refresh လုပ်၊ key တွေ တပြိုင်နက် expire မဖြစ်အောင် TTL ကို random <em>jitter</em> ထည့်။'],n:['good','Library တွေက ဒါကို “single-flight” လို့ ခေါ်တယ်။ CDN တွေကလည်း edge မှာ ဒီလိုပဲ လုပ်တယ် (“request collapsing”)။'],ch:[['+','Expire ဖြစ်တဲ့ key တစ်ခုကို fetch တစ်ခါပဲ'],['+','စောစော refresh + TTL jitter'],['~','Database CPU 100% → 9%']]}},
+{k:'problem',n:['Missing keys','မရှိတဲ့ key'],m:[520,50,85,'fresh'],cache:1,mode:'crawl',hit:.95,crawler:1,
+ tags:[{x:560,y:248,c:'bad',en:'0 rows found',my:'row ၀ ခု တွေ့'},{x:200,y:62,c:'note',en:'nothing to cache',my:'cache လုပ်စရာ မရှိ'},{x:150,y:398,c:'note',en:'real users + a crawler guessing IDs',my:'user အစစ် + ID ခန့်မှန်းနေတဲ့ crawler'}],
+ en:{t:'Case: asking for what isn’t there',p:['A crawler — or an attacker — requests product IDs that don’t exist: /product/99900017, …18, …19. Each one misses the cache, reaches the database, finds nothing, and so leaves nothing to cache.','Every such request is a guaranteed miss, however often it repeats. The cache gives zero protection. This is <em>cache penetration</em>.'],n:['watch','Cache-aside only remembers answers. “No such row” is an answer too — forget to store it and you pay for it every time.'],ch:[['+','Requests for IDs that don’t exist'],['~','Half of all reads now miss'],['~','Database CPU 9% → 85%']]},
+ my:{t:'Case: မရှိတာကို လာမေးနေတယ်',p:['Crawler (ဒါမှမဟုတ် attacker) တစ်ခုက မရှိတဲ့ product ID တွေကို လာတောင်းတယ် — /product/99900017, …18, …19။ တစ်ခုချင်းစီ cache မှာ miss ဖြစ်၊ database ရောက်၊ ဘာမှမတွေ့၊ ဒါကြောင့် cache လုပ်စရာလည်း ဘာမှ မကျန်ဘူး။','ဒီလို request တိုင်းက ဘယ်နှစ်ခါ ထပ်လာလာ miss ဖြစ်မှာ သေချာတယ်။ Cache က ဘာမှ ကာကွယ်မပေးနိုင်ဘူး။ ဒါကို <em>cache penetration</em> လို့ ခေါ်တယ်။'],n:['watch','Cache-aside က အဖြေတွေကိုပဲ မှတ်ထားတယ်။ “ဒီ row မရှိဘူး” ဆိုတာလည်း အဖြေတစ်ခုပဲ — မသိမ်းထားရင် အကြိမ်တိုင်း ပေးဆပ်ရမယ်။'],ch:[['+','မရှိတဲ့ ID တွေအတွက် request'],['~','Read တစ်ဝက် miss ဖြစ်နေ'],['~','Database CPU 9% → 85%']]}},
+{k:'solution',n:['Bloom filter','Bloom filter'],m:[28,95,9,'fresh'],cache:1,mode:'bloom',hit:.95,crawler:1,
+ tags:[{x:200,y:62,c:'good',en:'“not found” · TTL 30 s',my:'“မတွေ့” · TTL 30 s'},{x:330,y:282,c:'good',en:'bloom filter',my:'bloom filter'},{x:150,y:398,c:'note',en:'real users + a crawler guessing IDs',my:'user အစစ် + ID ခန့်မှန်းနေတဲ့ crawler'}],
+ panel:{t:{en:'BLOOM FILTER · 12 M IDS IN 15 MB',my:'BLOOM FILTER · ID ၁၂ သန်း / 15 MB'},l:[['is product:99900017 real?','product:99900017 တကယ်ရှိလား?'],['“definitely not” → 404, no lookup','“လုံးဝမရှိ” → 404၊ ဘာမှမရှာ',1],['“probably yes” → cache, then DB','“ရှိနိုင်တယ်” → cache၊ ပြီးမှ DB'],['never wrong about a “no”','“မရှိ” လို့ပြောရင် ဘယ်တော့မှ မမှား']]},
+ en:{t:'Remember the “no” as well',p:['First fix: <em>negative caching</em>. Store “not found” in the cache with a short TTL, so a repeated request for the same missing ID stops at the cache.','But a crawler rarely repeats itself. For that, keep a <em>Bloom filter</em> of every real ID in the server’s memory: a compact bit set that answers “definitely not” or “probably yes” in microseconds. Impossible IDs get a 404 without touching the cache or the database.'],n:['good','A Bloom filter never says “no” to a key that exists; it occasionally says “maybe” to one that doesn’t. A 1% false-positive rate costs only about 10 bits per key.'],ch:[['+','Cache “not found” · TTL 30 s'],['+','Bloom filter of real IDs on the server'],['~','Database CPU 85% → 9%']]},
+ my:{t:'“မရှိဘူး” ဆိုတာကိုလည်း မှတ်ထား',p:['ပထမနည်း — <em>negative caching</em>။ “not found” ကိုလည်း TTL တိုတိုနဲ့ cache ထဲ သိမ်းထား၊ ဒါဆို မရှိတဲ့ ID တူတူကို ထပ်မေးရင် cache မှာတင် ရပ်သွားမယ်။','ဒါပေမဲ့ crawler က ID တူတူ ထပ်မမေးတတ်ဘူး။ အဲ့အတွက် server memory ထဲမှာ ID အစစ်အားလုံးရဲ့ <em>Bloom filter</em> ထားပါ — “လုံးဝမရှိဘူး” ဒါမှမဟုတ် “ရှိနိုင်တယ်” ကို microsecond အတွင်း ဖြေပေးတဲ့ bit set သေးသေးလေး။ မဖြစ်နိုင်တဲ့ ID တွေက cache နဲ့ database ကို မထိဘဲ 404 ရသွားမယ်။'],n:['good','Bloom filter က ရှိတဲ့ key ကို “မရှိဘူး” လို့ ဘယ်တော့မှ မပြောဘူး၊ မရှိတဲ့ key ကို တခါတလေ “ရှိနိုင်တယ်” လို့ ပြောတတ်တယ်။ False positive 1% အတွက် key တစ်ခုကို 10 bits လောက်ပဲ ကုန်တယ်။'],ch:[['+','“မတွေ့” ကို cache · TTL 30 s'],['+','Server ပေါ်မှာ ID အစစ်တွေရဲ့ Bloom filter'],['~','Database CPU 85% → 9%']]}},
+{k:'insight',n:['Layers','Layers'],m:[25,95,8,'fresh'],cache:1,mode:'cache',hit:.95,
+ tags:[{x:150,y:398,c:'good',en:'users see $25',my:'user တွေ မြင်တာ $25'}],
+ panel:{t:{en:'WHERE A READ CAN STOP',my:'READ တစ်ခု ဘယ်မှာ ရပ်နိုင်လဲ'},l:[['browser cache      0 ms · per user','browser cache      0 ms · user တစ်ယောက်ချင်း'],['CDN edge          ~10 ms · per city','CDN edge          ~10 ms · မြို့အလိုက်'],['in-process memory ~0 ms · per server','in-process memory ~0 ms · server အလိုက်'],['shared cache      ~1 ms',0,1],['database          ~20 ms']]},
+ en:{t:'Caches everywhere',p:['The cache we built is just one layer. A request may be answered by the browser cache, a CDN, an in-process cache on the server, a shared cache like Redis, or the database’s own memory.','The closer to the user, the faster and cheaper the hit — and the harder it is to invalidate.'],n:['key','Much of “making it fast” is deciding what to cache, where, and for how long.']},
+ my:{t:'Cache တွေ နေရာတိုင်းမှာ',p:['ကျွန်တော်တို့ ဆောက်ခဲ့တဲ့ cache က layer အများကြီးထဲက တစ်ခုပဲ။ Request တစ်ခုကို browser cache၊ CDN၊ server ထဲက in-process cache၊ Redis လို shared cache၊ ဒါမှမဟုတ် database ရဲ့ ကိုယ်ပိုင် memory က ဖြေပေးနိုင်တယ်။','User နဲ့ နီးလေ hit က မြန်ပြီး သက်သာလေ — ဒါပေမဲ့ invalidate လုပ်ရ ခက်လေပဲ။'],n:['key','“မြန်အောင်လုပ်တယ်” ဆိုတာ အများစုက ဘာကို၊ ဘယ်မှာ၊ ဘယ်လောက်ကြာကြာ cache လုပ်မလဲ ဆုံးဖြတ်တာပဲ။']}},
+{k:'recap',n:['Recap','အနှစ်ချုပ်'],m:[25,95,8,'fresh'],cache:1,mode:'cache',hit:.95,
+ tags:[{x:150,y:398,c:'good',en:'users see $25',my:'user တွေ မြင်တာ $25'}],
+ en:{t:'Recap',li:['Cache answers that are read often and change rarely.','Cache-aside: check the cache, fall back to the database, then fill the cache.','Hit rate drives both speed and database load.','Plan for staleness: invalidate on write, add a TTL, evict with LRU.','Protect hot keys from stampedes: one fetch, early refresh, jittered TTLs.','Cache “not found” too, and screen impossible keys with a Bloom filter.'],n:['next','Content Delivery — caching files on servers spread around the world, close to your users.']},
+ my:{t:'အနှစ်ချုပ်',li:['ခဏခဏ ဖတ်ပြီး ခဏခဏ မပြောင်းတဲ့ အဖြေတွေကို cache လုပ်ပါ။','Cache-aside — cache ကို အရင်စစ်၊ မရှိရင် database ကဖတ်၊ ပြီးရင် cache ထဲ ဖြည့်။','Hit rate က speed ရော database load ကိုပါ ဆုံးဖြတ်တယ်။','Data ဟောင်းအတွက် ကြိုစီစဉ်ပါ — write တိုင်း invalidate၊ TTL ထည့်၊ LRU နဲ့ evict။','Hot key တွေကို stampede ကနေ ကာကွယ် — fetch တစ်ခါပဲ၊ စောစော refresh၊ TTL jitter။','“မတွေ့” ကိုလည်း cache လုပ်ပြီး မဖြစ်နိုင်တဲ့ key တွေကို Bloom filter နဲ့ စစ်ထုတ်ပါ။'],n:['next','Content Delivery (CDN) — ကမ္ဘာအနှံ့ user တွေနဲ့ နီးတဲ့ server တွေမှာ file တွေကို cache လုပ်ခြင်း။']}}
+];
+const N=S.length;
+
+// ---------- state ----------
+let lang='en',cur=0,paused=false,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+try{lang=localStorage.getItem('sn-lang')||'en'}catch(e){}
+const $=id=>document.getElementById(id);
+const num=v=>lang==='my'?String(v).replace(/\d/g,d=>MY_DIG[d]):String(v);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- static scene ----------
+function hex(cx,cy,rx,ry,d,top,l,f,r){
+  const v=[...Array(6)].map((_,k)=>[cx+rx*Math.cos(k*Math.PI/3),cy+ry*Math.sin(k*Math.PI/3)]);
+  const face=(a,b,c)=>`<polygon points="${v[a]} ${v[b]} ${v[b][0]},${v[b][1]+d} ${v[a][0]},${v[a][1]+d}" fill="${c}" stroke="var(--line)" stroke-width="1.3" stroke-linejoin="round"/>`;
+  return `<ellipse cx="${cx}" cy="${cy+d+ry*.9}" rx="${rx*1.05}" ry="${ry*.55}" fill="var(--line)" opacity=".12"/>`+face(0,1,r)+face(1,2,f)+face(2,3,l)+`<polygon points="${v.join(' ')}" fill="${top}" stroke="var(--line)" stroke-width="1.3" stroke-linejoin="round"/>`;
+}
+function person(x,y,c){return `<rect x="${x-4.5}" y="${y-12}" width="9" height="13" rx="4.5" fill="${c}" stroke="var(--line)" stroke-width="1"/><circle cx="${x}" cy="${y-16}" r="3.8" fill="#f4e6d4" stroke="var(--line)" stroke-width="1"/>`}
+function buildScene(){
+  const cols=['#b9a6e3','#9fc58a','#e9b46a','#8fb3e0','#f0d27a','#d9a3b8'];
+  let ppl=[];for(let i=0;i<5;i++)for(let j=0;j<4;j++)ppl.push([150+(i-j)*19,286+(i+j)*9.5,cols[(i*3+j)%6]]);
+  ppl.sort((a,b)=>a[1]-b[1]);
+  const plat=`<polygon points="35,322 150,380 265,322 265,312 150,370 35,312" fill="var(--soft)" stroke="var(--line)" stroke-width="1.3"/><polygon points="35,312 150,254 265,312 150,370" fill="var(--card)" stroke="var(--line)" stroke-width="1.3"/>`;
+  const app=hex(330,205,48,27,26,'#c9d6f2','#a9bbe6','#93a8db','#7f96cc')+`<g fill="#1f2a44" font-size="11" font-weight="700" text-anchor="middle"><rect x="321" y="183" width="18" height="11" rx="2" fill="none" stroke="#1f2a44" stroke-width="1.3"/><line x1="324" y1="188.5" x2="336" y2="188.5" stroke="#1f2a44" stroke-width="1.2"/><text x="330" y="206">App</text><text x="330" y="218">Server</text></g>`;
+  const cache=`<g id="cacheG">`+hex(200,118,44,25,24,'#cfe5b3','#b3d494','#9cc47b','#86b064')+`<g text-anchor="middle" fill="#2c4314"><path d="M201 95l-6 10h5l-2 8 7-11h-5l2-7z" fill="none" stroke="#2c4314" stroke-width="1.3" stroke-linejoin="round"/><text x="200" y="125" font-size="11" font-weight="700">Cache</text><text x="200" y="136" font-size="8">in memory</text></g><g id="memBar" opacity="0"><rect x="172" y="146" width="56" height="7" rx="3" fill="var(--card)" stroke="var(--line)"/><rect x="173" y="147" width="54" height="5" rx="2" fill="#e2b21d"/></g></g>`;
+  const db=`<ellipse cx="480" cy="338" rx="36" ry="10" fill="var(--line)" opacity=".12"/><path id="dbSide" d="M448 285 L448 327 A32 13 0 0 0 512 327 L512 285 Z" fill="#c8b9ec" stroke="var(--line)" stroke-width="1.3"/><path d="M448 306 A32 13 0 0 0 512 306" fill="none" stroke="var(--line)" stroke-width="1" opacity=".5"/><ellipse id="dbTop" cx="480" cy="285" rx="32" ry="13" fill="#ddd3f6" stroke="var(--line)" stroke-width="1.3"/><g fill="none" stroke="#2c2244" stroke-width="1.2"><ellipse cx="480" cy="283" rx="7" ry="3"/><path d="M473 283v6a7 3 0 0 0 14 0v-6"/></g>`;
+  const crawler=`<g id="crawlG" opacity="0"><rect x="52" y="232" width="20" height="16" rx="4" fill="#f4c9bf" stroke="var(--line)" stroke-width="1.2"/><circle cx="58" cy="240" r="2" fill="var(--line)"/><circle cx="66" cy="240" r="2" fill="var(--line)"/><line x1="62" y1="232" x2="62" y2="226" stroke="var(--line)" stroke-width="1.2"/><circle cx="62" cy="225" r="2" fill="#d9473b"/><rect x="55" y="248" width="14" height="12" rx="3" fill="#e79a8a" stroke="var(--line)" stroke-width="1.2"/><text x="62" y="272" font-size="8" text-anchor="middle" fill="var(--ink)">crawler</text></g>`;
+  $('scene').innerHTML=plat+ppl.map(p=>person(...p)).join('')+crawler+cache+app+db;
+}
+
+// ---------- packets ----------
+const P={U:[225,270],A1:[288,228],A2:[300,198],A3:[372,232],C:[232,150],D:[448,290],B:[76,250]};
+const COL={req:'var(--req)',res:'var(--res)',miss:'var(--miss)',fill:'var(--fill)',inv:'var(--inv)',nf:'#9a958b'};
+let pk=[],t=0,last=0,timers={};
+function leg(a,b,c,d,extra){return Object.assign({a:P[a],b:P[b],c,d},extra||{})}
+function dbD(){return 500+metric[2]*9}
+function spawn(segs,delay=0){pk.push({segs,i:0,s:-delay})}
+function flow(kind){
+  const L=leg;
+  if(kind==='nocache')return [L('U','A1','req',700),L('A3','D','req',650),L('D','A3','res',dbD()),L('A1','U','res',700)];
+  if(kind==='hit')return [L('U','A1','req',700),L('A2','C','req',450),L('C','A2','res',350),L('A1','U','res',700)];
+  if(kind==='miss')return [L('U','A1','req',700),L('A2','C','miss',450),L('C','A2','miss',350),L('A3','D','miss',650),L('D','A3','res',dbD(),{fork:[L('A2','C','fill',600)]}),L('A1','U','res',700)];
+  if(kind==='write')return [L('U','A1','fill',700),L('A3','D','fill',650,{fork:[L('A2','C','inv',600,{ring:1})]}),L('D','A3','res',400)];
+  if(kind==='crawl')return [L('B','A1','req',900),L('A2','C','miss',450),L('C','A2','miss',350),L('A3','D','miss',650),L('D','A3','nf',dbD()),L('A1','B','nf',900)];
+  if(kind==='blocked')return [L('B','A1','req',900),L('A1','A1','inv',350,{ring:1}),L('A1','B','nf',900)];
+  if(kind==='neg')return [L('B','A1','req',900),L('A2','C','req',450),L('C','A2','nf',350),L('A1','B','nf',900)];
+}
+function tick(dt){
+  const st=S[cur],m=st.mode,every=(k,ms,fn)=>{timers[k]=(timers[k]||0)+dt;if(timers[k]>=ms){timers[k]-=ms;fn()}};
+  const base=m==='nocache'?300:230;
+  every('base',base,()=>{
+    if(m==='nocache')spawn(flow('nocache'));
+    else if(m==='stale')spawn(flow('hit'));
+    else spawn(flow(Math.random()<(st.hit??1)?'hit':'miss'));
+  });
+  if(m==='stale')every('w',5200,()=>spawn([leg('U','A1','fill',700),leg('A3','D','fill',650),leg('D','A3','res',400)]));
+  if(m==='inval')every('w',3600,()=>spawn(flow('write')));
+  if(m==='evict')every('e',1500,()=>spawn([{a:[200,110],b:[150,70],c:'nf',d:900,fade:1,sq:1}]));
+  if(m==='stampede')every('s',2600,()=>{for(let i=0;i<14;i++)spawn([leg('U','A1','req',600),leg('A3','D','miss',650),leg('D','A3','res',dbD()+i*40),leg('A1','U','res',600)],i*55)});
+  if(m==='coalesce')every('s',2600,()=>{spawn([leg('U','A1','req',600),leg('A3','D','miss',650),leg('D','A3','res',dbD(),{fork:[leg('A2','C','fill',600)]}),leg('A1','U','res',600)]);
+    for(let i=1;i<10;i++)spawn([leg('U','A1','req',600),{a:[320+(i%5)*6-12,170+Math.floor(i/5)*7],b:[320+(i%5)*6-12,170+Math.floor(i/5)*7],c:'req',d:1500+dbD()-i*55},leg('A1','U','res',600)],i*55)});
+  if(m==='crawl')every('c',480,()=>spawn(flow('crawl')));
+  if(m==='bloom')every('c',480,()=>spawn(flow(Math.random()<.8?'blocked':'neg')));
+  for(const p of pk){
+    p.s+=dt;
+    while(p.i<p.segs.length&&p.s>=p.segs[p.i].d){p.s-=p.segs[p.i].d;p.i++;const nx=p.segs[p.i];if(nx&&nx.fork)spawn(nx.fork)}
+    if(p.i===0&&p.s>=0&&!p.started){p.started=1;if(p.segs[0].fork)spawn(p.segs[0].fork)}
+  }
+  pk=pk.filter(p=>p.i<p.segs.length);
+  if(pk.length>160)pk.splice(0,pk.length-160);
+}
+function drawPk(){
+  let h='';
+  for(const p of pk){if(p.s<0)continue;const g=p.segs[p.i],k=Math.min(1,p.s/g.d),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
+    const x=g.a[0]+(g.b[0]-g.a[0])*e,y=g.a[1]+(g.b[1]-g.a[1])*e,c=COL[g.c];
+    if(g.ring)h+=`<circle cx="${x}" cy="${y}" r="${5+k*9}" fill="none" stroke="${c}" stroke-width="2.2" opacity="${1-k*.8}"/>`;
+    else if(g.sq)h+=`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="${c}" stroke="var(--line)" opacity="${1-k}"/>`;
+    else h+=`<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="var(--line)" stroke-width="1"/>`}
+  $('pk').innerHTML=h;
+}
+
+// ---------- metrics ----------
+let metric=[450,0,92];
+function health(i,v){if(i===0)return v<100?'ok':v<400?'warn':'bad';if(i===1)return v>85?'ok':v>60?'warn':'bad';return v<40?'ok':v<75?'warn':'bad'}
+function fmtMs(v){return v>=1000?num((v/1000).toFixed(1))+' s':num(Math.round(v))+' ms'}
+function renderMetrics(){
+  const u=UI[lang],st=S[cur],vals=[fmtMs(metric[0]),num(Math.round(metric[1]))+'%',num(Math.round(metric[2]))+'%',u[st.m[3]]];
+  const cls=[health(0,metric[0]),health(1,metric[1]),health(2,metric[2]),st.m[3]==='fresh'?'ok':'bad'];
+  $('metrics').innerHTML=u.met.map((l,i)=>`<div class="met ${cls[i]}"><small>${l}</small><strong>${vals[i]}</strong></div>`).join('');
+  const c=metric[2]/100,hot=c>.7;
+  $('dbSide').setAttribute('fill',hot?'#f0a99b':'#c8b9ec');$('dbTop').setAttribute('fill',hot?'#f6c4b9':'#ddd3f6');
+  const b=document.querySelector('#dbBadge');if(b)b.innerHTML=`<span style="display:inline-block;width:40px;height:6px;border:1px solid var(--line);border-radius:3px;vertical-align:1px;margin-right:5px;background:linear-gradient(90deg,${hot?'#d9473b':'#9c86d6'} ${metric[2]}%,transparent 0)"></span>${num(Math.round(metric[2]))}%`;
+}
+
+// ---------- step rendering ----------
+function pos(x,y){return `left:${x/6.4}%;top:${y/4.2}%`}
+function render(anim){
+  const u=UI[lang],st=S[cur],L=st[lang];
+  document.body.classList.toggle('my',lang==='my');document.documentElement.lang=lang==='my'?'my':'en';
+  $('lenEn').setAttribute('aria-pressed',lang==='en');$('lenMy').setAttribute('aria-pressed',lang==='my');
+  $('crumb').textContent=u.crumb;$('sub').textContent=u.sub;$('cMin').textContent=u.min;$('cLvl').textContent=u.lvl;$('cSteps').textContent=u.steps;
+  $('legend').innerHTML=['req','res','miss','fill'].map((c,i)=>`<span class="lg"><i style="background:${COL[c]};${c==='fill'?'border-radius:2px':''}"></i>${u.leg[i]}</span>`).join('')+`<span class="lg"><i style="border:2px solid var(--inv);background:none"></i>${u.leg[4]}</span><span class="ctl"><button id="rp" aria-label="${u.replay}" title="${u.replay}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3"/></svg></button><button id="ps" aria-label="${u.pause}" title="${u.pause}" aria-pressed="${paused}">${paused?'▶':'❚❚'}</button></span>`;
+  $('rp').onclick=replay;$('ps').onclick=togglePause;
+  $('inLesson').textContent=u.inLesson;$('stepOf').textContent=u.stepOf(num(cur+1),num(N));
+  $('dots').innerHTML=S.map((s,i)=>`<div class="dot ${i<cur?'done':''} ${i===cur?'cur':''}"><button data-i="${i}" aria-label="${s.n[lang==='my'?1:0]}" aria-current="${i===cur?'step':'false'}">${num(i+1)}</button><span class="tx">${i===cur?esc(s.n[lang==='my'?1:0]):''}</span></div>`).join('');
+  // tags
+  const usersTag=(st.tags||[]).some(g=>g.y>390);
+  let tags=(st.tags||[]).map(g=>`<div class="tag sc ${g.c} tx" style="${pos(g.x,g.y)}">${esc(g[lang])}</div>`).join('');
+  $('tagList').innerHTML=(st.tags||[]).map(g=>`<div class="tag ${g.c} tx">${esc(g[lang])}</div>`).join('');
+  if(!usersTag)tags+=`<div class="tag tx" data-u style="${pos(150,398)}">${u.users}</div>`;
+  tags+=`<div class="tag" id="dbBadge" style="${pos(480,252)}"></div><div class="tag" style="${pos(560,312)}">database</div>`;
+  $('tags').innerHTML=tags;
+  // panel
+  const pn=$('panel');
+  if(st.panel){pn.style.opacity=1;pn.innerHTML=`<h4 class="tx">${esc(st.panel.t[lang])}</h4>`+st.panel.l.map(l=>`<div class="${l[1]===1||l[2]===1?'hl':''}">${esc(lang==='my'&&typeof l[1]==='string'?l[1]:l[0])}</div>`).join('')}
+  else{pn.style.opacity=0;pn.innerHTML=''}
+  $('cacheG').style.opacity=st.cache?1:0;$('eC').style.opacity=st.cache?1:0;
+  $('memBar').setAttribute('opacity',st.mode==='evict'?1:0);
+  $('crawlG').setAttribute('opacity',st.crawler?1:0);
+  // card
+  const ic={watch:'<path d="M10 3l8 14H2z M10 8v4 M10 14.5v.5"/>',key:'<circle cx="7" cy="10" r="3.5"/><path d="M10.5 10H18M15 10v3"/>',good:'<path d="M10 2.5a5.5 5.5 0 0 0-3 10.1V15h6v-2.4A5.5 5.5 0 0 0 10 2.5zM8 17.5h4"/>',next:'<path d="M4 10h12M11 5l5 5-5 5"/>'}[L.n[0]];
+  const nx=S[cur+1];
+  $('card').innerHTML=`<div class="${anim?'fade':''}"><div class="kick tx"><span>${u.step(num(cur+1),num(N))}</span><span class="pill ${st.k}">${u.kinds[st.k]}</span></div>
+  <h2>${esc(L.t)}</h2><div class="prose">${L.p?L.p.map(p=>`<p>${p}</p>`).join(''):`<ul>${L.li.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}</div>
+  <div class="note ${L.n[0]}"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">${ic}</svg><div class="tx"><b>${u.notes[L.n[0]]}</b>${esc(L.n[1])}</div></div>
+  ${L.ch?`<div class="chg tx"><h5>${u.changed}</h5>${L.ch.map(c=>`<div><code class="${c[0]==='+'?'p':c[0]==='−'?'m':'t'}">${c[0]}</code><span>${esc(c[1])}</span></div>`).join('')}</div>`:''}
+  <div class="nav tx"><button id="bk" ${cur===0?'disabled':''}>← ${u.back}</button><button class="next" id="nx" ${nx?'':'disabled'}><span>${nx?u.next+': '+esc(nx.n[lang==='my'?1:0]):u.done}</span><span>→</span></button></div>
+  <div class="hint">${u.hint}</div></div>`;
+  {const d=$('dots'),c=d.children[cur];if(c)d.scrollLeft=c.offsetLeft-d.clientWidth/2+c.offsetWidth/2}
+  $('bk').onclick=()=>go(cur-1);$('nx').onclick=()=>go(cur+1);
+  $('learn').innerHTML=`<h3 class="tx">${u.learn}</h3>`+LEARN.map(l=>`<div class="tx ${cur+1>=l[0]?'':'off'}"><input type="checkbox" disabled ${cur+1>=l[0]?'checked':''} aria-label="${esc(l[lang==='my'?2:1])}"><span>${esc(l[lang==='my'?2:1])}</span></div>`).join('');
+  renderMetrics();
+}
+function go(i,fromHash){
+  if(i<0||i>=N)return;
+  const prev=S[Math.max(0,i-1)].m;
+  if(i!==cur||!fromHash){metric=i===0?[...S[0].m.slice(0,3)]:[...prev.slice(0,3)]}
+  cur=i;pk=[];timers={};
+  if(!fromHash)history.replaceState(null,'','#step-'+(i+1));
+  render(true);
+}
+function replay(){go(cur)}
+function togglePause(){paused=!paused;render(false)}
+$('dots').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)go(+b.dataset.i)});
+function setLang(l){lang=l;try{localStorage.setItem('sn-lang',l)}catch(e){}render(false)}
+$('lenEn').onclick=()=>setLang('en');$('lenMy').onclick=()=>setLang('my');
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;
+  if(e.key==='ArrowRight'){go(cur+1)}else if(e.key==='ArrowLeft'){go(cur-1)}else if(e.key==='r'||e.key==='R'){replay()}else if(e.key===' '){e.preventDefault();togglePause()}});
+function fromHash(){const m=/^#step-(\d+)$/.exec(location.hash);return m?Math.min(N,Math.max(1,+m[1]))-1:0}
+addEventListener('hashchange',()=>go(fromHash(),true));
+
+function loop(ts){
+  const dt=Math.min(50,ts-(last||ts));last=ts;
+  if(!paused){
+    const tgt=S[cur].m;
+    for(let i=0;i<3;i++)metric[i]+=(tgt[i]-metric[i])*(reduce?1:Math.min(1,dt*.0016));
+    if(!reduce){tick(dt);drawPk()}
+    renderMetricsThrottled(ts);
+  }
+  requestAnimationFrame(loop);
+}
+let lastM=0;function renderMetricsThrottled(ts){if(ts-lastM>90){lastM=ts;renderMetrics()}}
+
+buildScene();
+cur=fromHash();metric=cur===0?[...S[0].m.slice(0,3)]:[...S[cur-1].m.slice(0,3)];
+render(false);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
