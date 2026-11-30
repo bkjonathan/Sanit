@@ -87,6 +87,34 @@ locale layout).
   (plus `x-default` → English) with `localeAlternates(locale, path)`. Don't set `alternates` in a
   layout: metadata merges shallowly, so every child page would inherit the layout's canonical.
 
+## Scene engine
+
+The animated isometric stage that every lesson drives through its steps' `sceneState`.
+
+- **Geometry** (`src/lib/scene/geometry.ts`): each node's position on the 640×420 stage, its
+  ports (where packets leave toward a neighbour), and where tags, captions and badges attach, all
+  as offsets from the node. A lesson moves nodes with `scene.layout`; the rest follows.
+- **Flows** (`src/lib/scene/flows.ts`): packet flows as data. A flow is a list of legs
+  (from → to, packet type, duration) with optional fork, ring, hold and fade. Each mode
+  (`nocache`, `cache`, `stale`, `invalidate`, `evict`, `stampede`, `coalesce`, `crawl`, `bloom`) is
+  a small program of emitters: "every N ms, launch these flows". Database legs slow down as the
+  animated database CPU rises.
+- **Engine** (`src/lib/scene/engine.ts` + the DOM-free `simulation.ts`): a requestAnimationFrame
+  loop outside React. Packets are drawn into an SVG group from a pool of reused elements, at most
+  160 at a time. Metrics ease from the previous step's values to the current targets and are
+  written straight into the tiles, so nothing re-renders per frame. The loop stops when paused,
+  when the tab is hidden, and under reduced motion.
+- **React side** (`src/components/scene/`): `useScene(step)` owns the engine; pass its handle to
+  `<Stage>` and `<MetricTiles>`. Tags, captions and the panel are an HTML overlay, so Burmese
+  wraps and shapes properly. Below 600px the step tags move into a list under the stage.
+- **Reduced motion:** no moving packets. Every leg the mode can send is drawn once as a static
+  arrow in its packet colour, and metrics show their final values.
+- **Nodes** (`src/components/scene/nodes/`): `users`, `app`, `cache`, `db` (CPU badge, turns hot
+  above 70 %) and `crawler` so far. To add one: draw it there (theme tokens only), give it a
+  placement in `geometry.ts`, and add its name to `scene.nodes` in both dictionaries.
+- `/en/dev/scene` (dev server only) runs every mode, with the hit rate and reduced motion
+  overridable. Switch theme and language in the header to check colours and Burmese tags.
+
 ## Routing
 
 - `/` redirects to the language picked in the switcher (cookie), else `/my` when the browser
@@ -111,7 +139,7 @@ src/
   components/
     shell/    Header, Sidebar, ThemeSwitcher, LocaleSwitcher
     lesson/   LessonPlayer, StepCard, Stepper, MetricTiles, LearnList
-    scene/    Stage, nodes/, PacketLayer, Tag, Panel
+    scene/    Stage, nodes/, PacketLayer, StaticFlows, Legend, Tag, Panel, useScene
     ui/       Button, Chip, Callout, Kbd
   content/
     course.ts                         sections and lesson order
@@ -120,7 +148,7 @@ src/
     i18n/      config, dictionaries (en is the source type, my must match), digits, format,
                paths, metadata, negotiate
     content/   schema, load, index
-    scene/     engine, flows, geometry
+    scene/     engine, simulation, flows, geometry, metrics
     progress/  localStorage progress
     theme/     theme ids, init script, browser store
     fonts.ts  site.ts
@@ -136,8 +164,8 @@ reference/caching-prototype.html
 - **All UI strings come from the dictionaries** in `src/lib/i18n/dictionaries/`. Never hard-code
   English or Burmese in a component. Burmese is natural spoken-tech Burmese; technical terms
   such as *cache*, *database* and *request* stay in English.
-- **All colours come from CSS variables** (`src/styles/tokens.css`, later `themes/`). No hex values
-  in components or scene code.
+- **All colours come from CSS variables** (`src/styles/tokens.css`, `themes/`). No hex values
+  in components or scene code; derived shades use `color-mix()` on tokens.
 - Accessibility: keyboard reachable, visible focus, `prefers-reduced-motion` respected, 44px
   touch targets.
 

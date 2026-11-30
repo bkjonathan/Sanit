@@ -1,4 +1,382 @@
-/** Isometric SVG stage (640×420) with an HTML overlay. Implemented in Task 6. */
-export function Stage(): null {
-  return null;
+"use client";
+
+import { useEffect, useId, useMemo, useRef, useSyncExternalStore } from "react";
+import type { Dictionary } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/config";
+import { formatMetric } from "@/lib/i18n/digits";
+import { interpolate } from "@/lib/i18n/format";
+import { visibleNodes } from "@/lib/scene/engine";
+import type { SceneState } from "@/lib/scene/flows";
+import {
+  createGeometry,
+  type Layout,
+  type NodeId,
+  type Point,
+  toPercent,
+  VIEWBOX,
+} from "@/lib/scene/geometry";
+import { loadMetrics } from "@/lib/scene/metrics";
+import { Legend } from "./Legend";
+import { nodeCatalogue } from "./nodes";
+import { PacketLayer } from "./PacketLayer";
+import { Panel, type StagePanel } from "./Panel";
+import { StaticFlows } from "./StaticFlows";
+import { Tag, type TagTone } from "./Tag";
+import type { SceneHandle } from "./useScene";
+
+export type SceneLabels = Dictionary["scene"];
+
+/** A tag with its text already in the page's language. */
+export interface StageTag {
+  /** Node the tag sits on, or "free" with `at`. */
+  anchor: NodeId | "free";
+  /** Stage coordinates; overrides the anchor's tag position. */
+  at?: [number, number];
+  tone: Exclude<TagTone, "plain">;
+  text: string;
+}
+
+export interface StageProps {
+  scene: SceneHandle;
+  /** Every node this lesson uses (fixed for the lesson; steps fade them in and out). */
+  nodes: readonly NodeId[];
+  layout?: Layout;
+  state: SceneState;
+  tags?: readonly StageTag[];
+  panel?: StagePanel;
+  labels: SceneLabels;
+  locale: Locale;
+}
+
+/** CPU at which the database turns hot. */
+const HOT = 70;
+
+const samePoint = (a: Point, b: Point) =>
+  Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
+
+/**
+ * The isometric stage: a 640×420 SVG (grid, links, nodes, packets) with an
+ * HTML overlay for tags, captions and the panel. The engine draws packets
+ * and writes the live CPU badge; React only renders when the step changes.
+ */
+export function Stage({
+  scene,
+  nodes,
+  layout,
+  state,
+  tags = [],
+  panel,
+  labels,
+  locale,
+}: StageProps) {
+  const { engine, reducedMotion } = scene;
+  const uid = useId();
+  const gridId = `${uid}-grid`;
+  const arrowId = `${uid}-arrow`;
+  const titleId = `${uid}-title`;
+
+  const placementKey = JSON.stringify([nodes, layout ?? {}]);
+  const geometry = useMemo(() => {
+    const [n, l] = JSON.parse(placementKey) as [NodeId[], Layout];
+    return createGeometry(
+      n.filter((id) => nodeCatalogue[id]),
+      l,
+    );
+  }, [placementKey]);
+
+  useEffect(() => {
+    engine.setGeometry(geometry);
+  }, [engine, geometry]);
+
+  const visible = visibleNodes(state);
+  const shown = geometry.nodes.filter((id) => visible.has(id));
+  const tagPoint = (tag: StageTag): Point | null => {
+    if (tag.at) return { x: tag.at[0], y: tag.at[1] };
+    return tag.anchor !== "free" && geometry.nodes.includes(tag.anchor)
+      ? geometry.tag(tag.anchor)
+      : null;
+  };
+  const placedTags = tags.flatMap((tag) => {
+    const point = tagPoint(tag);
+    return point ? [{ tag, point }] : [];
+  });
+
+  // Captions give way to a step tag in the same spot ("20,000 users").
+  const captionText: Partial<Record<NodeId, string>> = {
+    users:
+      state.extras?.users !== undefined
+        ? interpolate(labels.usersCount, { n: state.extras.users }, locale)
+        : labels.nodes.users,
+    db: labels.dbCaption,
+  };
+  const captions = shown.flatMap((id) => {
+    const point = geometry.caption(id);
+    const text = captionText[id];
+    if (!point || !text) return [];
+    if (placedTags.some((t) => samePoint(t.point, point))) return [];
+    return [{ id, point, text }];
+  });
+
+  const svgRef = useRef<SVGSVGElement>(null);
+  const badgeRef = useRef<HTMLSpanElement>(null);
+  const badgeBarRef = useRef<HTMLSpanElement>(null);
+  const badgeTextRef = useRef<HTMLSpanElement>(null);
+  const dbBadge = shown.includes("db") ? geometry.badge("db") : undefined;
+
+  // Live database load: badge text, meter and the hot colouring, written
+  // straight to the DOM as the engine animates.
+  useEffect(() => {
+    const metric = loadMetrics.db;
+    if (!metric) return;
+    const db = svgRef.current?.querySelector<SVGGElement>('[data-node="db"]');
+    return engine.subscribeMetrics((values) => {
+      const cpu = values.get(metric);
+      const badge = badgeRef.current;
+      if (badge) badge.hidden = cpu === undefined;
+      if (cpu === undefined) {
+        db?.removeAttribute("data-hot");
+        return;
+      }
+      const hot = cpu > HOT;
+      db?.toggleAttribute("data-hot", hot);
+      if (badgeBarRef.current) {
+        badgeBarRef.current.style.width = `${Math.min(100, cpu)}%`;
+        badgeBarRef.current.style.background = hot
+          ? "var(--bad)"
+          : "var(--node-db-front)";
+      }
+      if (badgeTextRef.current) {
+        badgeTextRef.current.textContent = formatMetric(
+          Math.round(cpu),
+          "%",
+          locale,
+        );
+      }
+    });
+  }, [engine, locale]);
+
+  const paused = useSyncExternalStore(
+    engine.subscribePause,
+    engine.isPaused,
+    () => false,
+  );
+
+  const nodeLabel: Partial<Record<NodeId, { label: string; detail?: string }>> =
+    {
+      app: { label: labels.nodes.app },
+      cache: { label: labels.nodes.cache, detail: labels.cacheDetail },
+      crawler: { label: labels.nodes.crawler },
+    };
+
+  return (
+    <figure className="flex flex-col gap-2">
+      <div className="relative">
+        <div className="relative aspect-[640/420] w-full overflow-hidden rounded-lg">
+          <svg
+            ref={svgRef}
+            viewBox={`0 0 ${VIEWBOX.width} ${VIEWBOX.height}`}
+            role="img"
+            aria-labelledby={titleId}
+            className="absolute inset-0 size-full font-mono"
+          >
+            <title id={titleId}>
+              {interpolate(
+                labels.diagram,
+                { nodes: shown.map((id) => labels.nodes[id]).join(", ") },
+                locale,
+              )}
+            </title>
+            <defs>
+              <pattern
+                id={gridId}
+                width={28}
+                height={16}
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M0 8L14 0L28 8L14 16Z"
+                  fill="none"
+                  stroke="var(--grid)"
+                  strokeWidth={0.8}
+                />
+              </pattern>
+              <marker
+                id={arrowId}
+                viewBox="0 0 8 8"
+                refX={7}
+                refY={4}
+                markerWidth={6}
+                markerHeight={6}
+                orient="auto-start-reverse"
+              >
+                <path d="M0 0L8 4L0 8z" fill="var(--line)" />
+              </marker>
+            </defs>
+            <rect
+              width={VIEWBOX.width}
+              height={VIEWBOX.height}
+              fill={`url(#${gridId})`}
+            />
+
+            <g
+              stroke="var(--line)"
+              strokeWidth={1.4}
+              strokeDasharray="4 4"
+              fill="none"
+            >
+              {geometry.edges.map(([a, b]) => {
+                const from = geometry.port(a, b);
+                const to = geometry.port(b, a);
+                const on = visible.has(a) && visible.has(b);
+                return (
+                  <line
+                    key={`${a}-${b}`}
+                    x1={from.x}
+                    y1={from.y}
+                    x2={to.x}
+                    y2={to.y}
+                    markerStart={`url(#${arrowId})`}
+                    markerEnd={`url(#${arrowId})`}
+                    opacity={on ? 1 : 0}
+                    className="transition-opacity duration-500"
+                  />
+                );
+              })}
+            </g>
+
+            {geometry.nodes.map((id) => {
+              const Node = nodeCatalogue[id];
+              if (!Node) return null;
+              const { x, y } = geometry.at(id);
+              const on = visible.has(id);
+              return (
+                <g
+                  key={id}
+                  data-node={id}
+                  transform={`translate(${x} ${y})`}
+                  opacity={on ? 1 : 0}
+                  className="group transition-opacity duration-500"
+                >
+                  <Node
+                    label={nodeLabel[id]?.label ?? labels.nodes[id]}
+                    detail={nodeLabel[id]?.detail}
+                    full={id === "cache" && state.mode === "evict"}
+                  />
+                </g>
+              );
+            })}
+
+            {reducedMotion ? (
+              <StaticFlows geometry={geometry} state={state} />
+            ) : (
+              <PacketLayer engine={engine} />
+            )}
+          </svg>
+
+          {/* Small screens keep captions and the badge (smaller); step tags move to the list below. */}
+          <div>
+            {captions.map(({ id, point, text }) => (
+              <Tag
+                key={`caption-${id}`}
+                tone="plain"
+                text={text}
+                style={toPercent(point)}
+                className="max-[600px]:text-[9.5px]"
+              />
+            ))}
+            {dbBadge && (
+              <span
+                ref={badgeRef}
+                style={toPercent(dbBadge)}
+                className="pointer-events-none absolute inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border-2 border-line bg-card px-2 py-px text-[11px] text-ink max-[600px]:text-[9.5px]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="relative inline-block h-1.5 w-10 overflow-hidden rounded-sm border border-line"
+                >
+                  <span
+                    ref={badgeBarRef}
+                    className="absolute inset-y-0 left-0 transition-[background] duration-500"
+                  />
+                </span>
+                <span ref={badgeTextRef} />
+              </span>
+            )}
+            {placedTags.map(({ tag, point }) => (
+              <Tag
+                key={`${tag.anchor}-${tag.text}`}
+                tone={tag.tone}
+                text={tag.text}
+                style={toPercent(point)}
+                className="max-[600px]:hidden"
+              />
+            ))}
+          </div>
+        </div>
+        {panel && <Panel panel={panel} locale={locale} />}
+      </div>
+
+      {tags.length > 0 && (
+        <ul
+          aria-label={labels.tagsLabel}
+          className="flex flex-wrap gap-1.5 min-[601px]:hidden"
+        >
+          {tags.map((tag) => (
+            <li key={`${tag.anchor}-${tag.text}`}>
+              <Tag tone={tag.tone} text={tag.text} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Legend labels={labels.legend} />
+        <div className="ml-auto flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => engine.replay()}
+            disabled={reducedMotion}
+            aria-label={labels.controls.replay}
+            title={labels.controls.replay}
+            className="inline-flex size-11 items-center justify-center rounded-lg border-2 border-line bg-card text-ink shadow-card disabled:opacity-40"
+          >
+            <svg
+              aria-hidden="true"
+              width={16}
+              height={16}
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+            >
+              <path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => engine.togglePause()}
+            disabled={reducedMotion}
+            aria-label={labels.controls.pause}
+            aria-pressed={paused}
+            title={labels.controls.pause}
+            className="inline-flex size-11 items-center justify-center rounded-lg border-2 border-line bg-card text-ink shadow-card aria-pressed:bg-accent aria-pressed:text-accent-ink disabled:opacity-40"
+          >
+            <svg
+              aria-hidden="true"
+              width={14}
+              height={14}
+              viewBox="0 0 14 14"
+              fill="currentColor"
+            >
+              {paused ? (
+                <path d="M3 1.5v11l9-5.5z" />
+              ) : (
+                <path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" />
+              )}
+            </svg>
+          </button>
+        </div>
+      </div>
+    </figure>
+  );
 }

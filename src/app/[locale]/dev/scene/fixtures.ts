@@ -1,0 +1,281 @@
+/**
+ * Demo data for the dev scene route: one preset per flow mode, taken from the
+ * Caching prototype's steps. Shaped like lesson content (bilingual text), so
+ * the route exercises the same props the lesson player will pass.
+ */
+import type { Locale } from "@/lib/i18n/config";
+import type { FlowMode, SceneState } from "@/lib/scene/flows";
+import type { NodeId } from "@/lib/scene/geometry";
+import type { Health, MetricValue } from "@/lib/scene/metrics";
+
+type Bilingual = Record<Locale, string>;
+
+export interface DemoTag {
+  anchor: NodeId | "free";
+  at?: [number, number];
+  tone: "good" | "bad" | "note";
+  text: Bilingual;
+}
+
+export interface DemoPanel {
+  title: Bilingual;
+  lines: { en: string; my?: string; highlight?: boolean }[];
+}
+
+export interface Preset {
+  state: SceneState;
+  metrics: MetricValue[];
+  tags?: DemoTag[];
+  panel?: DemoPanel;
+}
+
+export const demoNodes: NodeId[] = ["users", "app", "cache", "db", "crawler"];
+
+const health = {
+  p95: (v: number): Health => (v < 100 ? "ok" : v < 400 ? "warn" : "bad"),
+  hit: (v: number): Health => (v > 85 ? "ok" : v > 60 ? "warn" : "bad"),
+  cpu: (v: number): Health => (v < 40 ? "ok" : v < 75 ? "warn" : "bad"),
+};
+
+function metrics(
+  p95: number,
+  hit: number,
+  cpu: number,
+  data: "fresh" | "stale",
+): MetricValue[] {
+  return [
+    { id: "p95", value: p95, unit: "ms", health: health.p95(p95) },
+    { id: "hitRate", value: hit, unit: "%", health: health.hit(hit) },
+    { id: "dbCpu", value: cpu, unit: "%", health: health.cpu(cpu) },
+    { id: "data", value: data, health: data === "fresh" ? "ok" : "bad" },
+  ];
+}
+
+const withCache: NodeId[] = ["users", "app", "cache", "db"];
+const users = { users: 20000 };
+
+export const presets: Record<FlowMode, Preset> = {
+  nocache: {
+    state: { visible: ["users", "app", "db"], mode: "nocache", extras: users },
+    metrics: metrics(450, 0, 92, "fresh"),
+  },
+  cache: {
+    state: { visible: withCache, mode: "cache", hitRate: 0.8, extras: users },
+    metrics: metrics(60, 80, 25, "fresh"),
+    panel: {
+      title: { en: "AVERAGE READ TIME", my: "ပျမ်းမျှ READ ကြာချိန်" },
+      lines: [
+        { en: "cache hit  ≈ 1 ms" },
+        { en: "database   ≈ 20 ms" },
+        { en: "80% hits:  0.8×1 + 0.2×20  = 4.8 ms" },
+        { en: "95% hits: 0.95×1 + 0.05×20 = 2 ms", highlight: true },
+      ],
+    },
+  },
+  stale: {
+    state: { visible: withCache, mode: "stale", hitRate: 1, extras: users },
+    metrics: metrics(25, 95, 8, "stale"),
+    tags: [
+      {
+        anchor: "cache",
+        tone: "bad",
+        text: { en: "price: $20 · stale", my: "ဈေး: $20 · ဟောင်း" },
+      },
+      {
+        anchor: "db",
+        tone: "good",
+        text: { en: "price: $25", my: "ဈေး: $25" },
+      },
+      {
+        anchor: "users",
+        tone: "bad",
+        text: { en: "users see $20", my: "user တွေ မြင်တာ $20" },
+      },
+    ],
+  },
+  invalidate: {
+    state: {
+      visible: withCache,
+      mode: "invalidate",
+      hitRate: 0.94,
+      extras: users,
+    },
+    metrics: metrics(26, 94, 9, "fresh"),
+    tags: [
+      {
+        anchor: "cache",
+        tone: "good",
+        text: { en: "price: $25 · TTL 60 s", my: "ဈေး: $25 · TTL 60 s" },
+      },
+      {
+        anchor: "db",
+        tone: "good",
+        text: { en: "price: $25", my: "ဈေး: $25" },
+      },
+      {
+        anchor: "users",
+        tone: "good",
+        text: { en: "users see $25", my: "user တွေ မြင်တာ $25" },
+      },
+    ],
+  },
+  evict: {
+    state: { visible: withCache, mode: "evict", hitRate: 0.92, extras: users },
+    metrics: metrics(30, 92, 12, "fresh"),
+    tags: [
+      {
+        anchor: "cache",
+        tone: "note",
+        text: { en: "memory full", my: "memory ပြည့်ပြီ" },
+      },
+    ],
+    panel: {
+      title: { en: "LEAST RECENTLY USED", my: "နောက်ဆုံးသုံးတာ အကြာဆုံး (LRU)" },
+      lines: [
+        { en: "product:42    used 1 s ago", my: "product:42    1 s အရင်က သုံး" },
+        { en: "product:7     used 4 s ago", my: "product:7     4 s အရင်က သုံး" },
+        { en: "product:913   used 2 min ago", my: "product:913   2 မိနစ်အရင်က" },
+        {
+          en: "evict product:5 · unused 3 h",
+          my: "ထုတ်မယ် product:5 · 3 နာရီ မသုံး",
+          highlight: true,
+        },
+      ],
+    },
+  },
+  stampede: {
+    state: {
+      visible: withCache,
+      mode: "stampede",
+      hitRate: 0.5,
+      extras: users,
+    },
+    metrics: metrics(1300, 45, 100, "fresh"),
+    tags: [
+      {
+        anchor: "cache",
+        tone: "bad",
+        text: { en: "home page · expired", my: "home page · သက်တမ်းကုန်" },
+      },
+      {
+        anchor: "db",
+        tone: "bad",
+        text: { en: "2,000 identical queries", my: "query တူတူ ၂,၀၀၀" },
+      },
+      {
+        anchor: "users",
+        tone: "note",
+        text: { en: "everyone opens the home page", my: "လူတိုင်း home page ဖွင့်နေ" },
+      },
+    ],
+  },
+  coalesce: {
+    state: {
+      visible: withCache,
+      mode: "coalesce",
+      hitRate: 0.94,
+      extras: users,
+    },
+    metrics: metrics(28, 94, 9, "fresh"),
+    tags: [
+      {
+        anchor: "cache",
+        tone: "good",
+        text: {
+          en: "home page · refreshed early",
+          my: "home page · စောစော refresh",
+        },
+      },
+      {
+        anchor: "db",
+        tone: "good",
+        text: { en: "1 query per expiry", my: "expire တစ်ခါ query တစ်ခု" },
+      },
+      {
+        anchor: "app",
+        tone: "note",
+        text: { en: "others wait a few ms", my: "ကျန်သူတွေ ms အနည်းငယ် စောင့်" },
+      },
+    ],
+  },
+  crawl: {
+    state: {
+      visible: withCache,
+      mode: "crawl",
+      hitRate: 0.95,
+      crawler: true,
+      extras: users,
+    },
+    metrics: metrics(520, 50, 85, "fresh"),
+    tags: [
+      {
+        anchor: "db",
+        tone: "bad",
+        text: { en: "0 rows found", my: "row ၀ ခု တွေ့" },
+      },
+      {
+        anchor: "cache",
+        tone: "note",
+        text: { en: "nothing to cache", my: "cache လုပ်စရာ မရှိ" },
+      },
+      {
+        anchor: "users",
+        tone: "note",
+        text: {
+          en: "real users + a crawler guessing IDs",
+          my: "user အစစ် + ID ခန့်မှန်းနေတဲ့ crawler",
+        },
+      },
+    ],
+  },
+  bloom: {
+    state: {
+      visible: withCache,
+      mode: "bloom",
+      hitRate: 0.95,
+      crawler: true,
+      extras: users,
+    },
+    metrics: metrics(28, 95, 9, "fresh"),
+    tags: [
+      {
+        anchor: "cache",
+        tone: "good",
+        text: { en: "“not found” · TTL 30 s", my: "“မတွေ့” · TTL 30 s" },
+      },
+      {
+        anchor: "free",
+        at: [330, 282],
+        tone: "good",
+        text: { en: "bloom filter", my: "bloom filter" },
+      },
+      {
+        anchor: "users",
+        tone: "note",
+        text: {
+          en: "real users + a crawler guessing IDs",
+          my: "user အစစ် + ID ခန့်မှန်းနေတဲ့ crawler",
+        },
+      },
+    ],
+    panel: {
+      title: {
+        en: "BLOOM FILTER · 12 M IDS IN 15 MB",
+        my: "BLOOM FILTER · ID ၁၂ သန်း / 15 MB",
+      },
+      lines: [
+        { en: "is product:99900017 real?", my: "product:99900017 တကယ်ရှိလား?" },
+        {
+          en: "“definitely not” → 404, no lookup",
+          my: "“လုံးဝမရှိ” → 404၊ ဘာမှမရှာ",
+          highlight: true,
+        },
+        {
+          en: "“probably yes” → cache, then DB",
+          my: "“ရှိနိုင်တယ်” → cache၊ ပြီးမှ DB",
+        },
+        { en: "never wrong about a “no”", my: "“မရှိ” လို့ပြောရင် ဘယ်တော့မှ မမှား" },
+      ],
+    },
+  },
+};

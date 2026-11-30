@@ -1,4 +1,10 @@
-/** Scene geometry: node positions and anchor points. Implemented in Task 6. */
+/**
+ * Scene geometry: where each node sits on the 640×420 stage, the ports
+ * packets travel between, and where tags and captions attach.
+ *
+ * Every offset below is relative to the node's position (`at`), so a lesson
+ * that moves a node (`scene.layout`) moves its ports, tag and caption with it.
+ */
 
 export const VIEWBOX = { width: 640, height: 420 } as const;
 
@@ -22,4 +28,169 @@ export interface Point {
   y: number;
 }
 
+/** Per-lesson position overrides: a new `at` for any node. */
 export type Layout = Partial<Record<NodeId, Point>>;
+
+export interface NodePlacement {
+  /** The node's reference point (centre of its top face). */
+  at: Point;
+  /** Where packets to and from another node leave this one (offset from `at`). */
+  ports: Partial<Record<NodeId, Point>>;
+  /** Where a tag anchored to this node is centred. */
+  tag: Point;
+  /** Where the node's caption sits (e.g. "20,000 users", "database"). */
+  caption?: Point;
+  /** Where a load badge sits (the database CPU meter). */
+  badge?: Point;
+  /** Distance from `at` to the node's edge, for ports not listed above. */
+  radius: number;
+}
+
+const p = (x: number, y: number): Point => ({ x, y });
+
+/**
+ * Default placement for every node a lesson can use. Nodes are added here as
+ * lessons need them; a node without a placement cannot be put on the stage.
+ */
+export const placements: Partial<Record<NodeId, NodePlacement>> = {
+  users: {
+    at: p(150, 312),
+    ports: { app: p(75, -42) },
+    tag: p(0, 86),
+    caption: p(0, 86),
+    radius: 80,
+  },
+  app: {
+    at: p(330, 205),
+    ports: {
+      users: p(-42, 23),
+      crawler: p(-42, 23),
+      cache: p(-30, -7),
+      db: p(42, 27),
+    },
+    tag: p(0, -57),
+    radius: 48,
+  },
+  cache: {
+    at: p(200, 118),
+    ports: { app: p(32, 32) },
+    tag: p(0, -56),
+    radius: 44,
+  },
+  db: {
+    at: p(480, 285),
+    ports: { app: p(-32, 5) },
+    tag: p(68, -62),
+    caption: p(80, 27),
+    badge: p(0, -33),
+    radius: 34,
+  },
+  crawler: {
+    at: p(62, 246),
+    ports: { app: p(14, 4) },
+    tag: p(0, 44),
+    radius: 14,
+  },
+};
+
+/** Pairs of nodes joined by a dashed link when both are on the stage. */
+export const defaultEdges: [NodeId, NodeId][] = [
+  ["users", "app"],
+  ["app", "cache"],
+  ["app", "db"],
+];
+
+/** A point in the scene: a node's port toward another node, or an offset from a node. */
+export type Spot =
+  | { node: NodeId; facing: NodeId }
+  | { node: NodeId; dx?: number; dy?: number };
+
+export interface SceneGeometry {
+  nodes: NodeId[];
+  placement(node: NodeId): NodePlacement;
+  /** Absolute position of a node's reference point. */
+  at(node: NodeId): Point;
+  /** Absolute position of the port on `node` that faces `other`. */
+  port(node: NodeId, other: NodeId): Point;
+  spot(spot: Spot): Point;
+  /** Absolute centre for a tag anchored to `node`. */
+  tag(node: NodeId): Point;
+  caption(node: NodeId): Point | undefined;
+  badge(node: NodeId): Point | undefined;
+  edges: [NodeId, NodeId][];
+}
+
+export function hasPlacement(node: NodeId): boolean {
+  return placements[node] !== undefined;
+}
+
+const add = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
+
+/** Build the geometry for one lesson's nodes, applying its layout overrides. */
+export function createGeometry(
+  nodes: readonly NodeId[],
+  layout: Layout = {},
+  edges: readonly [NodeId, NodeId][] = defaultEdges,
+): SceneGeometry {
+  const resolved = new Map<NodeId, NodePlacement>();
+  for (const node of nodes) {
+    const base = placements[node];
+    if (!base) throw new Error(`scene: no placement for node "${node}"`);
+    resolved.set(node, { ...base, at: layout[node] ?? base.at });
+  }
+
+  const placement = (node: NodeId): NodePlacement => {
+    const found = resolved.get(node);
+    if (!found) throw new Error(`scene: node "${node}" is not in this scene`);
+    return found;
+  };
+
+  const at = (node: NodeId) => placement(node).at;
+
+  function port(node: NodeId, other: NodeId): Point {
+    const own = placement(node);
+    const offset = own.ports[other];
+    if (offset) return add(own.at, offset);
+    // No explicit port: step from the centre toward the other node, flattened
+    // vertically to follow the isometric ground plane.
+    const target = at(other);
+    const dx = target.x - own.at.x;
+    const dy = target.y - own.at.y;
+    const length = Math.hypot(dx, dy) || 1;
+    return {
+      x: own.at.x + (dx / length) * own.radius,
+      y: own.at.y + (dy / length) * own.radius * 0.6,
+    };
+  }
+
+  function spot(s: Spot): Point {
+    if ("facing" in s) return port(s.node, s.facing);
+    return add(at(s.node), { x: s.dx ?? 0, y: s.dy ?? 0 });
+  }
+
+  const offset = (node: NodeId, key: "caption" | "badge") => {
+    const own = placement(node);
+    const value = own[key];
+    return value ? add(own.at, value) : undefined;
+  };
+
+  return {
+    nodes: [...nodes],
+    placement,
+    at,
+    port,
+    spot,
+    tag: (node) => add(at(node), placement(node).tag),
+    caption: (node) => offset(node, "caption"),
+    badge: (node) => offset(node, "badge"),
+    edges: edges.filter(([a, b]) => resolved.has(a) && resolved.has(b)),
+  };
+}
+
+/** Position as CSS percentages of the stage, for the HTML overlay. */
+export function toPercent(point: Point): { left: string; top: string } {
+  return {
+    left: `${(point.x / VIEWBOX.width) * 100}%`,
+    top: `${(point.y / VIEWBOX.height) * 100}%`,
+  };
+}

@@ -1,3 +1,6 @@
+import type { NodeId } from "@/lib/scene/geometry";
+import type { MetricId, MetricWord } from "@/lib/scene/metrics";
+
 /**
  * English dictionary. This file is the source of truth for the dictionary
  * shape: `my.ts` must satisfy `Dictionary`, so a missing key is a type error.
@@ -42,6 +45,53 @@ export const en = {
     /** Lesson duration chip. */
     minutes: "{n} min",
     placeholder: "The lesson player is coming soon.",
+  },
+  scene: {
+    /** Accessible name of the diagram. `{nodes}` is a list of node names. */
+    diagram: "System diagram: {nodes}",
+    nodes: {
+      users: "Users",
+      client: "Client",
+      app: "App Server",
+      cache: "Cache",
+      db: "Database",
+      lb: "Load balancer",
+      cdn: "CDN",
+      queue: "Queue",
+      worker: "Worker",
+      replica: "Replica",
+      shard: "Shard",
+      crawler: "crawler",
+      admin: "Admin",
+    } satisfies Record<NodeId, string>,
+    cacheDetail: "in memory",
+    /** Caption under the users platform. */
+    usersCount: "{n} users",
+    dbCaption: "database",
+    tagsLabel: "Notes on the diagram",
+    legend: {
+      label: "Packet colours",
+      request: "request",
+      response: "response",
+      miss: "cache miss",
+      fill: "cache fill / write",
+      invalidate: "invalidate",
+      notfound: "not found",
+    },
+    controls: {
+      replay: "Replay",
+      pause: "Pause",
+    },
+    metrics: {
+      p95: "P95 latency",
+      hitRate: "Cache hit rate",
+      dbCpu: "Database CPU",
+      data: "Data shown",
+    } satisfies Record<MetricId, string>,
+    metricWords: {
+      fresh: "fresh",
+      stale: "stale",
+    } satisfies Record<MetricWord, string>,
   },
   notFound: {
     title: "Page not found",
