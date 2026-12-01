@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 import type { Locale } from "@/lib/i18n/config";
-import { flowModes } from "@/lib/scene/flows";
+import { flowModes, packetTypes } from "@/lib/scene/flows";
 import { hasPlacement, nodeIds } from "@/lib/scene/geometry";
 import { metricIds, metricWords } from "@/lib/scene/metrics";
 
@@ -139,6 +139,8 @@ export const lessonSchema = z
         .optional(),
       /** Stage corner for step panels, when the default top-right holds nodes. */
       panel: z.enum(["top-right", "top-left", "bottom-right"]).optional(),
+      /** This lesson's names for packet colours in the legend ("scanning"). */
+      legend: z.partialRecord(z.enum(packetTypes), localized).optional(),
       /** This lesson's names for nodes ("Primary", "Orders"). */
       names: z.partialRecord(nodeId, localized).optional(),
     }),

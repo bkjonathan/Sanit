@@ -57,6 +57,8 @@ export interface StageProps {
   names?: Partial<Record<NodeId, string>>;
   /** Where the panel sits; top-right unless the lesson's arrangement needs that corner. */
   panelCorner?: PanelCorner;
+  /** This lesson's names for packet colours ("scanning", "heartbeat"). */
+  legendNames?: Partial<Record<PacketType, string>>;
 }
 
 const samePoint = (a: Point, b: Point) =>
@@ -79,6 +81,7 @@ export function Stage({
   packets,
   names = {},
   panelCorner,
+  legendNames,
 }: StageProps) {
   const { engine, reducedMotion } = scene;
   const uid = useId();
@@ -331,7 +334,10 @@ export function Stage({
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Legend labels={labels.legend} packets={packets} />
+        <Legend
+          labels={{ ...labels.legend, ...legendNames }}
+          packets={packets}
+        />
         <div className="ml-auto flex gap-1.5">
           <button
             type="button"

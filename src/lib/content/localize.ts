@@ -4,7 +4,7 @@
  */
 import { course, type SectionId } from "@/content/course";
 import type { Locale } from "@/lib/i18n/config";
-import type { SceneState } from "@/lib/scene/flows";
+import type { PacketType, SceneState } from "@/lib/scene/flows";
 import type { Layout, NodeId } from "@/lib/scene/geometry";
 import type { MetricValue } from "@/lib/scene/metrics";
 import { courseTree, loadLesson } from "./load";
@@ -41,6 +41,8 @@ export interface PlayerLesson {
   /** Node names for this lesson, in the page's language. */
   names: Partial<Record<NodeId, string>>;
   panelCorner?: "top-right" | "top-left" | "bottom-right";
+  /** Packet colour names for this lesson, in the page's language. */
+  legend: Partial<Record<PacketType, string>>;
   steps: PlayerStep[];
 }
 
@@ -73,6 +75,12 @@ export function localizeLesson(lesson: Lesson, locale: Locale): PlayerLesson {
     nodes: lesson.scene.nodes,
     layout: lesson.scene.layout,
     panelCorner: lesson.scene.panel,
+    legend: Object.fromEntries(
+      Object.entries(lesson.scene.legend ?? {}).map(([id, name]) => [
+        id,
+        name[locale],
+      ]),
+    ),
     names: Object.fromEntries(
       Object.entries(lesson.scene.names ?? {}).map(([id, name]) => [
         id,
