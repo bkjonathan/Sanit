@@ -5,6 +5,7 @@
  */
 
 import monolithMicroservices from "./architecture/monolith-microservices";
+import serviceDiscovery from "./architecture/service-discovery";
 import messageQueues from "./communication/message-queues";
 import pubSubEvents from "./communication/pub-sub-events";
 import realTime from "./communication/real-time";
@@ -62,4 +63,5 @@ export const lessonFiles: Record<string, unknown> = {
   "reliability/timeouts-retries": timeoutsRetries,
   "reliability/observability": observability,
   "architecture/monolith-microservices": monolithMicroservices,
+  "architecture/service-discovery": serviceDiscovery,
 };
