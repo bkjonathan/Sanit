@@ -246,6 +246,7 @@ export const en = {
       conns: "Open connections",
       downtime: "Downtime per year",
       rejected: "Requests refused",
+      calls: "Calls per request",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

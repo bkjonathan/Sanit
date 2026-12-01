@@ -284,6 +284,17 @@ export const stages = {
       db: { x: 545, y: 300 },
     },
   },
+  deps: {
+    nodes: ["users", "app", "svc", "svc2", "svc3", "cache"],
+    layout: {
+      users: { x: 95, y: 322 },
+      app: { x: 255, y: 210 },
+      svc: { x: 470, y: 90 },
+      svc2: { x: 530, y: 215 },
+      svc3: { x: 470, y: 340 },
+      cache: { x: 255, y: 70 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -898,6 +909,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...realtimePresets(),
   ...zonePresets(),
   ...limitPresets(),
+  ...retryPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1639,5 +1651,54 @@ function limitPresets(): Record<
     tokenbucket: at("tokenbucket", tiles(35, 50)),
     backoff429: at("backoff429", tiles(30, 10)),
     shedding: at("shedding", tiles(70, 40), ["users", "lb", "app", "db"]),
+  };
+}
+
+/** Timeouts and retries: checkout calling Payments, with an optional service and a fallback. */
+function retryPresets(): Record<
+  | "hang"
+  | "timeout"
+  | "retryok"
+  | "retrystorm"
+  | "jitter"
+  | "breaker"
+  | "fallback",
+  Preset
+> {
+  const tiles = (busy: number, calls: number): MetricValue[] => [
+    { id: "busy", value: busy, unit: "%", health: health.cpu(busy) },
+    { id: "calls", value: calls },
+  ];
+  const pay: NodeId[] = ["users", "app", "svc"];
+  const names = {
+    app: { en: "Checkout", my: "Checkout" },
+    svc: { en: "Payments", my: "Payments" },
+    svc3: { en: "Suggestions", my: "Suggestions" },
+    cache: { en: "Cached picks", my: "Cached picks" },
+  };
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    visible = pay,
+  ): Preset => ({
+    stage: "deps",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    hang: at("hang", tiles(100, 1)),
+    timeout: at("timeout", tiles(30, 1)),
+    retryok: at("retryok", tiles(25, 1.05)),
+    retrystorm: at("retrystorm", tiles(90, 3)),
+    jitter: at("jitter", tiles(30, 1.1)),
+    breaker: at("breaker", tiles(10, 0)),
+    fallback: at("fallback", tiles(20, 1), [
+      "users",
+      "app",
+      "svc",
+      "svc3",
+      "cache",
+    ]),
   };
 }

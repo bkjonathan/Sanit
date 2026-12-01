@@ -162,6 +162,18 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "crawler", "lb", "cache", "app", "db"],
   ],
   [
+    [
+      "hang",
+      "timeout",
+      "retryok",
+      "retrystorm",
+      "jitter",
+      "breaker",
+      "fallback",
+    ],
+    ["users", "app", "svc", "svc2", "svc3", "cache"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1042,5 +1054,28 @@ describe("rate limiting", () => {
 
   it("retries after waiting and gets through", () => {
     expect(legs("backoff429", 1).at(-1)?.packet).toBe("response");
+  });
+});
+
+describe("timeouts and retries", () => {
+  const legs = (mode: FlowMode, i = 0) =>
+    (programs[mode][i]?.emit(ctx()) ?? []).flatMap(legsOf);
+  const callsToPayments = (mode: FlowMode) =>
+    legs(mode).filter((l) => l.from.node === "app" && l.to.node === "svc")
+      .length;
+
+  it("gives up after the timeout and answers with an error", () => {
+    expect(legs("timeout").at(-1)?.packet).toBe("error");
+  });
+
+  it("makes three calls per request in a retry storm, and none with the breaker open", () => {
+    expect(callsToPayments("retrystorm")).toBe(3);
+    expect(callsToPayments("breaker")).toBe(0);
+  });
+
+  it("falls back to cached picks when the optional service fails", () => {
+    const fb = legs("fallback");
+    expect(fb.some((l) => l.to.node === "cache")).toBe(true);
+    expect(fb.at(-1)?.packet).toBe("response");
   });
 });

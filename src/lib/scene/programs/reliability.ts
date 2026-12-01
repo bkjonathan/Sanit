@@ -26,6 +26,14 @@ export const reliabilityModes = [
   "tokenbucket",
   "backoff429",
   "shedding",
+  // timeouts and retries
+  "hang",
+  "timeout",
+  "retryok",
+  "retrystorm",
+  "jitter",
+  "breaker",
+  "fallback",
 ] as const;
 export type ReliabilityMode = (typeof reliabilityModes)[number];
 
@@ -170,6 +178,96 @@ const shedLow = (ctx: FlowContext) =>
         link("lb", "users", "error", 420),
       ]);
 
+// ---- timeouts and retries --------------------------------------------------------------
+//
+// Checkout (app) calls Payments (svc); Suggestions (svc3) is optional, with a
+// cached fallback (cache).
+
+const errRing = (node: NodeId, facing: NodeId): FlowLeg => ({
+  from: { node, facing },
+  to: { node, facing },
+  packet: "error",
+  durationMs: 360,
+  shape: "ring",
+});
+
+/** users → checkout, the legs, and the answer back. */
+const checkout = (legs: FlowLeg[], back: "response" | "error" = "response") =>
+  flow([
+    link("users", "app", "request", 450),
+    ...legs,
+    link("app", "users", back, 450),
+  ]);
+
+/** A call to Payments that fails. */
+const failedCall = (): FlowLeg[] => [
+  link("app", "svc", "request", 320),
+  errRing("svc", "app"),
+  link("svc", "app", "error", 320),
+];
+
+const goodCall = (svc: NodeId = "svc"): FlowLeg[] => [
+  link("app", svc, "request", 320),
+  link(svc, "app", "response", 320),
+];
+
+/** No timeout: Payments hangs and the request waits, holding a thread, for a very long time. */
+const hang = (ctx: FlowContext) =>
+  flow([
+    link("users", "app", "request", 450),
+    link("app", "svc", "request", 320),
+    hold(
+      { node: "svc", dx: Math.round((ctx.random() - 0.5) * 40), dy: -12 },
+      "request",
+      5000,
+    ),
+  ]);
+
+/** A 2-second timeout: give up, free the thread, tell the user. */
+const timedOut = () =>
+  checkout(
+    [
+      link("app", "svc", "request", 320),
+      hold({ node: "svc", dy: -12 }, "request", 900),
+      errRing("app", "svc"),
+    ],
+    "error",
+  );
+
+/** A brief glitch: the first call fails, one retry succeeds. */
+const retryOk = () => checkout([...failedCall(), ...goodCall()]);
+
+/** Every layer retries three times: one user request becomes many calls to a struggling service. */
+const retryStorm = () =>
+  checkout([...failedCall(), ...failedCall(), ...failedCall()], "error");
+
+/** Retries spaced out, growing, with randomness: the service gets room to recover. */
+const jittered = (ctx: FlowContext) =>
+  checkout([
+    ...failedCall(),
+    hold({ node: "app", dy: -30 }, "request", 300 + ctx.random() * 300),
+    ...failedCall(),
+    hold({ node: "app", dy: -30 }, "request", 800 + ctx.random() * 600),
+    ...goodCall(),
+  ]);
+
+/** The breaker is open: fail at once without calling Payments. */
+const breakerOpen = () => checkout([errRing("app", "users")], "error");
+
+/** Half-open: one trial call; if it works, the breaker closes. */
+const probe = () => flow(goodCall());
+
+/** Suggestions fail; the page shows cached bestsellers instead. */
+const fallback = () =>
+  checkout([
+    ...goodCall("svc"),
+    link("app", "svc3", "request", 320),
+    errRing("svc3", "app"),
+    link("svc3", "app", "error", 320),
+    link("app", "cache", "request", 220),
+    link("cache", "app", "response", 220),
+  ]);
+
 export const reliabilityPrograms: Record<ReliabilityMode, Emitter[]> = {
   chain: [every(150, (ctx) => [chain(ctx)])],
   redundant: [every(130, (ctx) => [redundant(ctx)]), every(700, sync)],
@@ -197,4 +295,11 @@ export const reliabilityPrograms: Record<ReliabilityMode, Emitter[]> = {
     every(3600, () => [politeRetry()]),
   ],
   shedding: [every(120, (ctx) => [shedLow(ctx)])],
+  hang: [every(260, (ctx) => [hang(ctx)])],
+  timeout: [every(500, () => [timedOut()])],
+  retryok: [every(1100, () => [retryOk()])],
+  retrystorm: [every(280, () => [retryStorm()])],
+  jitter: [every(900, (ctx) => [jittered(ctx)])],
+  breaker: [every(220, () => [breakerOpen()]), every(2600, () => [probe()])],
+  fallback: [every(900, () => [fallback()])],
 };
