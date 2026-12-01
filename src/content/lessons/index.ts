@@ -38,6 +38,7 @@ import verticalHorizontal from "./scaling/vertical-horizontal";
 import authentication from "./security/authentication";
 import authorization from "./security/authorization";
 import encryptionSecrets from "./security/encryption-secrets";
+import ciCd from "./shipping/ci-cd";
 import testing from "./shipping/testing";
 
 export const lessonFiles: Record<string, unknown> = {
@@ -76,4 +77,5 @@ export const lessonFiles: Record<string, unknown> = {
   "security/authorization": authorization,
   "security/encryption-secrets": encryptionSecrets,
   "shipping/testing": testing,
+  "shipping/ci-cd": ciCd,
 };
