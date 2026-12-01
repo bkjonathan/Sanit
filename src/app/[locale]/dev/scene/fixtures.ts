@@ -459,6 +459,30 @@ export const stages = {
       worker: { x: 575, y: 250 },
     },
   },
+  shortener: {
+    nodes: [
+      "users",
+      "cdn",
+      "lb",
+      "app",
+      "cache",
+      "db",
+      "svc",
+      "queue",
+      "worker",
+    ],
+    layout: {
+      users: { x: 90, y: 322 },
+      cdn: { x: 255, y: 345 },
+      lb: { x: 215, y: 210 },
+      app: { x: 360, y: 145 },
+      cache: { x: 370, y: 35 },
+      db: { x: 530, y: 105 },
+      svc: { x: 565, y: 225 },
+      queue: { x: 430, y: 295 },
+      worker: { x: 575, y: 345 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1084,6 +1108,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...cryptoPresets(),
   ...testPresets(),
   ...deployPresets(),
+  ...shortenerPresets(),
   hld: {
     stage: "design",
     state: {
@@ -2285,5 +2310,51 @@ function deployPresets(): Record<
     canary: at("canary", [...traffic, "monitor"], tiles(10, 0)),
     rollback: at("rollback", [...traffic, "monitor"], tiles(10, 2)),
     flags: at("flags", ["users", "lb", "app", "cache"], tiles(20, 0)),
+  };
+}
+
+/** URL shortener: create, redirect from cache, analytics, edge redirects. */
+function shortenerPresets(): Record<
+  "shortcreate" | "redirect" | "clicks" | "edgeredirect",
+  Preset
+> {
+  const tiles = (rps: number, hit: number): MetricValue[] => [
+    { id: "peakRps", value: rps, unit: "req/s" },
+    { id: "hitRate", value: hit, unit: "%" },
+  ];
+  const core: NodeId[] = ["users", "lb", "app", "cache", "db"];
+  const names = {
+    app: { en: "Shortener", my: "Shortener" },
+    cache: { en: "Hot links", my: "Hot links" },
+    db: { en: "links db", my: "links db" },
+    svc: { en: "ID ranges", my: "ID ranges" },
+    queue: { en: "clicks", my: "clicks" },
+    worker: { en: "Analytics", my: "Analytics" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+    hitRate?: number,
+  ): Preset => ({
+    stage: "shortener",
+    state: { visible, mode, hitRate },
+    metrics,
+    names,
+  });
+  return {
+    shortcreate: at(
+      "shortcreate",
+      ["users", "lb", "app", "db", "svc"],
+      tiles(40, 0),
+    ),
+    redirect: at("redirect", core, tiles(10000, 95), 0.95),
+    clicks: at("clicks", [...core, "queue", "worker"], tiles(10000, 95), 0.95),
+    edgeredirect: at(
+      "edgeredirect",
+      [...core, "cdn", "queue", "worker"],
+      tiles(10000, 80),
+      0.8,
+    ),
   };
 }

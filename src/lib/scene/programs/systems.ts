@@ -14,6 +14,11 @@ import type { Spot } from "../geometry";
 export const systemsModes = [
   // hld and lld
   "hld",
+  // url shortener
+  "shortcreate",
+  "redirect",
+  "clicks",
+  "edgeredirect",
 ] as const;
 export type SystemsMode = (typeof systemsModes)[number];
 
@@ -79,11 +84,101 @@ const toCdn = () =>
     link("cdn", "users", "response", 380),
   ]);
 
+// ---- url shortener -------------------------------------------------------------------
+//
+// The shortener (app) stores links (db), keeps hot ones in a cache, takes ID
+// blocks from a range service (svc), and sends click events through a queue
+// to an analytics worker. Popular redirects can be answered at the CDN.
+
+/** Create a short link: an ID from the server's block, encoded, saved. */
+const createLink = () =>
+  viaApp([
+    ring({ node: "app", dy: -10 }, "handshake", 220),
+    link("app", "db", "fill", 300, sq),
+    link("db", "app", "response", 280),
+  ]);
+
+/** Now and then a server fetches a fresh block of 10,000 IDs. */
+const fetchBlock = () =>
+  flow([link("app", "svc", "lookup", 320), link("svc", "app", "lookup", 320)]);
+
+/** A redirect: the code is looked up in the cache, rarely in the database. */
+const redirect = (hit: boolean) =>
+  viaApp(
+    hit
+      ? [
+          link("app", "cache", "request", 180),
+          link("cache", "app", "response", 180),
+        ]
+      : [
+          link("app", "cache", "miss", 180),
+          link("cache", "app", "miss", 180),
+          link("app", "db", "request", 260),
+          link("db", "app", "response", 260, {
+            fork: flow([link("app", "cache", "fill", 300)]),
+          }),
+        ],
+  );
+
+/** Each redirect also drops a click event on the queue for the analytics worker. */
+const clickEvent = () =>
+  flow([
+    {
+      from: { node: "app", facing: "queue" },
+      to: trayIn,
+      packet: "fill",
+      durationMs: 360,
+      ...sq,
+    },
+    { from: trayIn, to: trayOut, packet: "fill", durationMs: 420, ...sq },
+    {
+      from: trayOut,
+      to: { node: "worker", facing: "queue" },
+      packet: "fill",
+      durationMs: 360,
+      ...sq,
+    },
+  ]);
+
+/** Popular codes are answered by the CDN edge, nearby; the rest go to the origin. */
+const edgeRedirect = (hit: boolean) =>
+  hit
+    ? flow([
+        link("users", "cdn", "request", 300),
+        link("cdn", "users", "response", 300),
+      ])
+    : flow([
+        link("users", "cdn", "request", 300),
+        link("cdn", "lb", "miss", 380),
+        link("lb", "app", "request", 300),
+        link("app", "cache", "request", 180),
+        link("cache", "app", "response", 180),
+        link("app", "lb", "response", 300),
+        link("lb", "cdn", "response", 380),
+        link("cdn", "users", "response", 300),
+      ]);
+
 export const systemsPrograms: Record<SystemsMode, Emitter[]> = {
   hld: [
     every(420, () => [toDb()]),
     every(260, () => [toCache()]),
     every(1100, () => [toWorker()]),
     every(240, () => [toCdn()]),
+  ],
+  shortcreate: [
+    every(500, () => [createLink()]),
+    every(3000, () => [fetchBlock()]),
+  ],
+  redirect: [
+    every(110, (ctx) => [redirect(ctx.random() < ctx.hitRate)]),
+    every(1500, () => [createLink()]),
+  ],
+  clicks: [
+    every(130, (ctx) => [redirect(ctx.random() < ctx.hitRate)]),
+    every(260, () => [clickEvent()]),
+  ],
+  edgeredirect: [
+    every(90, (ctx) => [edgeRedirect(ctx.random() < ctx.hitRate)]),
+    every(260, () => [clickEvent()]),
   ],
 };

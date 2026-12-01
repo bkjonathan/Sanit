@@ -253,6 +253,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
   ],
   [["hld"], ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"]],
   [
+    ["shortcreate", "redirect", "clicks", "edgeredirect"],
+    ["users", "cdn", "lb", "app", "cache", "db", "svc", "queue", "worker"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1408,5 +1412,30 @@ describe("hld and lld", () => {
     for (const node of ["db", "cache", "worker", "cdn"] as const) {
       expect(reached.has(node)).toBe(true);
     }
+  });
+});
+
+describe("url shortener", () => {
+  const legs = (mode: FlowMode, r: number, hitRate = 0.9) =>
+    (programs[mode][0]?.emit(ctx({ random: () => r, hitRate })) ?? []).flatMap(
+      legsOf,
+    );
+
+  it("redirects from the cache, and fills it on a miss", () => {
+    expect(legs("redirect", 0.5).some((l) => l.to.node === "db")).toBe(false);
+    const miss = legs("redirect", 0.95);
+    expect(miss.some((l) => l.to.node === "db")).toBe(true);
+    expect(miss.some((l) => l.to.node === "cache" && l.packet === "fill")).toBe(
+      true,
+    );
+  });
+
+  it("answers popular codes at the edge without reaching the origin", () => {
+    expect(legs("edgeredirect", 0.5).some((l) => l.to.node === "lb")).toBe(
+      false,
+    );
+    expect(legs("edgeredirect", 0.95).some((l) => l.to.node === "app")).toBe(
+      true,
+    );
   });
 });
