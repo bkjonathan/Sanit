@@ -45,16 +45,18 @@ const napkinModes: FlowMode[] = [
   "views",
   "photoapp",
 ];
+const fleetNodes: NodeId[] = ["users", "lb", "app", "app2", "app3", "db"];
+/** Stages for modes outside Caching; every other mode is drawn on the Caching stage. */
+const stageOf: [readonly FlowMode[], NodeId[]][] = [
+  [journeyModes, journeyNodes],
+  [throughputModes, throughputNodes],
+  [napkinModes, napkinNodes],
+  [["single", "spread"], fleetNodes],
+];
 /** The stage each mode is drawn on: the lesson that uses it. */
 const geometryFor = (mode: FlowMode) =>
   createGeometry(
-    journeyModes.includes(mode)
-      ? journeyNodes
-      : throughputModes.includes(mode)
-        ? throughputNodes
-        : napkinModes.includes(mode)
-          ? napkinNodes
-          : cachingNodes,
+    stageOf.find(([modes]) => modes.includes(mode))?.[1] ?? cachingNodes,
   );
 
 const ctx = (over: Partial<FlowContext> = {}): FlowContext => ({
@@ -353,5 +355,39 @@ describe("napkin math", () => {
     expect(linksUsed("photoapp")).toEqual(
       new Set(["app|users", "app|db", "cdn|users", "blob|cdn", "app|blob"]),
     );
+  });
+});
+
+describe("vertical and horizontal scaling", () => {
+  const legs = (mode: FlowMode, random: number, down: NodeId[] = []) =>
+    programs[mode]
+      .flatMap((e) =>
+        e.emit(ctx({ random: () => random, down: new Set(down) })),
+      )
+      .flatMap(legsOf);
+  const servers = (mode: FlowMode, down: NodeId[] = []) =>
+    new Set(
+      [0, 0.4, 0.8].flatMap((r) =>
+        legs(mode, r, down)
+          .filter((l) => l.from.node === "lb" && l.packet === "request")
+          .map((l) => l.to.node),
+      ),
+    );
+
+  it("fails every request when the only server is down", () => {
+    const failed = legs("single", 0.5, ["app"]);
+    expect(failed.some((l) => l.to.node === "db")).toBe(false);
+    expect(failed.at(-1)?.packet).toBe("error");
+  });
+
+  it("spreads requests over every server that is up", () => {
+    expect(servers("spread")).toEqual(new Set(["app", "app2", "app3"]));
+    expect(servers("spread", ["app2"])).toEqual(new Set(["app", "app3"]));
+  });
+
+  it("draws only the links to servers that are up", () => {
+    const links = linksUsed("spread", 1, ["app2"]);
+    expect(links.has("app2|lb")).toBe(false);
+    expect(links.has("app3|lb")).toBe(true);
   });
 });

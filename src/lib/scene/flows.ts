@@ -10,41 +10,35 @@
  * Each mode is a small program of emitters: "every N ms, launch these flows".
  * The engine runs the program; reduced motion draws its legs as static arrows.
  */
+import {
+  dbLegMs,
+  type Emitter,
+  type Flow,
+  type FlowContext,
+  type FlowLeg,
+  flow,
+  hold,
+  link,
+  type PacketType,
+  packetTypes,
+  ring,
+} from "./flow-kit";
 import type { NodeId, Spot } from "./geometry";
+import { scalingModes, scalingPrograms } from "./programs/scaling";
 
-export type FlowMode =
-  | "nocache"
-  | "cache"
-  | "stale"
-  | "invalidate"
-  | "evict"
-  | "stampede"
-  | "coalesce"
-  | "crawl"
-  | "bloom"
-  | "journey"
-  | "dns"
-  | "tcp"
-  | "tls"
-  | "http"
-  | "assets"
-  | "reuse"
-  | "edge"
-  | "production"
-  | "steady"
-  | "queueing"
-  | "overload"
-  | "shed"
-  | "cheaper"
-  | "fanout"
-  | "batch"
-  | "browse"
-  | "crowd"
-  | "upload"
-  | "views"
-  | "photoapp";
+export {
+  dbLegMs,
+  type Emitter,
+  type Flow,
+  type FlowContext,
+  type FlowLeg,
+  type PacketShape,
+  type PacketType,
+  packetTypes,
+} from "./flow-kit";
 
-export const flowModes: readonly FlowMode[] = [
+/** Modes of the Foundations and Caching lessons (programs in this file). */
+const coreModes = [
   "nocache",
   "cache",
   "stale",
@@ -75,33 +69,13 @@ export const flowModes: readonly FlowMode[] = [
   "upload",
   "views",
   "photoapp",
-];
+] as const;
 
-export type PacketType =
-  | "request"
-  | "response"
-  | "miss"
-  | "fill"
-  | "invalidate"
-  | "notfound"
-  | "lookup"
-  | "handshake"
-  | "error";
+type CoreMode = (typeof coreModes)[number];
 
-export const packetTypes: readonly PacketType[] = [
-  "request",
-  "response",
-  "miss",
-  "fill",
-  "invalidate",
-  "notfound",
-  "lookup",
-  "handshake",
-  "error",
-];
+export type FlowMode = CoreMode | (typeof scalingModes)[number];
 
-/** dot: a moving packet. ring: an expanding ring (invalidate, block). square: an entry leaving. */
-export type PacketShape = "dot" | "ring" | "square";
+export const flowModes: readonly FlowMode[] = [...coreModes, ...scalingModes];
 
 /** What a lesson step asks the stage to show. */
 export interface SceneState {
@@ -112,6 +86,10 @@ export interface SceneState {
   hitRate?: number;
   /** Show the crawler (same as listing it in `visible`). */
   crawler?: boolean;
+  /** Nodes drawn as failed: greyed with a cross. Flows route around them. */
+  down?: NodeId[];
+  /** Nodes drawn larger (a bigger machine). */
+  big?: NodeId[];
   extras?: {
     /** Number shown in the users caption ("20,000 users"). */
     users?: number;
@@ -120,68 +98,7 @@ export interface SceneState {
   };
 }
 
-export interface FlowLeg {
-  from: Spot;
-  to: Spot;
-  packet: PacketType;
-  durationMs: number;
-  shape?: PacketShape;
-  /** Fade out over the leg. */
-  fade?: boolean;
-  /** Flow launched when this leg starts. */
-  fork?: Flow;
-}
-
-export interface Flow {
-  legs: FlowLeg[];
-  /** Wait before the first leg starts. */
-  delayMs?: number;
-}
-
-export interface FlowContext {
-  /** Share of reads that hit the cache, 0–1. */
-  hitRate: number;
-  /** Database load, 0–100 (the animated "Database CPU" value). */
-  dbLoad: number;
-  /** Random number in [0, 1). Injected so tests and static drawing are deterministic. */
-  random: () => number;
-}
-
-export interface Emitter {
-  everyMs: number;
-  emit(ctx: FlowContext): Flow[];
-}
-
 // ---- building blocks ----------------------------------------------------
-
-/** A leg from `a`'s port facing `b` to `b`'s port facing `a`. */
-function link(
-  a: NodeId,
-  b: NodeId,
-  packet: PacketType,
-  durationMs: number,
-  extra: Partial<FlowLeg> = {},
-): FlowLeg {
-  return {
-    from: { node: a, facing: b },
-    to: { node: b, facing: a },
-    packet,
-    durationMs,
-    ...extra,
-  };
-}
-
-/** A packet holding still at one spot. */
-function hold(spot: Spot, packet: PacketType, durationMs: number): FlowLeg {
-  return { from: spot, to: spot, packet, durationMs };
-}
-
-const flow = (legs: FlowLeg[], delayMs = 0): Flow => ({ legs, delayMs });
-
-/** The database answers more slowly the busier it is. */
-export function dbLegMs(load: number): number {
-  return 500 + Math.min(100, Math.max(0, load)) * 9;
-}
 
 // ---- the flows ----------------------------------------------------------
 
@@ -334,11 +251,6 @@ const FAR = 850;
 const NEAR = 320;
 /** Between machines in the same data centre. */
 const LOCAL = 300;
-
-/** An expanding ring at one spot: work happening there (asking around, checking keys). */
-function ring(spot: Spot, packet: PacketType, durationMs: number): FlowLeg {
-  return { from: spot, to: spot, packet, durationMs, shape: "ring" };
-}
 
 /** DNS: ask the resolver for an address. The first time, it asks around first. */
 const lookupLegs = (oneWayMs: number, askAround: boolean): FlowLeg[] => [
@@ -704,6 +616,7 @@ const reads = every(230, (ctx) => [read(ctx)]);
 
 /** What each mode keeps launching. */
 export const programs: Record<FlowMode, Emitter[]> = {
+  ...scalingPrograms,
   nocache: [every(300, (ctx) => [direct(ctx)])],
   cache: [reads],
   stale: [every(230, () => [hit()]), every(5200, () => [write(false)])],
@@ -753,10 +666,15 @@ export const programs: Record<FlowMode, Emitter[]> = {
 
 /**
  * Every distinct leg a mode can produce, forks included: what reduced
- * motion draws as static arrows. Random choices are explored both ways
- * (always-low and always-high draws), so a 95% hit rate still shows the miss path.
+ * motion draws as static arrows. Random choices are explored across the
+ * range (always-low to always-high draws), so a 95% hit rate still shows
+ * the miss path and a spread over three servers shows all three.
  */
-export function staticLegs(mode: FlowMode, hitRate = 1): FlowLeg[] {
+export function staticLegs(
+  mode: FlowMode,
+  hitRate = 1,
+  down: readonly NodeId[] = [],
+): FlowLeg[] {
   const legs = new Map<string, FlowLeg>();
   const collect = (f: Flow) => {
     for (const leg of f.legs) {
@@ -765,8 +683,14 @@ export function staticLegs(mode: FlowMode, hitRate = 1): FlowLeg[] {
       if (leg.fork) collect(leg.fork);
     }
   };
-  for (const draw of [0, 0.999]) {
-    const ctx: FlowContext = { hitRate, dbLoad: 0, random: () => draw };
+  const downSet = new Set(down);
+  for (const draw of [0, 0.2, 0.4, 0.6, 0.8, 0.999]) {
+    const ctx: FlowContext = {
+      hitRate,
+      dbLoad: 0,
+      random: () => draw,
+      down: downSet,
+    };
     for (const emitter of programs[mode]) {
       // Every flow of a burst: they can differ (a fan-out's queries, a
       // batch's commit). Repeated legs collapse to one.
@@ -780,9 +704,13 @@ export function staticLegs(mode: FlowMode, hitRate = 1): FlowLeg[] {
  * Node pairs a mode sends packets between, as "a|b" with the pair sorted:
  * the links the stage draws.
  */
-export function linksUsed(mode: FlowMode, hitRate = 1): Set<string> {
+export function linksUsed(
+  mode: FlowMode,
+  hitRate = 1,
+  down: readonly NodeId[] = [],
+): Set<string> {
   const links = new Set<string>();
-  for (const leg of staticLegs(mode, hitRate)) {
+  for (const leg of staticLegs(mode, hitRate, down)) {
     if (leg.from.node !== leg.to.node) {
       links.add(linkKey(leg.from.node, leg.to.node));
     }
@@ -795,11 +723,11 @@ export const linkKey = (a: NodeId, b: NodeId) =>
 
 /** Packet types the given states can show, in legend order. */
 export function packetsUsed(
-  states: readonly Pick<SceneState, "mode" | "hitRate">[],
+  states: readonly Pick<SceneState, "mode" | "hitRate" | "down">[],
 ): PacketType[] {
   const used = new Set<PacketType>();
   for (const state of states) {
-    for (const leg of staticLegs(state.mode, state.hitRate)) {
+    for (const leg of staticLegs(state.mode, state.hitRate, state.down)) {
       used.add(leg.packet);
     }
   }

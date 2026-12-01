@@ -549,6 +549,33 @@ function Blob({ label }: NodeProps) {
   );
 }
 
+/** Drawn over a failed node: a red cross in a circle. */
+export function DownMark() {
+  return (
+    <g>
+      <circle
+        cx={0}
+        cy={-4}
+        r={13}
+        fill="var(--card)"
+        stroke="var(--bad)"
+        strokeWidth={2}
+      />
+      <path
+        d="M-5 -9l10 10M5 -9l-10 10"
+        stroke="var(--bad)"
+        strokeWidth={2.4}
+        strokeLinecap="round"
+      />
+    </g>
+  );
+}
+
+/** Another app server in a fleet: the same prism, never drawn as a stack. */
+function AppCopy({ label }: NodeProps) {
+  return <App label={label} />;
+}
+
 export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
   {
     users: Users,
@@ -559,6 +586,8 @@ export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
     blob: Blob,
     queue: Queue,
     app: App,
+    app2: AppCopy,
+    app3: AppCopy,
     cache: Cache,
     db: Db,
     crawler: Crawler,

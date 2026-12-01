@@ -38,6 +38,8 @@ export interface PlayerLesson {
   learn: { unlockAtStep: number; text: string }[];
   nodes: NodeId[];
   layout?: Layout;
+  /** Node names for this lesson, in the page's language. */
+  names: Partial<Record<NodeId, string>>;
   steps: PlayerStep[];
 }
 
@@ -69,6 +71,12 @@ export function localizeLesson(lesson: Lesson, locale: Locale): PlayerLesson {
     })),
     nodes: lesson.scene.nodes,
     layout: lesson.scene.layout,
+    names: Object.fromEntries(
+      Object.entries(lesson.scene.names ?? {}).map(([id, name]) => [
+        id,
+        name[locale],
+      ]),
+    ),
     steps: lesson.steps.map((step) => ({
       kind: step.kind,
       title: step.title[locale],

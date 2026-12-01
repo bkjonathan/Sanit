@@ -12,6 +12,24 @@ export const tokens =
   (face) =>
     `var(--node-${node}-${face})`;
 
+/** Which palette a node is drawn in (copies share their original's colours). */
+const paletteNode: Record<string, "app" | "cache" | "db" | "users" | "net"> = {
+  app: "app",
+  app2: "app",
+  app3: "app",
+  cache: "cache",
+  db: "db",
+  users: "users",
+  queue: "users",
+  blob: "users",
+  dns: "net",
+  cdn: "net",
+  lb: "net",
+};
+
+export const paletteOf = (node: string): Palette =>
+  tokens(paletteNode[node] ?? "app");
+
 const outline = {
   stroke: "var(--line)",
   strokeWidth: 1.3,

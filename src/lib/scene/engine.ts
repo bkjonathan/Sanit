@@ -10,7 +10,7 @@ import { type PacketType, programs, type SceneState } from "./flows";
 import type { NodeId, SceneGeometry, Spot } from "./geometry";
 import {
   easeValues,
-  loadMetrics,
+  loadOf,
   type MetricValue,
   type NumericValues,
   numericValues,
@@ -47,6 +47,7 @@ export class SceneEngine {
   private geometry: SceneGeometry | null = null;
   private step: EngineStep | null = null;
   private visible = new Set<NodeId>();
+  private down: ReadonlySet<NodeId> = new Set();
 
   private group: SVGGElement | null = null;
   private circles: SVGCircleElement[] = [];
@@ -109,6 +110,7 @@ export class SceneEngine {
   setStep(step: EngineStep, animate: boolean): void {
     this.step = step;
     this.visible = visibleNodes(step.state);
+    this.down = new Set(step.state.down);
     this.sim.setProgram(programs[step.state.mode]);
     this.paint([]);
     this.target = numericValues(step.metrics);
@@ -251,11 +253,11 @@ export class SceneEngine {
       }
     }
 
-    const dbMetric = loadMetrics.db;
     this.sim.tick(dt, {
       hitRate: this.step.state.hitRate ?? 1,
-      dbLoad: (dbMetric && this.values.get(dbMetric)) || 0,
+      dbLoad: loadOf("db", this.values) ?? 0,
       random: Math.random,
+      down: this.down,
     });
     this.paint(this.sim.draw());
 

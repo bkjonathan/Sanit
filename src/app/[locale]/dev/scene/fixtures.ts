@@ -52,11 +52,24 @@ export const stages = {
       cdn: { x: 300, y: 355 },
     },
   },
+  fleet: {
+    nodes: ["users", "lb", "app", "app2", "app3", "db"],
+    layout: {
+      users: { x: 110, y: 330 },
+      lb: { x: 190, y: 185 },
+      app: { x: 330, y: 80 },
+      app2: { x: 330, y: 185 },
+      app3: { x: 330, y: 290 },
+      db: { x: 520, y: 185 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
   stage: keyof typeof stages;
   state: SceneState;
+  /** Lesson names for nodes on this stage. */
+  names?: Partial<Record<NodeId, Bilingual>>;
   metrics: MetricValue[];
   tags?: DemoTag[];
   panel?: DemoPanel;
@@ -620,5 +633,28 @@ export const presets: Record<FlowMode, Preset> = {
       extras: { servers: 15, users: 10000000 },
     },
     metrics: estimates(10000, 15, 730, 32),
+  },
+  single: {
+    stage: "fleet",
+    state: { visible: ["users", "app", "db"], mode: "single", big: ["app"] },
+    metrics: [
+      { id: "busy", value: 45, unit: "%", health: "warn" },
+      { id: "p95", value: 120, unit: "ms", health: "warn" },
+    ],
+    tags: [
+      { anchor: "app", tone: "note", text: { en: "32 cores", my: "core 32" } },
+    ],
+  },
+  spread: {
+    stage: "fleet",
+    state: {
+      visible: ["users", "lb", "app", "app2", "app3", "db"],
+      mode: "spread",
+      down: ["app2"],
+    },
+    metrics: [
+      { id: "busy", value: 55, unit: "%", health: "warn" },
+      { id: "p95", value: 90, unit: "ms", health: "ok" },
+    ],
   },
 };

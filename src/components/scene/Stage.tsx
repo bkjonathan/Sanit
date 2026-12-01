@@ -22,7 +22,7 @@ import {
 import { loadMetrics } from "@/lib/scene/metrics";
 import { Legend } from "./Legend";
 import { LoadBadge } from "./LoadBadge";
-import { nodeCatalogue } from "./nodes";
+import { DownMark, nodeCatalogue } from "./nodes";
 import { PacketLayer } from "./PacketLayer";
 import { Panel, type StagePanel } from "./Panel";
 import { StaticFlows } from "./StaticFlows";
@@ -53,6 +53,8 @@ export interface StageProps {
   locale: Locale;
   /** Packet types in the legend: those the lesson uses. Defaults to all. */
   packets?: readonly PacketType[];
+  /** This lesson's names for nodes ("Primary", "Orders"), over the dictionary's. */
+  names?: Partial<Record<NodeId, string>>;
 }
 
 const samePoint = (a: Point, b: Point) =>
@@ -73,6 +75,7 @@ export function Stage({
   labels,
   locale,
   packets,
+  names = {},
 }: StageProps) {
   const { engine, reducedMotion } = scene;
   const uid = useId();
@@ -95,7 +98,10 @@ export function Stage({
 
   const visible = visibleNodes(state);
   // Links show where this step's traffic actually goes.
-  const links = linksUsed(state.mode, state.hitRate);
+  const links = linksUsed(state.mode, state.hitRate, state.down);
+  const down = new Set(state.down);
+  const big = new Set(state.big);
+  const nameOf = (id: NodeId) => names[id] ?? labels.nodes[id];
   const shown = geometry.nodes.filter((id) => visible.has(id));
   const tagPoint = (tag: StageTag): Point | null => {
     if (tag.at) return { x: tag.at[0], y: tag.at[1] };
@@ -113,8 +119,8 @@ export function Stage({
     users:
       state.extras?.users !== undefined
         ? interpolate(labels.usersCount, { n: state.extras.users }, locale)
-        : labels.nodes.users,
-    db: labels.dbCaption,
+        : nameOf("users"),
+    db: names.db ?? labels.dbCaption,
   };
   const captions = shown.flatMap((id) => {
     const point = geometry.caption(id);
@@ -126,10 +132,9 @@ export function Stage({
 
   const svgRef = useRef<SVGSVGElement>(null);
   // Live load meters (database CPU, server busy) on the nodes that have one.
-  const badges = (["db", "app"] as const).flatMap((node) => {
-    const metric = loadMetrics[node];
-    const point = shown.includes(node) ? geometry.badge(node) : undefined;
-    return metric && point ? [{ node, metric, point }] : [];
+  const badges = shown.flatMap((node) => {
+    const point = loadMetrics[node] && geometry.badge(node);
+    return point && !down.has(node) ? [{ node, point }] : [];
   });
 
   const paused = useSyncExternalStore(
@@ -141,7 +146,7 @@ export function Stage({
   const nodeLabel: Partial<Record<NodeId, { label: string; detail?: string }>> =
     {
       app: {
-        label: labels.nodes.app,
+        label: nameOf("app"),
         detail:
           (state.extras?.servers ?? 1) > 1
             ? interpolate(
@@ -151,8 +156,10 @@ export function Stage({
               )
             : undefined,
       },
-      cache: { label: labels.nodes.cache, detail: labels.cacheDetail },
-      crawler: { label: labels.nodes.crawler },
+      cache: {
+        label: nameOf("cache"),
+        detail: names.cache ? undefined : labels.cacheDetail,
+      },
     };
 
   return (
@@ -169,7 +176,7 @@ export function Stage({
             <title id={titleId}>
               {interpolate(
                 labels.diagram,
-                { nodes: shown.map((id) => labels.nodes[id]).join(", ") },
+                { nodes: shown.map(nameOf).join(", ") },
                 locale,
               )}
             </title>
@@ -237,19 +244,30 @@ export function Stage({
               if (!Node) return null;
               const { x, y } = geometry.at(id);
               const on = visible.has(id);
+              const failed = down.has(id);
               return (
                 <g
                   key={id}
                   data-node={id}
+                  data-down={failed || undefined}
                   transform={`translate(${x} ${y})`}
                   opacity={on ? 1 : 0}
                   className="group transition-opacity duration-500"
                 >
-                  <Node
-                    label={nodeLabel[id]?.label ?? labels.nodes[id]}
-                    detail={nodeLabel[id]?.detail}
-                    full={id === "cache" && state.mode === "evict"}
-                  />
+                  <g
+                    style={{
+                      transform: big.has(id) ? "scale(1.3)" : "scale(1)",
+                    }}
+                    opacity={failed ? 0.4 : 1}
+                    className="transition-[transform,opacity] duration-500"
+                  >
+                    <Node
+                      label={nodeLabel[id]?.label ?? nameOf(id)}
+                      detail={nodeLabel[id]?.detail}
+                      full={id === "cache" && state.mode === "evict"}
+                    />
+                  </g>
+                  {failed && <DownMark />}
                 </g>
               );
             })}
@@ -272,12 +290,11 @@ export function Stage({
                 className="max-[600px]:text-[9.5px]"
               />
             ))}
-            {badges.map(({ node, metric, point }) => (
+            {badges.map(({ node, point }) => (
               <LoadBadge
                 key={node}
                 engine={engine}
                 node={node}
-                metric={metric}
                 point={point}
                 svg={svgRef}
                 locale={locale}

@@ -49,6 +49,8 @@ const sceneState = z.strictObject({
   mode: z.enum(flowModes),
   hitRate: z.number().min(0).max(1).optional(),
   crawler: z.boolean().optional(),
+  down: z.array(nodeId).optional(),
+  big: z.array(nodeId).optional(),
   extras: z
     .strictObject({
       users: z.number().int().nonnegative().optional(),
@@ -125,8 +127,18 @@ export const lessonSchema = z
     scene: z.strictObject({
       nodes: z.array(nodeId).min(1),
       layout: z
-        .partialRecord(nodeId, z.strictObject({ x: z.number(), y: z.number() }))
+        .partialRecord(
+          nodeId,
+          z.strictObject({
+            x: z.number(),
+            y: z.number(),
+            tag: z.strictObject({ x: z.number(), y: z.number() }).optional(),
+            badge: z.strictObject({ x: z.number(), y: z.number() }).optional(),
+          }),
+        )
         .optional(),
+      /** This lesson's names for nodes ("Primary", "Orders"). */
+      names: z.partialRecord(nodeId, localized).optional(),
     }),
     steps: z.array(stepSchema).min(1),
   })
@@ -143,9 +155,11 @@ export const lessonSchema = z
         );
       }
     });
-    for (const node of Object.keys(lesson.scene.layout ?? {})) {
-      if (!nodes.has(node as never)) {
-        issue(["scene", "layout", node], `"${node}" is not in scene.nodes`);
+    for (const key of ["layout", "names"] as const) {
+      for (const node of Object.keys(lesson.scene[key] ?? {})) {
+        if (!nodes.has(node as never)) {
+          issue(["scene", key, node], `"${node}" is not in scene.nodes`);
+        }
       }
     }
     lesson.learn.forEach((item, i) => {
@@ -159,14 +173,13 @@ export const lessonSchema = z
 
     lesson.steps.forEach((step, s) => {
       const at = (...path: (string | number)[]) => ["steps", s, ...path];
-      step.sceneState.visible.forEach((node, i) => {
-        if (!nodes.has(node)) {
-          issue(
-            at("sceneState", "visible", i),
-            `"${node}" is not in scene.nodes`,
-          );
-        }
-      });
+      for (const key of ["visible", "down", "big"] as const) {
+        step.sceneState[key]?.forEach((node, i) => {
+          if (!nodes.has(node)) {
+            issue(at("sceneState", key, i), `"${node}" is not in scene.nodes`);
+          }
+        });
+      }
       if (step.sceneState.crawler && !nodes.has("crawler")) {
         issue(at("sceneState", "crawler"), `needs "crawler" in scene.nodes`);
       }

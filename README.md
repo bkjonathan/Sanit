@@ -206,7 +206,9 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
 
 - **Geometry** (`src/lib/scene/geometry.ts`): each node's position on the 640×420 stage, its
   ports (where packets leave toward a neighbour), and where tags, captions and badges attach, all
-  as offsets from the node. A lesson moves nodes with `scene.layout`; the rest follows.
+  as offsets from the node. A lesson moves nodes with `scene.layout` (and, where its arrangement
+  needs it, a node's `tag` and `badge` offsets); the rest follows. `scene.names` renames nodes for
+  one lesson ("Primary", "Orders"), so one generic node serves many lessons.
 - **Flows** (`src/lib/scene/flows.ts`): packet flows as data. A flow is a list of legs
   (from → to, packet type, duration) with optional fork, ring, hold and fade. Each mode is a small
   program of emitters: "every N ms, launch these flows". Caching uses `nocache`, `cache`, `stale`,
@@ -217,7 +219,11 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   `batch`: a request that has to wait joins the queue tray as far back as its wait is long
   (`queueSlot`) and creeps forward. Napkin Math uses `browse`, `crowd`, `upload`, `views` and
   `photoapp`: API calls along the top (users → app → database), photos along the bottom
-  (users → CDN → object storage).
+  (users → CDN → object storage). Later sections keep their programs in
+  `src/lib/scene/programs/<section>.ts`, built from the helpers in `flow-kit.ts` (`trip` for a
+  request out along a path and back, `failLegs`, `pick`, `up`). Scaling adds `single` and `spread`.
+  A step's `down` nodes are drawn greyed with a red cross; flows route around them (or fail on
+  them), and so do the links and reduced-motion arrows. Its `big` nodes are drawn larger.
 - **Links and legend:** a dashed link is drawn only while both ends are visible and the step's mode
   sends packets over it (`linksUsed`); the candidate pairs are `defaultEdges` in `geometry.ts`. The
   legend lists the packet types the lesson's steps use (`packetsUsed`), so it stays put between
@@ -235,10 +241,11 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   values.
 - **Nodes** (`src/components/scene/nodes/`): `users`, `app`, `cache`, `db`, `crawler`, `client`
   (a laptop), `queue` (a tray of slots), `blob` (object storage), and the network gear `dns`,
-  `cdn` and `lb` (the `--node-net-*` tokens) so far. A step's `extras.servers` above 1 draws the
-  app server as a stack with "× n" on it.
+  `cdn` and `lb` (the `--node-net-*` tokens), and `app2`/`app3` (more app servers, for a fleet)
+  so far. A step's `extras.servers` above 1 draws the app server as a stack with "× n" on it.
 - **Load badges** (`LoadBadge.tsx`): a node listed in `loadMetrics` (`metrics.ts`) gets a live
-  meter whenever the step has that metric: database CPU on `db`, server busy on `app`. Above 70 %
+  meter whenever the step has one of its metrics: database CPU on `db`, server busy on `app`, and
+  on `app2`/`app3` their own `busy2`/`busy3`, else the shared `busy`. Above 70 %
   the bar turns red and the node gets `data-hot`. To add one: draw it there (theme tokens only), give it a
   placement in `geometry.ts`, and add its name to `scene.nodes` in both dictionaries.
 - `/en/dev/scene` (dev server only) runs every mode on its lesson's stage, with the hit rate and

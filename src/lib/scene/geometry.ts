@@ -14,6 +14,8 @@ export const nodeIds = [
   "dns",
   "blob",
   "app",
+  "app2",
+  "app3",
   "cache",
   "db",
   "lb",
@@ -33,8 +35,14 @@ export interface Point {
   y: number;
 }
 
-/** Per-lesson position overrides: a new `at` for any node. */
-export type Layout = Partial<Record<NodeId, Point>>;
+/**
+ * Per-lesson placement overrides: a new `at` for any node, and optionally
+ * where its tag and load badge sit (offsets from `at`), when the defaults
+ * would collide with a neighbour in this lesson's arrangement.
+ */
+export type Layout = Partial<
+  Record<NodeId, Point & { tag?: Point; badge?: Point }>
+>;
 
 export interface NodePlacement {
   /** The node's reference point (centre of its top face). */
@@ -75,6 +83,21 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     },
     tag: p(0, -57),
     badge: p(0, 68),
+    radius: 48,
+  },
+  // Extra app servers, for lessons that spread traffic over a fleet.
+  app2: {
+    at: p(420, 215),
+    ports: {},
+    tag: p(0, -57),
+    badge: p(0, 64),
+    radius: 48,
+  },
+  app3: {
+    at: p(480, 300),
+    ports: {},
+    tag: p(0, -57),
+    badge: p(0, 64),
     radius: 48,
   },
   cache: {
@@ -163,6 +186,11 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["users", "cdn"],
   ["cdn", "blob"],
   ["app", "blob"],
+  ["users", "lb"],
+  ["lb", "app2"],
+  ["lb", "app3"],
+  ["app2", "db"],
+  ["app3", "db"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */
@@ -201,7 +229,13 @@ export function createGeometry(
   for (const node of nodes) {
     const base = placements[node];
     if (!base) throw new Error(`scene: no placement for node "${node}"`);
-    resolved.set(node, { ...base, at: layout[node] ?? base.at });
+    const own = layout[node];
+    resolved.set(node, {
+      ...base,
+      at: own ? { x: own.x, y: own.y } : base.at,
+      tag: own?.tag ?? base.tag,
+      badge: own?.badge ?? base.badge,
+    });
   }
 
   const placement = (node: NodeId): NodePlacement => {

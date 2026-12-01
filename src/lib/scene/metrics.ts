@@ -24,6 +24,11 @@ export const metricIds = [
   "servers",
   "storageYear",
   "bandwidth",
+  "busy2",
+  "busy3",
+  "capacity",
+  "cost",
+  "uptime",
 ] as const;
 export type MetricId = (typeof metricIds)[number];
 
@@ -41,11 +46,29 @@ export interface MetricValue {
   health?: Health;
 }
 
-/** Metrics that drive a node on the stage: its load badge and how slowly it answers. */
-export const loadMetrics: Partial<Record<NodeId, MetricId>> = {
-  db: "dbCpu",
-  app: "busy",
+/**
+ * Metrics that drive a node on the stage: its load badge and how slowly it
+ * answers. The first of a node's metrics that the step sets wins, so a
+ * fleet shows one shared "busy" figure unless a step gives each server its own.
+ */
+export const loadMetrics: Partial<Record<NodeId, readonly MetricId[]>> = {
+  db: ["dbCpu"],
+  app: ["busy"],
+  app2: ["busy2", "busy"],
+  app3: ["busy3", "busy"],
 };
+
+/** The metric value driving a node's load, if the step sets one. */
+export function loadOf(
+  node: NodeId,
+  values: ReadonlyMap<MetricId, number>,
+): number | undefined {
+  for (const id of loadMetrics[node] ?? []) {
+    const value = values.get(id);
+    if (value !== undefined) return value;
+  }
+  return undefined;
+}
 
 export type NumericValues = Map<MetricId, number>;
 

@@ -4,8 +4,9 @@ import { type RefObject, useEffect, useRef } from "react";
 import type { Locale } from "@/lib/i18n/config";
 import { formatMetric } from "@/lib/i18n/digits";
 import type { SceneEngine } from "@/lib/scene/engine";
-import { type Point, toPercent } from "@/lib/scene/geometry";
-import type { MetricId } from "@/lib/scene/metrics";
+import { type NodeId, type Point, toPercent } from "@/lib/scene/geometry";
+import { loadOf } from "@/lib/scene/metrics";
+import { paletteOf } from "./nodes/shapes";
 
 /** Load at which a node turns hot. */
 const HOT = 70;
@@ -19,15 +20,13 @@ const HOT = 70;
 export function LoadBadge({
   engine,
   node,
-  metric,
   point,
   svg,
   locale,
 }: {
   engine: SceneEngine;
-  /** Node id; its `--node-<id>-front` token colours the bar. */
-  node: "db" | "app";
-  metric: MetricId;
+  /** Node id; its palette's front face colours the bar. */
+  node: NodeId;
   point: Point;
   svg: RefObject<SVGSVGElement | null>;
   locale: Locale;
@@ -41,7 +40,7 @@ export function LoadBadge({
       `[data-node="${node}"]`,
     );
     return engine.subscribeMetrics((values) => {
-      const load = values.get(metric);
+      const load = loadOf(node, values);
       if (badgeRef.current) badgeRef.current.hidden = load === undefined;
       if (load === undefined) {
         group?.removeAttribute("data-hot");
@@ -53,7 +52,7 @@ export function LoadBadge({
         barRef.current.style.width = `${Math.min(100, load)}%`;
         barRef.current.style.background = hot
           ? "var(--bad)"
-          : `var(--node-${node}-front)`;
+          : paletteOf(node)("front");
       }
       if (textRef.current) {
         textRef.current.textContent = formatMetric(
@@ -63,7 +62,7 @@ export function LoadBadge({
         );
       }
     });
-  }, [engine, node, metric, svg, locale]);
+  }, [engine, node, svg, locale]);
 
   return (
     <span

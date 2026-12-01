@@ -105,6 +105,12 @@ export function SceneDemo({
         state={state}
         labels={labels}
         locale={locale}
+        names={Object.fromEntries(
+          Object.entries(preset.names ?? {}).map(([id, name]) => [
+            id,
+            name[locale],
+          ]),
+        )}
         tags={preset.tags?.map((tag) => ({
           anchor: tag.anchor,
           at: tag.at,
