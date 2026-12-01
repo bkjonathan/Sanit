@@ -5,7 +5,7 @@ import { locales } from "@/lib/i18n";
 import { languageAlternates } from "@/lib/i18n/metadata";
 import { siteUrl } from "@/lib/site";
 
-/** Every locale × page (home, lesson steps, cheatsheets), with hreflang alternates. */
+/** Every locale × page (home, lesson steps, cheatsheets, lab), with hreflang alternates. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   const paths = [
@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lesson.steps.map((_, i) => `/lessons/${lesson.slug}/${i + 1}`),
     ),
     "/cheatsheets",
+    "/lab",
     ...cheatsheetSections().map((id) => `/cheatsheets/${id}`),
   ];
 

@@ -160,6 +160,20 @@ step's paragraphs and bullet lists, so editing a recap updates its sheet). Sheet
 linked from each section on the home page, and print cleanly: `src/styles/print.css` swaps any
 theme for dark ink on white, and the header and buttons are `print:hidden`.
 
+## Design Lab
+
+`/[locale]/lab` is a free canvas: pick parts (CDN, load balancer, 1–3 app servers, cache, read
+replica, queue + worker), drag them anywhere (or focus one and use the arrow keys), and set the
+traffic.
+
+- `src/lib/lab/model.ts` is the load model, a pure function with tests: capacities per part,
+  waits that grow as 1 ÷ (1 − busy), the excess failing past 100%, and a p95 read off the mix of
+  request types. Its round numbers are listed on the page under "How the model works".
+- The stage runs the `lab` flow mode (`src/lib/scene/programs/lab.ts`), which routes each request
+  through the parts that are placed. Flow programs can read `ctx.visible` and `ctx.metric(id)`
+  for this; lesson modes ignore them.
+- The verdict names the busiest part and suggests what to add next.
+
 ## App shell and course home
 
 - **Header** (`src/components/shell/Header.tsx`): course menu, logo, search (⌘K / Ctrl+K), language

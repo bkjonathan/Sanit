@@ -187,3 +187,29 @@ test("open a section cheatsheet from home; print hides the site chrome", async (
     page.getByRole("button", { name: en.cheatsheet.print }),
   ).toBeHidden();
 });
+
+test("design lab: load breaks a single server, parts fix it, nodes move by keyboard", async ({
+  page,
+}) => {
+  await page.goto("/en/lab");
+  await waitForHydration(page, "en");
+  await expect(page.getByText(en.lab.healthy)).toBeVisible();
+
+  await page.getByRole("slider", { name: en.lab.traffic }).fill("7");
+  await expect(page.getByText(/is overloaded at/)).toBeVisible();
+
+  for (const part of ["lb", "cache", "queue"] as const) {
+    await page.getByRole("checkbox", { name: en.lab.toggles[part] }).check();
+  }
+  await page.getByText("3", { exact: true }).click();
+  await expect(page.getByText(/is overloaded at/)).toHaveCount(0);
+
+  const handle = page.getByRole("button", {
+    name: interpolate(en.lab.move, { node: en.scene.nodes.db }, "en"),
+  });
+  const before = await handle.getAttribute("style");
+  await handle.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(handle).not.toHaveAttribute("style", before ?? "");
+  await expectUniqueIds(page);
+});

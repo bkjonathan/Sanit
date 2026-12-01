@@ -9,9 +9,10 @@ describe("sitemap", () => {
   const urls = entries.map((e) => new URL(e.url).pathname);
   const steps = listLessons().reduce((n, l) => n + l.steps.length, 0);
 
-  it("lists home, every lesson step and the cheatsheets in every locale", () => {
+  it("lists home, lesson steps, cheatsheets and the lab in every locale", () => {
     const sheets = 1 + cheatsheetSections().length;
-    expect(entries).toHaveLength(2 * (1 + steps + sheets));
+    expect(entries).toHaveLength(2 * (1 + steps + sheets + 1));
+    expect(urls).toContain("/my/lab");
     expect(urls).toContain("/en/cheatsheets");
     expect(urls).toContain("/my/cheatsheets/data-storage");
     expect(urls).toContain("/en");

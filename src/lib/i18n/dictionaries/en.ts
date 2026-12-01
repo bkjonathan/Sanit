@@ -94,6 +94,55 @@ export const en = {
     /** Back from a sheet to the index. */
     all: "All cheatsheets",
   },
+  lab: {
+    title: "Design Lab",
+    intro:
+      "Build a system and put load on it. Add parts, drag them into place, turn up the traffic and watch where it breaks.",
+    /** Link from the home page. */
+    link: "Design Lab",
+    traffic: "Traffic",
+    /** The traffic slider's value. */
+    rps: "{n} req/s",
+    parts: "Parts",
+    servers: "App servers",
+    toggles: {
+      cdn: "CDN",
+      lb: "Load balancer",
+      cache: "Cache",
+      replica: "Read replica",
+      queue: "Queue + worker",
+    },
+    /** Legend names for the lab's packets. */
+    legend: {
+      fill: "write / cache fill",
+      handshake: "slow side work",
+    },
+    reset: "Reset layout",
+    /** Drag handle on a node; `{node}` is its name. */
+    move: "Move {node}",
+    hint: "Drag the boxes to arrange them, or focus one and use the arrow keys.",
+    /** The verdict under the stage. `{part}` is a part's name. */
+    healthy: "Healthy: every part is under 70% busy.",
+    busy: "{part} is the busiest part, at {n}%.",
+    failing: "{part} is overloaded at {n}%, and {e}% of requests fail.",
+    /** What to try next, by bottleneck. */
+    tips: {
+      app: "Add app servers behind a load balancer, answer reads at a CDN, or move slow work to a queue.",
+      idle: "The extra servers sit idle: without a load balancer, all traffic goes to the first one.",
+      db: "Answer repeated reads from a cache, or spread reads over a read replica.",
+      replica: "Reads are still heavy: put a cache in front of the database.",
+    },
+    model: "How the model works",
+    modelLines: {
+      reads:
+        "{read}% of requests are reads. A CDN answers {edge}% of reads at the edge.",
+      cache: "The cache answers {hit}% of the reads that reach it.",
+      app: "An app server handles {app} req/s at 100% busy. Without a queue, a write's slow side work costs {w}× a read.",
+      db: "The database and the replica each handle {db} queries/s. Writes always go to the database.",
+      wait: "Waits grow as 1 ÷ (1 − busy). Past 100%, the excess requests fail.",
+      note: "Round, illustrative numbers: the shape is real, the exact values are not a benchmark.",
+    },
+  },
   course: {
     /** Section titles, keyed by section id (the folder under src/content/lessons/). */
     sections: {

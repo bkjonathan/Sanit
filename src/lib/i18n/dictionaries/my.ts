@@ -77,6 +77,48 @@ export const my: Dictionary = {
     all: "Cheatsheet အားလုံး",
   },
 
+  lab: {
+    title: "Design Lab",
+    intro:
+      "System တစ်ခု တည်ဆောက်ပြီး load တင်ကြည့်ပါ။ အစိတ်အပိုင်းတွေ ထည့်၊ နေရာချ၊ traffic တိုးပြီး ဘယ်မှာ ကျိုးလဲ ကြည့်ပါ။",
+    link: "Design Lab",
+    traffic: "Traffic",
+    rps: "{n} req/s",
+    parts: "အစိတ်အပိုင်းများ",
+    servers: "App server",
+    toggles: {
+      cdn: "CDN",
+      lb: "Load balancer",
+      cache: "Cache",
+      replica: "Read replica",
+      queue: "Queue + worker",
+    },
+    legend: {
+      fill: "write / cache ဖြည့်",
+      handshake: "နှေးတဲ့ ဘေးအလုပ်",
+    },
+    reset: "Layout ပြန်စ",
+    move: "{node} ကို ရွှေ့",
+    hint: "Box တွေကို ဆွဲပြီး နေရာချပါ၊ ဒါမှမဟုတ် တစ်ခုကို focus လုပ်ပြီး arrow key သုံးပါ။",
+    healthy: "ကျန်းမာတယ် — အစိတ်အပိုင်းတိုင်း 70% busy အောက်မှာ။",
+    busy: "{part} က အလုပ်အများဆုံး၊ {n}%။",
+    failing: "{part} က {n}% နဲ့ overload ဖြစ်နေပြီး request ရဲ့ {e}% fail ဖြစ်တယ်။",
+    tips: {
+      app: "Load balancer နောက်မှာ app server ထပ်ထည့်၊ read တွေကို CDN မှာ ဖြေ၊ ဒါမှမဟုတ် နှေးတဲ့ အလုပ်ကို queue ဆီ ရွှေ့ပါ။",
+      idle: "Server အပိုတွေ အလကား ထိုင်နေတယ် — load balancer မရှိရင် traffic အားလုံး ပထမ server ဆီ သွားတယ်။",
+      db: "ထပ်ခါထပ်ခါ read တွေကို cache ကနေ ဖြေပါ၊ ဒါမှမဟုတ် read replica ပေါ် read တွေ ဖြန့်ပါ။",
+      replica: "Read တွေ လေးနေဆဲ — database ရှေ့မှာ cache ထားပါ။",
+    },
+    model: "Model က ဘယ်လို အလုပ်လုပ်လဲ",
+    modelLines: {
+      reads: "Request ရဲ့ {read}% က read။ CDN က read ရဲ့ {edge}% ကို edge မှာ ဖြေတယ်။",
+      cache: "Cache က သူ့ဆီ ရောက်တဲ့ read ရဲ့ {hit}% ကို ဖြေတယ်။",
+      app: "App server တစ်လုံးက 100% busy မှာ {app} req/s ကိုင်တယ်။ Queue မရှိရင် write ရဲ့ နှေးတဲ့ ဘေးအလုပ်က read ရဲ့ {w} ဆ ကုန်တယ်။",
+      db: "Database နဲ့ replica တစ်ခုချင်း query {db}/s ကိုင်တယ်။ Write တွေက database ဆီပဲ အမြဲ သွားတယ်။",
+      wait: "စောင့်ချိန်က 1 ÷ (1 − busy) အတိုင်း တက်တယ်။ 100% ကျော်ရင် ပိုလျှံတဲ့ request တွေ fail ဖြစ်တယ်။",
+      note: "ဂဏန်းတွေက ပုံဖော်ဖို့ အဝိုင်းကိန်းတွေ — ပုံစံက တကယ်ပဲ၊ တန်ဖိုး အတိအကျက benchmark မဟုတ်ဘူး။",
+    },
+  },
   course: {
     sections: {
       foundations: "အခြေခံ",

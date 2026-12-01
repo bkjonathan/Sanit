@@ -57,6 +57,13 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             className="font-bold text-ink underline underline-offset-2"
           >
             {dict.cheatsheet.title}
+          </Link>{" "}
+          ·{" "}
+          <Link
+            href={`/${locale}/lab`}
+            className="font-bold text-ink underline underline-offset-2"
+          >
+            {dict.lab.link}
           </Link>
         </p>
         <ContinueCard

@@ -2,7 +2,7 @@
  * The Design Lab's parts and where they start on the stage. Visitors can
  * drag them anywhere; "reset" puts them back here.
  */
-import type { Layout, NodeId } from "@/lib/scene/geometry";
+import type { Layout, NodeId, Point } from "@/lib/scene/geometry";
 
 export const labNodes = [
   "users",
@@ -20,16 +20,26 @@ export const labNodes = [
 
 export type LabNode = (typeof labNodes)[number];
 
+/** Where a server's load badge sits: beside it, clear of its neighbours. */
+const badge = { x: 96, y: 0 };
+
 export const labLayout = {
   users: { x: 80, y: 330 },
   cdn: { x: 230, y: 360 },
-  lb: { x: 205, y: 215 },
-  app: { x: 340, y: 120 },
-  app2: { x: 365, y: 215 },
-  app3: { x: 390, y: 310 },
-  cache: { x: 470, y: 35 },
-  db: { x: 560, y: 140 },
-  replica: { x: 575, y: 250 },
-  queue: { x: 500, y: 365 },
-  worker: { x: 610, y: 350 },
+  lb: { x: 200, y: 215 },
+  app: { x: 330, y: 110 },
+  app2: { x: 350, y: 215 },
+  app3: { x: 370, y: 320 },
+  cache: { x: 455, y: 35 },
+  db: { x: 535, y: 140 },
+  replica: { x: 555, y: 250 },
+  queue: { x: 465, y: 350 },
+  worker: { x: 585, y: 335 },
 } satisfies Required<Pick<Layout, LabNode>>;
+
+/** Fixed offsets that travel with a node when it's dragged. */
+export const labOffsets: Partial<Record<LabNode, { badge: Point }>> = {
+  app: { badge },
+  app2: { badge },
+  app3: { badge },
+};

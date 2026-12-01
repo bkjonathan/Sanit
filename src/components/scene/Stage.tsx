@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
 import { interpolate } from "@/lib/i18n/format";
@@ -59,6 +66,8 @@ export interface StageProps {
   panelCorner?: PanelCorner;
   /** This lesson's names for packet colours ("scanning", "heartbeat"). */
   legendNames?: Partial<Record<PacketType, string>>;
+  /** Extra HTML laid over the stage, in the same box as the SVG (the lab's drag handles). */
+  overlay?: ReactNode;
 }
 
 const samePoint = (a: Point, b: Point) =>
@@ -82,6 +91,7 @@ export function Stage({
   names = {},
   panelCorner,
   legendNames,
+  overlay,
 }: StageProps) {
   const { engine, reducedMotion } = scene;
   const uid = useId();
@@ -346,6 +356,7 @@ export function Stage({
               />
             ))}
           </div>
+          {overlay}
         </div>
         {panel && <Panel panel={panel} locale={locale} corner={panelCorner} />}
       </div>
