@@ -354,6 +354,28 @@ export const stages = {
       worker: { x: 515, y: 345 },
     },
   },
+  pipeline: {
+    nodes: [
+      "users",
+      "app",
+      "db",
+      "queue",
+      "blob",
+      "worker",
+      "worker2",
+      "store",
+    ],
+    layout: {
+      users: { x: 85, y: 322 },
+      app: { x: 195, y: 215 },
+      db: { x: 180, y: 75 },
+      queue: { x: 360, y: 205 },
+      blob: { x: 355, y: 340 },
+      worker: { x: 500, y: 105 },
+      worker2: { x: 500, y: 300 },
+      store: { x: 590, y: 205 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -973,6 +995,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...servicePresets(),
   ...discoveryPresets(),
   ...sagaPresets(),
+  ...pipelinePresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1917,5 +1940,50 @@ function sagaPresets(): Record<
     compensate: at("compensate", direct, tiles(0)),
     choreography: at("choreography", bus, tiles(0)),
     chorecompensate: at("chorecompensate", bus, tiles(0)),
+  };
+}
+
+/** Batch and stream: the shop, its events, and two kinds of job. */
+function pipelinePresets(): Record<
+  "reportondb" | "nightly" | "parallelbatch" | "stream" | "lambda",
+  Preset
+> {
+  const tiles = (cpu: number, age: number): MetricValue[] => [
+    { id: "dbCpu", value: cpu, unit: "%", health: health.cpu(cpu) },
+    { id: "freshness", value: age, unit: "min" },
+  ];
+  const names = {
+    app: { en: "Shop", my: "Shop" },
+    queue: { en: "click stream", my: "click stream" },
+    blob: { en: "Data lake", my: "Data lake" },
+    worker: { en: "Stream job", my: "Stream job" },
+    worker2: { en: "Batch job", my: "Batch job" },
+    store: { en: "Results", my: "Results" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "pipeline",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  const lake: NodeId[] = ["users", "app", "db", "blob", "worker2", "store"];
+  return {
+    reportondb: at(
+      "reportondb",
+      ["users", "app", "db", "worker2"],
+      tiles(92, 0),
+    ),
+    nightly: at("nightly", lake, tiles(30, 1440)),
+    parallelbatch: at("parallelbatch", [...lake, "worker"], tiles(30, 600)),
+    stream: at(
+      "stream",
+      ["users", "app", "db", "queue", "worker", "store"],
+      tiles(30, 0.1),
+    ),
+    lambda: at("lambda", [...lake, "queue", "worker"], tiles(30, 0.1)),
   };
 }

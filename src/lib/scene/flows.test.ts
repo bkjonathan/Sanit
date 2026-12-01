@@ -201,6 +201,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "queue", "svc3", "svc2", "worker"],
   ],
   [
+    ["reportondb", "nightly", "parallelbatch", "stream", "lambda"],
+    ["users", "app", "db", "queue", "blob", "worker", "worker2", "store"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1213,5 +1217,27 @@ describe("sagas", () => {
       .filter((l) => l.from.node === "app" && l.packet === "fill")
       .map((l) => l.to.node);
     expect(order).toEqual(["svc3", "svc2", "worker"]);
+  });
+});
+
+describe("batch and stream", () => {
+  const legs = (mode: FlowMode, i: number) =>
+    (programs[mode][i]?.emit(ctx()) ?? []).flatMap(legsOf);
+
+  it("reads the lake in chunks and writes results once per worker", () => {
+    const run = legs("nightly", 1);
+    expect(run.filter((l) => l.from.node === "blob").length).toBe(3);
+    expect(run.filter((l) => l.to.node === "store").length).toBe(1);
+  });
+
+  it("splits the batch across workers in parallel", () => {
+    const run = legs("parallelbatch", 1);
+    expect(
+      new Set(run.filter((l) => l.from.node === "blob").map((l) => l.to.node)),
+    ).toEqual(new Set(["worker", "worker2"]));
+  });
+
+  it("updates results from each streamed event", () => {
+    expect(legs("stream", 1).at(-1)?.to.node).toBe("store");
   });
 });

@@ -32,6 +32,12 @@ export const architectureModes = [
   "compensate",
   "choreography",
   "chorecompensate",
+  // batch and stream
+  "reportondb",
+  "nightly",
+  "parallelbatch",
+  "stream",
+  "lambda",
 ] as const;
 export type ArchitectureMode = (typeof architectureModes)[number];
 
@@ -255,6 +261,71 @@ const choreoCompensate = () =>
     ...viaBus("svc2", "svc3", "invalidate"),
   ]);
 
+// ---- batch and stream ------------------------------------------------------------------
+//
+// The shop (app) serves users from its database (db) and emits click events,
+// into files in the data lake (blob) or onto a stream (queue). A batch job
+// (worker2) and a stream job (worker) compute results (store).
+
+/** Shoppers browsing: quick reads on the production database. */
+const shopping = () =>
+  flow([
+    link("users", "app", "request", 400),
+    link("app", "db", "request", 260),
+    link("db", "app", "response", 260),
+    link("app", "users", "response", 400),
+  ]);
+
+/** A report query scanning the production database. */
+const reportScan = () =>
+  flow([
+    link("worker2", "db", "request", 400),
+    ...Array.from({ length: 4 }, () =>
+      ring({ node: "db", dy: -8 }, "miss", 500),
+    ),
+    link("db", "worker2", "response", 400),
+  ]);
+
+/** Click events appended to files in the data lake through the day. */
+const toLake = () => flow([link("app", "blob", "fill", 600, sq)]);
+
+/** The nightly job reads the day's files in chunks, then writes the results. */
+const nightly = (workers: NodeId[]) => () =>
+  workers.flatMap((w, wi) =>
+    Array.from({ length: 3 }, (_, i) =>
+      flow(
+        [
+          link("blob", w, "fill", 500, sq),
+          ring({ node: w, dy: -10 }, "fill", 300),
+          ...(i === 2 ? [link(w, "store", "fill", 500, sq)] : []),
+        ],
+        i * (workers.length > 1 ? 300 : 600) + wi * 150,
+      ),
+    ),
+  );
+
+/** Each event flows onto the stream and is processed within moments. */
+const streamed = () =>
+  flow([
+    {
+      from: { node: "app", facing: "queue" },
+      to: trayIn,
+      packet: "fill",
+      durationMs: 340,
+      ...sq,
+    },
+    { from: trayIn, to: trayOut, packet: "fill", durationMs: 420, ...sq },
+    {
+      from: trayOut,
+      to: { node: "worker", facing: "queue" },
+      packet: "fill",
+      durationMs: 340,
+      ...sq,
+    },
+    ring({ node: "worker", dy: -10 }, "handshake", 220),
+    link("worker", "store", "fill", 360, sq),
+  ]);
+
 export const architecturePrograms: Record<ArchitectureMode, Emitter[]> = {
   monolith: [every(150, () => [monolith()])],
   microservices: [every(130, (ctx) => [microservices(ctx)])],
@@ -274,4 +345,19 @@ export const architecturePrograms: Record<ArchitectureMode, Emitter[]> = {
   compensate: [every(3400, () => [compensate()])],
   choreography: [every(4200, () => [choreography()])],
   chorecompensate: [every(4600, () => [choreoCompensate()])],
+  reportondb: [
+    every(220, () => [shopping()]),
+    every(2800, () => [reportScan()]),
+  ],
+  nightly: [every(300, () => [toLake()]), every(4200, nightly(["worker2"]))],
+  parallelbatch: [
+    every(300, () => [toLake()]),
+    every(3200, nightly(["worker2", "worker"])),
+  ],
+  stream: [every(220, () => [shopping()]), every(160, () => [streamed()])],
+  lambda: [
+    every(160, () => [streamed()]),
+    every(300, () => [toLake()]),
+    every(4200, nightly(["worker2"])),
+  ],
 };

@@ -253,6 +253,7 @@ export const en = {
       blast: "Hit by one bad deploy",
       instances: "Live instances",
       stuck: "Orders stuck half-done",
+      freshness: "Results age",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",
