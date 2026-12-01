@@ -4,6 +4,7 @@
  * fails if a file in this folder is missing from the list.
  */
 
+import messageQueues from "./communication/message-queues";
 import restRpcGraphql from "./communication/rest-rpc-graphql";
 import capConsistency from "./data-storage/cap-consistency";
 import consensusLeaders from "./data-storage/consensus-leaders";
@@ -46,4 +47,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/transactions-isolation": transactionsIsolation,
   "data-storage/files-media": filesMedia,
   "communication/rest-rpc-graphql": restRpcGraphql,
+  "communication/message-queues": messageQueues,
 };
