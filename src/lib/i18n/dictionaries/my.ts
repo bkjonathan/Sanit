@@ -229,6 +229,8 @@ export const my: Dictionary = {
       rejected: "ငြင်းလိုက်တဲ့ request",
       calls: "Request တစ်ခုရဲ့ call",
       diagnose: "အကြောင်းရင်း ရှာချိန်",
+      deploys: "တစ်ရက် deploy",
+      blast: "Deploy မှားတစ်ခုရဲ့ ထိခိုက်မှု",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

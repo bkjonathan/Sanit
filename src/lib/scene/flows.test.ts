@@ -178,6 +178,21 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "svc", "svc2", "db", "monitor"],
   ],
   [
+    ["monolith", "microservices", "chatty", "strangler"],
+    [
+      "users",
+      "lb",
+      "app",
+      "db",
+      "svc",
+      "shard",
+      "svc2",
+      "shard2",
+      "svc3",
+      "shard3",
+    ],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1105,5 +1120,33 @@ describe("observability", () => {
   it("holds the request longest at the slow service", () => {
     const holds = legs("blind").filter((l) => l.from.node === l.to.node);
     expect(holds[0]?.from.node).toBe("svc2");
+  });
+});
+
+describe("monolith and microservices", () => {
+  const legs = (mode: FlowMode, r = 0.5) =>
+    (programs[mode][0]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+
+  it("keeps each service on its own database", () => {
+    for (const [r, svc, store] of [
+      [0.1, "svc", "shard"],
+      [0.5, "svc2", "shard2"],
+      [0.9, "svc3", "shard3"],
+    ] as const) {
+      const hops = legs("microservices", r).filter((l) => l.from.node === svc);
+      expect(hops.some((l) => l.to.node === store)).toBe(true);
+    }
+  });
+
+  it("makes network calls between services for one page", () => {
+    const between = legs("chatty").filter(
+      (l) => l.from.node.startsWith("svc") && l.to.node.startsWith("svc"),
+    );
+    expect(between.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("sends part of the traffic to the new service during a migration", () => {
+    expect(legs("strangler", 0.1).some((l) => l.to.node === "svc")).toBe(true);
+    expect(legs("strangler", 0.9).some((l) => l.to.node === "app")).toBe(true);
   });
 });

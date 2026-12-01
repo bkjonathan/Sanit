@@ -25,6 +25,10 @@ import {
 } from "./flow-kit";
 import type { NodeId, Spot } from "./geometry";
 import {
+  architectureModes,
+  architecturePrograms,
+} from "./programs/architecture";
+import {
   communicationModes,
   communicationPrograms,
 } from "./programs/communication";
@@ -84,7 +88,8 @@ export type FlowMode =
   | (typeof scalingModes)[number]
   | (typeof dataModes)[number]
   | (typeof communicationModes)[number]
-  | (typeof reliabilityModes)[number];
+  | (typeof reliabilityModes)[number]
+  | (typeof architectureModes)[number];
 
 export const flowModes: readonly FlowMode[] = [
   ...coreModes,
@@ -92,6 +97,7 @@ export const flowModes: readonly FlowMode[] = [
   ...dataModes,
   ...communicationModes,
   ...reliabilityModes,
+  ...architectureModes,
 ];
 
 /** What a lesson step asks the stage to show. */
@@ -641,6 +647,7 @@ export const programs: Record<FlowMode, Emitter[]> = {
   ...dataPrograms,
   ...communicationPrograms,
   ...reliabilityPrograms,
+  ...architecturePrograms,
   nocache: [every(300, (ctx) => [direct(ctx)])],
   cache: [reads],
   stale: [every(230, () => [hit()]), every(5200, () => [write(false)])],

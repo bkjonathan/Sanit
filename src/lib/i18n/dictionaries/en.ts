@@ -249,6 +249,8 @@ export const en = {
       rejected: "Requests refused",
       calls: "Calls per request",
       diagnose: "Time to find the cause",
+      deploys: "Deploys per day",
+      blast: "Hit by one bad deploy",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

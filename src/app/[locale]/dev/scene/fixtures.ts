@@ -306,6 +306,32 @@ export const stages = {
       monitor: { x: 470, y: 340 },
     },
   },
+  services: {
+    nodes: [
+      "users",
+      "lb",
+      "app",
+      "db",
+      "svc",
+      "shard",
+      "svc2",
+      "shard2",
+      "svc3",
+      "shard3",
+    ],
+    layout: {
+      users: { x: 85, y: 330 },
+      lb: { x: 190, y: 215 },
+      app: { x: 320, y: 110 },
+      db: { x: 475, y: 70 },
+      svc: { x: 430, y: 215 },
+      shard: { x: 565, y: 215 },
+      svc2: { x: 340, y: 335 },
+      shard2: { x: 480, y: 345 },
+      svc3: { x: 320, y: 110 },
+      shard3: { x: 475, y: 70 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -922,6 +948,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...limitPresets(),
   ...retryPresets(),
   ...telemetryPresets(),
+  ...servicePresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1745,5 +1772,53 @@ function telemetryPresets(): Record<
     logs: at("logs", tiles(2100, 45), [...path, "monitor"]),
     metricsflow: at("metricsflow", tiles(2100, 15), [...path, "monitor"]),
     tracing: at("tracing", tiles(2100, 3), [...path, "monitor"]),
+  };
+}
+
+/** Monolith vs microservices: one app and database, or services with their own data. */
+function servicePresets(): Record<
+  "monolith" | "microservices" | "chatty" | "strangler",
+  Preset
+> {
+  const tiles = (deploys: number, blast: number): MetricValue[] => [
+    { id: "deploys", value: deploys },
+    { id: "blast", value: blast, unit: "%" },
+  ];
+  const mono: NodeId[] = ["users", "lb", "app", "db"];
+  const split: NodeId[] = [
+    "users",
+    "lb",
+    "svc",
+    "shard",
+    "svc2",
+    "shard2",
+    "svc3",
+    "shard3",
+  ];
+  const names = {
+    lb: { en: "Gateway", my: "Gateway" },
+    app: { en: "Monolith", my: "Monolith" },
+    svc: { en: "Orders", my: "Orders" },
+    svc2: { en: "Payments", my: "Payments" },
+    svc3: { en: "Catalog", my: "Catalog" },
+    shard: { en: "orders db", my: "orders db" },
+    shard2: { en: "payments db", my: "payments db" },
+    shard3: { en: "catalog db", my: "catalog db" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "services",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    monolith: at("monolith", mono, tiles(1, 100)),
+    microservices: at("microservices", split, tiles(30, 15)),
+    chatty: at("chatty", split, tiles(30, 15)),
+    strangler: at("strangler", [...mono, "svc", "shard"], tiles(4, 60)),
   };
 }
