@@ -77,6 +77,17 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "cache", "store", "db", "shard", "shard2", "shard3"],
   ],
   [
+    [
+      "primaryonly",
+      "readreplicas",
+      "lag",
+      "readyourwrites",
+      "syncrepl",
+      "failover",
+    ],
+    ["users", "app", "db", "replica", "replica2"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -572,5 +583,35 @@ describe("storage engines", () => {
       .filter((l) => l.from.node === "app")
       .map((l) => l.to.node);
     expect(read.indexOf("shard3")).toBeLessThan(read.indexOf("shard2"));
+  });
+});
+
+describe("replication", () => {
+  const legs = (mode: FlowMode, r: number, i = 0) =>
+    (programs[mode][i]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+  const readsFrom = (mode: FlowMode, r: number) =>
+    legs(mode, r)
+      .filter((l) => l.from.node === "app" && l.packet === "request")
+      .map((l) => l.to.node);
+
+  it("writes to the primary and reads from replicas", () => {
+    expect(legs("readreplicas", 0.1).some((l) => l.to.node === "db")).toBe(
+      true,
+    );
+    expect(readsFrom("readreplicas", 0.5)[0]).toMatch(/replica/);
+  });
+
+  it("answers a write only after a replica confirms when synchronous", () => {
+    const write = (programs.syncrepl[1]?.emit(ctx())[0]?.legs ?? []).map(
+      (l) => `${l.from.node}>${l.to.node}`,
+    );
+    expect(write.indexOf("replica>db")).toBeLessThan(write.indexOf("db>app"));
+  });
+
+  it("sends writes to the promoted replica after failover", () => {
+    expect(legs("failover", 0.1).some((l) => l.to.node === "db")).toBe(false);
+    expect(legs("failover", 0.1).some((l) => l.to.node === "replica")).toBe(
+      true,
+    );
   });
 });

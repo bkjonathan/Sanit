@@ -126,6 +126,16 @@ export const stages = {
       shard3: { x: 585, y: 260 },
     },
   },
+  replicas: {
+    nodes: ["users", "app", "db", "replica", "replica2"],
+    layout: {
+      users: { x: 100, y: 322 },
+      app: { x: 235, y: 215 },
+      db: { x: 420, y: 110 },
+      replica: { x: 545, y: 235 },
+      replica2: { x: 420, y: 320 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -726,6 +736,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...storePresets(),
   ...indexPresets(),
   ...enginePresets(),
+  ...replicaPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -935,5 +946,47 @@ function enginePresets(): Record<
     lsmwrite: at("lsmwrite", lsm, tiles(100000, 1)),
     lsmread: at("lsmread", lsm, tiles(100000, 3)),
     compact: at("compact", lsm, tiles(80000, 2)),
+  };
+}
+
+/** Replication: a primary and two replicas. */
+function replicaPresets(): Record<
+  | "primaryonly"
+  | "readreplicas"
+  | "lag"
+  | "readyourwrites"
+  | "syncrepl"
+  | "failover",
+  Preset
+> {
+  const tiles = (cpu: number, lag: number): MetricValue[] => [
+    { id: "dbCpu", value: cpu, unit: "%", health: health.cpu(cpu) },
+    { id: "lag", value: lag, unit: "ms" },
+  ];
+  const all: NodeId[] = ["users", "app", "db", "replica", "replica2"];
+  const names = {
+    db: { en: "Primary", my: "Primary" },
+    replica: { en: "Replica 1", my: "Replica 1" },
+  };
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    down?: NodeId[],
+  ): Preset => ({
+    stage: "replicas",
+    state: { visible: all, mode, down },
+    metrics,
+    names,
+  });
+  return {
+    primaryonly: {
+      ...at("primaryonly", tiles(90, 0)),
+      state: { visible: ["users", "app", "db"], mode: "primaryonly" },
+    },
+    readreplicas: at("readreplicas", tiles(35, 200)),
+    lag: at("lag", tiles(35, 2200)),
+    readyourwrites: at("readyourwrites", tiles(40, 2200)),
+    syncrepl: at("syncrepl", tiles(38, 0)),
+    failover: at("failover", tiles(0, 300), ["db"]),
   };
 }

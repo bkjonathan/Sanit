@@ -196,6 +196,7 @@ export const my: Dictionary = {
       writes: "တစ်စက္ကန့် write",
       filesRead: "Read တစ်ခု ဖတ်ရတဲ့ file",
       lostWrites: "Crash မှာ ပျောက်တဲ့ write",
+      lag: "Replication နောက်ကျချိန်",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

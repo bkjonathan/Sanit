@@ -33,6 +33,13 @@ export const dataModes = [
   "lsmwrite",
   "lsmread",
   "compact",
+  // replication
+  "primaryonly",
+  "readreplicas",
+  "lag",
+  "readyourwrites",
+  "syncrepl",
+  "failover",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -187,6 +194,102 @@ const compact = () => [
   flow([link("shard3", "shard2", "fill", 1100, { shape: "square" })], 200),
 ];
 
+// ---- replication ---------------------------------------------------------------
+//
+// db is the primary; replica and replica2 follow its log.
+
+const replicas: NodeId[] = ["replica", "replica2"];
+
+/** A write to the primary, which streams it to replica 1 after answering (`toSecond` for replica 2). */
+const primaryWrite = (ctx: FlowContext, lagMs = 500) =>
+  flow([
+    link("users", "app", "fill", 520, { shape: "square" }),
+    link("app", "db", "fill", 320, {
+      shape: "square",
+      fork: flow(
+        [link("db", "replica", "fill", 600, { shape: "square" })],
+        lagMs,
+      ),
+    }),
+    link("db", "app", "response", dbLegMs(ctx.dbLoad) * 0.4),
+    link("app", "users", "response", 520),
+  ]);
+
+/** The primary's change reaching the second replica too. */
+const toSecond = (lagMs: number) =>
+  flow([link("db", "replica2", "fill", 600, { shape: "square" })], lagMs + 400);
+
+const readFrom = (store: NodeId, packet: "response" | "miss" = "response") =>
+  page([link("app", store, "request", 320), link(store, "app", packet, 300)]);
+
+/** Every read and write on the one database. */
+const primaryOnly = (ctx: FlowContext) =>
+  ctx.random() < 0.15
+    ? primaryWrite(ctx)
+    : page(query("db", dbLegMs(ctx.dbLoad) * 0.5));
+
+/** Writes to the primary, reads spread over the replicas. */
+const readReplicas = (ctx: FlowContext) => {
+  const r = ctx.random();
+  if (r < 0.15) return [primaryWrite(ctx), toSecond(500)];
+  return [readFrom(pick(replicas, (r - 0.15) / 0.85))];
+};
+
+/** A replica that's behind answers with old data. */
+const lagged = (ctx: FlowContext) => {
+  const r = ctx.random();
+  if (r < 0.2) return [primaryWrite(ctx, 2200), toSecond(2200)];
+  return [
+    readFrom(pick(replicas, (r - 0.2) / 0.8), r < 0.5 ? "miss" : "response"),
+  ];
+};
+
+/** A user who just wrote reads from the primary for a while; everyone else from replicas. */
+const readYourWrites = (ctx: FlowContext) => {
+  const r = ctx.random();
+  if (r < 0.2) return [primaryWrite(ctx, 2200), toSecond(2200)];
+  if (r < 0.35) return [readFrom("db")];
+  return [readFrom(pick(replicas, (r - 0.35) / 0.65))];
+};
+
+/** The primary waits for one replica to confirm before answering. */
+const syncWrite = (ctx: FlowContext) =>
+  flow([
+    link("users", "app", "fill", 520, { shape: "square" }),
+    link("app", "db", "fill", 320, { shape: "square" }),
+    link("db", "replica", "fill", 500, { shape: "square" }),
+    link("replica", "db", "response", 500, {
+      fork: flow(
+        [link("db", "replica2", "fill", 600, { shape: "square" })],
+        300,
+      ),
+    }),
+    link("db", "app", "response", dbLegMs(ctx.dbLoad) * 0.4),
+    link("app", "users", "response", 520),
+  ]);
+
+/** The primary is gone; replica 1 has been promoted and leads replica 2. */
+const promoted = (ctx: FlowContext) => {
+  const r = ctx.random();
+  if (r < 0.2) {
+    return [
+      flow([
+        link("users", "app", "fill", 520, { shape: "square" }),
+        link("app", "replica", "fill", 320, {
+          shape: "square",
+          fork: flow(
+            [link("replica", "replica2", "fill", 600, { shape: "square" })],
+            400,
+          ),
+        }),
+        link("replica", "app", "response", 400),
+        link("app", "users", "response", 520),
+      ]),
+    ];
+  }
+  return [readFrom(r < 0.6 ? "replica2" : "replica")];
+};
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -204,4 +307,10 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
   lsmwrite: [every(90, () => [lsmWrite()]), every(2600, () => [flush()])],
   lsmread: [every(90, () => [lsmWrite()]), every(600, () => [lsmRead()])],
   compact: [every(110, () => [lsmWrite()]), every(3200, compact)],
+  primaryonly: [every(110, (ctx) => [primaryOnly(ctx)])],
+  readreplicas: [every(110, readReplicas)],
+  lag: [every(130, lagged)],
+  readyourwrites: [every(130, readYourWrites)],
+  syncrepl: [every(150, readReplicas), every(700, (ctx) => [syncWrite(ctx)])],
+  failover: [every(130, promoted)],
 };

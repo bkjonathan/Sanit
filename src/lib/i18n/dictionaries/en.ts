@@ -216,6 +216,7 @@ export const en = {
       writes: "Writes per second",
       filesRead: "Files per read",
       lostWrites: "Writes lost in a crash",
+      lag: "Replication lag",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",
