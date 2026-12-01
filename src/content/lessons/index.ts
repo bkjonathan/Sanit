@@ -4,11 +4,13 @@
  * fails if a file in this folder is missing from the list.
  */
 import latencyThroughput from "./foundations/latency-throughput";
+import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
 import caching from "./scaling/caching";
 
 export const lessonFiles: Record<string, unknown> = {
   "foundations/request-journey": requestJourney,
   "foundations/latency-throughput": latencyThroughput,
+  "foundations/napkin-math": napkinMath,
   "scaling/caching": caching,
 };
