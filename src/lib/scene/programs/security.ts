@@ -22,6 +22,11 @@ export const securityModes = [
   "mfa",
   "oidc",
   "passkey",
+  // authorization
+  "idor",
+  "ownercheck",
+  "policy",
+  "layered",
 ] as const;
 export type SecurityMode = (typeof securityModes)[number];
 
@@ -120,6 +125,68 @@ const passkey = () =>
     link("app", "client", "response", 420),
   ]);
 
+// ---- authorization -------------------------------------------------------------------
+//
+// A signed-in user (client) asks the Invoices API (app) for invoices (db).
+// A policy service (svc) can decide; a gateway (lb) checks first.
+
+/** Bob asks for invoice 1042, which is Alice's, and the API hands it over. */
+const idor = () =>
+  flow([
+    link("client", "app", "request", 420),
+    link("app", "db", "request", 280),
+    link("db", "app", "response", 280),
+    link("app", "client", "response", 420),
+  ]);
+
+/** The API only fetches invoices owned by the caller; someone else's is "not found". */
+const ownerCheck = (ctx: FlowContext) => {
+  const own = ctx.random() < 0.6;
+  return flow([
+    link("client", "app", "request", 420),
+    link("app", "db", "request", 280),
+    link("db", "app", own ? "response" : "notfound", 280),
+    link("app", "client", own ? "response" : "notfound", 420),
+  ]);
+};
+
+/** The API asks the policy service "may this user do this?" before acting. */
+const policy = (ctx: FlowContext) => {
+  const allowed = ctx.random() < 0.7;
+  return flow([
+    link("client", "app", "request", 420),
+    link("app", "svc", "lookup", 260),
+    link("svc", "app", "lookup", 260),
+    ...(allowed
+      ? [link("app", "db", "request", 280), link("db", "app", "response", 280)]
+      : [errRing("app", "client")]),
+    link("app", "client", allowed ? "response" : "error", 420),
+  ]);
+};
+
+/** The gateway checks the token and scope; the service checks the specific record. */
+const layered = (ctx: FlowContext) => {
+  const r = ctx.random();
+  if (r < 0.2) {
+    return flow([
+      link("client", "lb", "request", 420),
+      errRing("lb", "client"),
+      link("lb", "client", "error", 420),
+    ]);
+  }
+  return flow([
+    link("client", "lb", "request", 420),
+    ring({ node: "lb", facing: "client" }, "handshake", 220),
+    link("lb", "app", "request", 300),
+    link("app", "svc", "lookup", 240),
+    link("svc", "app", "lookup", 240),
+    link("app", "db", "request", 280),
+    link("db", "app", "response", 280),
+    link("app", "lb", "response", 300),
+    link("lb", "client", "response", 420),
+  ]);
+};
+
 export const securityPrograms: Record<SecurityMode, Emitter[]> = {
   login: [every(1600, () => [passwordLogin()])],
   sessioncookie: [every(500, () => [withSession()])],
@@ -134,4 +201,8 @@ export const securityPrograms: Record<SecurityMode, Emitter[]> = {
   mfa: [every(3400, () => [mfa()])],
   oidc: [every(3600, () => [oidc()])],
   passkey: [every(2600, () => [passkey()])],
+  idor: [every(900, () => [idor()])],
+  ownercheck: [every(700, (ctx) => [ownerCheck(ctx)])],
+  policy: [every(800, (ctx) => [policy(ctx)])],
+  layered: [every(800, (ctx) => [layered(ctx)])],
 };

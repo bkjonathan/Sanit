@@ -255,6 +255,7 @@ export const en = {
       stuck: "Orders stuck half-done",
       freshness: "Results age",
       takeovers: "Accounts taken over / month",
+      exposed: "Records exposed",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

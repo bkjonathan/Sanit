@@ -387,6 +387,16 @@ export const stages = {
       svc: { x: 560, y: 205 },
     },
   },
+  authz: {
+    nodes: ["client", "lb", "app", "db", "svc"],
+    layout: {
+      client: { x: 85, y: 320 },
+      lb: { x: 205, y: 215 },
+      app: { x: 360, y: 150 },
+      db: { x: 535, y: 100 },
+      svc: { x: 520, y: 300 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1008,6 +1018,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...sagaPresets(),
   ...pipelinePresets(),
   ...authPresets(),
+  ...authzPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -2041,5 +2052,38 @@ function authPresets(): Record<
     mfa: at("mfa", base, tiles(1)),
     oidc: at("oidc", [...base, "svc"], tiles(1)),
     passkey: at("passkey", base, tiles(0)),
+  };
+}
+
+/** Authorization: invoices, an owner check, a policy service and a gateway. */
+function authzPresets(): Record<
+  "idor" | "ownercheck" | "policy" | "layered",
+  Preset
+> {
+  const tiles = (exposed: number): MetricValue[] => [
+    { id: "exposed", value: exposed },
+  ];
+  const names = {
+    client: { en: "Bob", my: "Bob" },
+    lb: { en: "Gateway", my: "Gateway" },
+    app: { en: "Invoices API", my: "Invoices API" },
+    db: { en: "invoices db", my: "invoices db" },
+    svc: { en: "Policy", my: "Policy" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "authz",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    idor: at("idor", ["client", "app", "db"], tiles(80000)),
+    ownercheck: at("ownercheck", ["client", "app", "db"], tiles(0)),
+    policy: at("policy", ["client", "app", "db", "svc"], tiles(0)),
+    layered: at("layered", ["client", "lb", "app", "db", "svc"], tiles(0)),
   };
 }

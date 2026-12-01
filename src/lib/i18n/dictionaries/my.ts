@@ -235,6 +235,7 @@ export const my: Dictionary = {
       stuck: "တစ်ဝက်တစ်ပျက် ကျန်နေတဲ့ order",
       freshness: "ရလဒ်ရဲ့ သက်တမ်း",
       takeovers: "တစ်လ ခိုးယူခံရတဲ့ account",
+      exposed: "ပေါက်ကြားနိုင်တဲ့ record",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

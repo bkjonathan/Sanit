@@ -217,6 +217,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["client", "crawler", "app", "db", "cache", "svc"],
   ],
   [
+    ["idor", "ownercheck", "policy", "layered"],
+    ["client", "lb", "app", "db", "svc"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1271,5 +1275,25 @@ describe("authentication", () => {
     const hops = legs("oidc").map((l) => `${l.from.node}>${l.to.node}`);
     expect(hops[0]).toBe("client>svc");
     expect(hops).toContain("app>svc");
+  });
+});
+
+describe("authorization", () => {
+  const legs = (mode: FlowMode, r: number) =>
+    (programs[mode][0]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+
+  it('answers "not found" for someone else\'s record', () => {
+    expect(legs("ownercheck", 0.9).at(-1)?.packet).toBe("notfound");
+    expect(legs("ownercheck", 0.1).at(-1)?.packet).toBe("response");
+  });
+
+  it("asks the policy before touching the data, and skips the data when denied", () => {
+    const denied = legs("policy", 0.9);
+    expect(denied.some((l) => l.to.node === "svc")).toBe(true);
+    expect(denied.some((l) => l.to.node === "db")).toBe(false);
+  });
+
+  it("stops unauthenticated calls at the gateway", () => {
+    expect(legs("layered", 0.1).some((l) => l.to.node === "app")).toBe(false);
   });
 });
