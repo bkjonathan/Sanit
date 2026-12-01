@@ -6,6 +6,7 @@
 
 import indexes from "./data-storage/indexes";
 import replication from "./data-storage/replication";
+import sharding from "./data-storage/sharding";
 import sqlNosql from "./data-storage/sql-nosql";
 import storageEngines from "./data-storage/storage-engines";
 import latencyThroughput from "./foundations/latency-throughput";
@@ -30,4 +31,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/indexes": indexes,
   "data-storage/storage-engines": storageEngines,
   "data-storage/replication": replication,
+  "data-storage/sharding": sharding,
 };

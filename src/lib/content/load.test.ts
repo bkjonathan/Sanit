@@ -67,9 +67,10 @@ describe("course map", () => {
       minutes: 14,
       level: "beginner",
     });
-    expect(lessons.find((l) => l.slug === "sharding")).toMatchObject({
-      available: false,
-    });
+    // Every lesson without a file (if any are left) shows as coming soon.
+    for (const ref of lessons) {
+      expect(ref.available).toBe(loadLesson(ref.slug) !== undefined);
+    }
     expect(courseTree()[1]).toMatchObject({ id: "scaling", number: 2 });
   });
 });
@@ -77,7 +78,7 @@ describe("course map", () => {
 describe("loader", () => {
   it("loads a lesson by slug", () => {
     expect(loadLesson("caching")?.title.en).toBe("Caching");
-    expect(loadLesson("sharding")).toBeUndefined();
+    expect(loadLesson("no-such-lesson")).toBeUndefined();
   });
 
   it("lists a param per step", () => {
