@@ -251,6 +251,7 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
       "cache",
     ],
   ],
+  [["hld"], ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"]],
   [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
@@ -1393,5 +1394,19 @@ describe("ci/cd and deployments", () => {
       .flatMap(legsOf)
       .map((l) => l.to.node);
     expect(hops.at(-1)).toBe("blob");
+  });
+});
+
+describe("hld and lld", () => {
+  it("grows with the design: each part of the system has its own flow", () => {
+    const reached = new Set(
+      programs.hld
+        .flatMap((e) => e.emit(ctx()))
+        .flatMap(legsOf)
+        .map((l) => l.to.node),
+    );
+    for (const node of ["db", "cache", "worker", "cdn"] as const) {
+      expect(reached.has(node)).toBe(true);
+    }
   });
 });

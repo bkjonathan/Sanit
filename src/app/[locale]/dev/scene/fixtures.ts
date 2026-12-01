@@ -446,6 +446,19 @@ export const stages = {
       cache: { x: 575, y: 75 },
     },
   },
+  design: {
+    nodes: ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"],
+    layout: {
+      users: { x: 90, y: 322 },
+      cdn: { x: 270, y: 345 },
+      lb: { x: 210, y: 210 },
+      app: { x: 360, y: 140 },
+      cache: { x: 225, y: 70 },
+      db: { x: 530, y: 95 },
+      queue: { x: 430, y: 285 },
+      worker: { x: 575, y: 250 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1071,6 +1084,17 @@ export const presets: Record<FlowMode, Preset> = {
   ...cryptoPresets(),
   ...testPresets(),
   ...deployPresets(),
+  hld: {
+    stage: "design",
+    state: {
+      visible: ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"],
+      mode: "hld",
+    },
+    metrics: [
+      { id: "peakRps", value: 2500, unit: "req/s" },
+      { id: "servers", value: 6 },
+    ],
+  },
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
