@@ -73,6 +73,18 @@ export const stages = {
       app3: { x: 420, y: 315, badge: { x: 102, y: 0 } },
     },
   },
+  stateless: {
+    nodes: ["users", "lb", "app", "app2", "app3", "cache", "blob"],
+    layout: {
+      users: { x: 100, y: 330 },
+      lb: { x: 205, y: 210 },
+      app: { x: 345, y: 95 },
+      app2: { x: 345, y: 205 },
+      app3: { x: 345, y: 315 },
+      cache: { x: 535, y: 120 },
+      blob: { x: 540, y: 290 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -668,6 +680,7 @@ export const presets: Record<FlowMode, Preset> = {
     ],
   },
   ...balancerPresets(),
+  ...statelessPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -708,5 +721,53 @@ function balancerPresets(): Record<
     ),
     health: at("health", busy(57, 0, 57), ["app2"]),
     bypath: at("bypath", busy(35, 35, 70)),
+  };
+}
+
+/** Stateless services: sessions and files, kept on one server or shared. */
+function statelessPresets(): Record<
+  "lostsession" | "sessionstore" | "tokens" | "localfile" | "sharedfiles",
+  Preset
+> {
+  const servers: NodeId[] = ["users", "lb", "app", "app2", "app3"];
+  const tiles = (errors: number, p95: number): MetricValue[] => [
+    { id: "errors", value: errors, unit: "%", health: errors ? "bad" : "ok" },
+    { id: "p95", value: p95, unit: "ms", health: health.p95(p95) },
+  ];
+  const names = {
+    cache: { en: "Session store", my: "Session store" },
+  };
+  return {
+    lostsession: {
+      stage: "stateless",
+      state: { visible: servers, mode: "lostsession" },
+      metrics: tiles(66, 80),
+    },
+    sessionstore: {
+      stage: "stateless",
+      state: { visible: [...servers, "cache"], mode: "sessionstore" },
+      metrics: tiles(0, 82),
+      names,
+    },
+    tokens: {
+      stage: "stateless",
+      state: { visible: servers, mode: "tokens" },
+      metrics: tiles(0, 80),
+    },
+    localfile: {
+      stage: "stateless",
+      state: { visible: servers, mode: "localfile" },
+      metrics: tiles(50, 80),
+    },
+    sharedfiles: {
+      stage: "stateless",
+      state: {
+        visible: [...servers, "cache", "blob"],
+        mode: "sharedfiles",
+        down: ["app2"],
+      },
+      metrics: tiles(0, 95),
+      names,
+    },
   };
 }

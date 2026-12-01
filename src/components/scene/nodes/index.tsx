@@ -97,16 +97,21 @@ function Cache({ label, detail, full }: NodeProps) {
         strokeWidth={1.3}
         strokeLinejoin="round"
       />
-      <text
-        x={0}
-        y={7}
-        fill={ink}
-        fontSize={11}
-        fontWeight={700}
-        textAnchor="middle"
-      >
-        {label}
-      </text>
+      {detail ? (
+        <text
+          x={0}
+          y={7}
+          fill={ink}
+          fontSize={11}
+          fontWeight={700}
+          textAnchor="middle"
+        >
+          {label}
+        </text>
+      ) : (
+        // A lesson's longer name ("Session store") wraps onto two lines.
+        <Label text={label} y={3} fill={ink} size={10} />
+      )}
       {detail && (
         <text x={0} y={18} fill={ink} fontSize={8} textAnchor="middle">
           {detail}

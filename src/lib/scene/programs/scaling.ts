@@ -27,6 +27,12 @@ export const scalingModes = [
   "blackhole",
   "health",
   "bypath",
+  // stateless services
+  "lostsession",
+  "sessionstore",
+  "tokens",
+  "localfile",
+  "sharedfiles",
 ] as const;
 export type ScalingMode = (typeof scalingModes)[number];
 
@@ -172,6 +178,99 @@ const byPath = (ctx: FlowContext) => {
   return flow(balanced(pick(["app", "app2"], (r - 0.25) / 0.75), LIGHT, r));
 };
 
+// ---- stateless services ------------------------------------------------------
+//
+// The cache node is the shared session store; object storage holds files.
+
+/** Sessions live in server 1's memory: on any other server, the user is a stranger. */
+const lostSession = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const server = pick(fleet, r);
+  if (server === "app") return flow(balanced("app", LIGHT, r));
+  return flow([
+    link("users", "lb", "request", 480),
+    link("lb", server, "request", 340),
+    ring({ node: server, facing: "lb" }, "notfound", 380),
+    link(server, "lb", "notfound", 340),
+    link("lb", "users", "notfound", 480),
+  ]);
+};
+
+/** Any server; it looks the session up in the shared store first. */
+const sessionStore = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const servers = up(fleet, ctx);
+  const server = pick(servers.length ? servers : fleet, r);
+  return flow([
+    link("users", "lb", "request", 480),
+    link("lb", server, "request", 340),
+    link(server, "cache", "request", 300),
+    link("cache", server, "response", 260),
+    hold(working(server, r), "request", LIGHT),
+    link(server, "lb", "response", 340),
+    link("lb", "users", "response", 480),
+  ]);
+};
+
+/** The session travels in a signed token: the server checks the signature, no lookup. */
+const tokens = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const server = pick(up(fleet, ctx), r);
+  return flow([
+    link("users", "lb", "request", 480),
+    link("lb", server, "request", 340),
+    ring({ node: server, facing: "lb" }, "handshake", 260),
+    hold(working(server, r), "request", LIGHT),
+    link(server, "lb", "response", 340),
+    link("lb", "users", "response", 480),
+  ]);
+};
+
+/** Uploads land on server 2's own disk; asking any other server for the file finds nothing. */
+const localFile = (ctx: FlowContext) => {
+  const r = ctx.random();
+  if (r < 0.2) {
+    return flow([
+      link("users", "lb", "fill", 480, { shape: "square" }),
+      link("lb", "app2", "fill", 340, { shape: "square" }),
+      hold({ node: "app2", dx: -14, dy: 18 }, "fill", 700),
+    ]);
+  }
+  const server = pick(fleet, (r - 0.2) / 0.8);
+  if (server === "app2") return flow(balanced("app2", LIGHT, r));
+  return flow([
+    link("users", "lb", "request", 480),
+    link("lb", server, "request", 340),
+    ring({ node: server, facing: "lb" }, "notfound", 380),
+    link(server, "lb", "notfound", 340),
+    link("lb", "users", "notfound", 480),
+  ]);
+};
+
+/** Files go to object storage, so every server can find every file. */
+const sharedFiles = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const server = pick(up(fleet, ctx), r < 0.2 ? r * 5 : (r - 0.2) / 0.8);
+  if (r < 0.2) {
+    return flow([
+      link("users", "lb", "fill", 480, { shape: "square" }),
+      link("lb", server, "fill", 340, { shape: "square" }),
+      link(server, "blob", "fill", 420, { shape: "square" }),
+      link("blob", server, "response", 380),
+      link(server, "lb", "response", 340),
+      link("lb", "users", "response", 480),
+    ]);
+  }
+  return flow([
+    link("users", "lb", "request", 480),
+    link("lb", server, "request", 340),
+    link(server, "blob", "request", 420),
+    link("blob", server, "response", 380),
+    link(server, "lb", "response", 340),
+    link("lb", "users", "response", 480),
+  ]);
+};
+
 export const scalingPrograms: Record<ScalingMode, Emitter[]> = {
   single: [every(110, (ctx) => [single(ctx)])],
   spread: [every(80, (ctx) => [spread(ctx)])],
@@ -182,4 +281,9 @@ export const scalingPrograms: Record<ScalingMode, Emitter[]> = {
   blackhole: [every(150, (ctx) => [blackhole(ctx)])],
   health: [every(150, (ctx) => [spread2(ctx)]), every(1400, probes)],
   bypath: [every(150, (ctx) => [byPath(ctx)])],
+  lostsession: [every(170, (ctx) => [lostSession(ctx)])],
+  sessionstore: [every(150, (ctx) => [sessionStore(ctx)])],
+  tokens: [every(150, (ctx) => [tokens(ctx)])],
+  localfile: [every(170, (ctx) => [localFile(ctx)])],
+  sharedfiles: [every(160, (ctx) => [sharedFiles(ctx)])],
 };

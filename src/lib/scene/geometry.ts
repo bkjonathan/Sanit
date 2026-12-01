@@ -191,6 +191,10 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["lb", "app3"],
   ["app2", "db"],
   ["app3", "db"],
+  ["app2", "cache"],
+  ["app3", "cache"],
+  ["app2", "blob"],
+  ["app3", "blob"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

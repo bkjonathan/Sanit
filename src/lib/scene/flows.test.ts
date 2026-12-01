@@ -64,6 +64,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ],
     ["users", "lb", "app", "app2", "app3"],
   ],
+  [
+    ["lostsession", "sessionstore", "tokens", "localfile", "sharedfiles"],
+    ["users", "lb", "app", "app2", "app3", "cache", "blob"],
+  ],
 ];
 /** The stage each mode is drawn on: the lesson that uses it. */
 const geometryFor = (mode: FlowMode) =>
@@ -443,5 +447,36 @@ describe("load balancing", () => {
     const upload = sent("bypath", 0.1);
     expect(upload.some((l) => l.to.node === "app3")).toBe(true);
     expect(sent("bypath", 0.9).some((l) => l.to.node === "app3")).toBe(false);
+  });
+});
+
+describe("stateless services", () => {
+  const sent = (mode: FlowMode, r: number, down: NodeId[] = []) =>
+    programs[mode]
+      .flatMap((e) => e.emit(ctx({ random: () => r, down: new Set(down) })))
+      .flatMap(legsOf);
+  const answer = (mode: FlowMode, r: number) => sent(mode, r).at(-1)?.packet;
+
+  it("loses the session on every server but the one that holds it", () => {
+    expect(answer("lostsession", 0.1)).toBe("response");
+    expect(answer("lostsession", 0.5)).toBe("notfound");
+    expect(answer("lostsession", 0.9)).toBe("notfound");
+  });
+
+  it("finds the session on any server through the shared store", () => {
+    for (const r of [0.1, 0.5, 0.9]) {
+      expect(answer("sessionstore", r)).toBe("response");
+      expect(sent("sessionstore", r).some((l) => l.to.node === "cache")).toBe(
+        true,
+      );
+    }
+  });
+
+  it("finds files only on the server that saved them, unless they are shared", () => {
+    expect(answer("localfile", 0.4)).toBe("notfound");
+    expect(answer("sharedfiles", 0.4)).toBe("response");
+    expect(sent("sharedfiles", 0.4).some((l) => l.to.node === "blob")).toBe(
+      true,
+    );
   });
 });
