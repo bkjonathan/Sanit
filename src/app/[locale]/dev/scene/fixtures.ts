@@ -483,6 +483,19 @@ export const stages = {
       worker: { x: 575, y: 345 },
     },
   },
+  feed: {
+    nodes: ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"],
+    layout: {
+      users: { x: 90, y: 322 },
+      cdn: { x: 255, y: 345 },
+      lb: { x: 215, y: 210 },
+      app: { x: 360, y: 140 },
+      db: { x: 400, y: 30 },
+      cache: { x: 565, y: 120 },
+      queue: { x: 430, y: 290 },
+      worker: { x: 585, y: 260 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1109,6 +1122,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...testPresets(),
   ...deployPresets(),
   ...shortenerPresets(),
+  ...feedPresets(),
   hld: {
     stage: "design",
     state: {
@@ -2356,5 +2370,43 @@ function shortenerPresets(): Record<
       tiles(10000, 80),
       0.8,
     ),
+  };
+}
+
+/** News feed: pull, fan-out on write, cached reads, hybrid, media. */
+function feedPresets(): Record<
+  "feedpull" | "feedpush" | "feedread" | "hybrid" | "feedmedia",
+  Preset
+> {
+  const tiles = (p95: number, fanout: number): MetricValue[] => [
+    { id: "p95", value: p95, unit: "ms" },
+    { id: "fanout", value: fanout },
+  ];
+  const core: NodeId[] = ["users", "lb", "app", "db"];
+  const push: NodeId[] = [...core, "cache", "queue", "worker"];
+  const names = {
+    app: { en: "Feed API", my: "Feed API" },
+    cache: { en: "Feed cache", my: "Feed cache" },
+    db: { en: "posts db", my: "posts db" },
+    queue: { en: "new posts", my: "new posts" },
+    worker: { en: "Fan-out", my: "Fan-out" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+    hitRate?: number,
+  ): Preset => ({
+    stage: "feed",
+    state: { visible, mode, hitRate },
+    metrics,
+    names,
+  });
+  return {
+    feedpull: at("feedpull", core, tiles(900, 1)),
+    feedpush: at("feedpush", push, tiles(900, 500)),
+    feedread: at("feedread", push, tiles(30, 500), 0.97),
+    hybrid: at("hybrid", push, tiles(45, 500), 0.97),
+    feedmedia: at("feedmedia", [...push, "cdn"], tiles(45, 500), 0.97),
   };
 }

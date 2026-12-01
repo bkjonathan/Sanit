@@ -260,6 +260,7 @@ export const en = {
       suiteTime: "Test suite time",
       escaped: "Bugs reaching users / month",
       leadTime: "Change to production",
+      fanout: "Writes per post",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

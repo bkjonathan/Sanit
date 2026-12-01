@@ -34,6 +34,7 @@ export const metricIds = [
   "rowsRead",
   "indexes",
   "writes",
+  "fanout",
   "filesRead",
   "lostWrites",
   "lag",

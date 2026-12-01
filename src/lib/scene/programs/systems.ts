@@ -19,6 +19,12 @@ export const systemsModes = [
   "redirect",
   "clicks",
   "edgeredirect",
+  // news feed
+  "feedpull",
+  "feedpush",
+  "feedread",
+  "hybrid",
+  "feedmedia",
 ] as const;
 export type SystemsMode = (typeof systemsModes)[number];
 
@@ -158,6 +164,84 @@ const edgeRedirect = (hit: boolean) =>
         link("cdn", "users", "response", 300),
       ]);
 
+// ---- news feed -----------------------------------------------------------------------
+//
+// Posts live in the posts db. A fan-out worker copies each new post's id into
+// the followers' feeds in the feed cache, so reading a feed is one cache read.
+// Celebrities' posts are not fanned out; they're merged in at read time.
+
+/** Fan-out on read: gather recent posts from everyone you follow, then sort. */
+const pullFeed = () =>
+  viaApp([
+    link("app", "db", "request", 260),
+    ring({ node: "db", dy: -10 }, "lookup", 900),
+    link("db", "app", "response", 260),
+    ring({ node: "app", dy: -10 }, "handshake", 300),
+  ]);
+
+/** A new post: saved, then handed to the fan-out worker. */
+const newPost = (fanout: boolean) =>
+  viaApp([
+    link("app", "db", "fill", 260, {
+      ...sq,
+      fork: fanout ? fanOut() : undefined,
+    }),
+    link("db", "app", "response", 260),
+  ]);
+
+/** The worker looks up the followers and pushes the post id into each feed. */
+const fanOut = () =>
+  flow([
+    {
+      from: { node: "app", facing: "queue" },
+      to: trayIn,
+      packet: "fill",
+      durationMs: 340,
+      ...sq,
+    },
+    { from: trayIn, to: trayOut, packet: "fill", durationMs: 380, ...sq },
+    {
+      from: trayOut,
+      to: { node: "worker", facing: "queue" },
+      packet: "fill",
+      durationMs: 340,
+      ...sq,
+    },
+    link("worker", "db", "lookup", 300),
+    link("db", "worker", "lookup", 300),
+    link("worker", "cache", "fill", 260, {
+      ...sq,
+      fork: flow([link("worker", "cache", "fill", 260, sq)], 140),
+    }),
+  ]);
+
+/** Read a feed: the precomputed list from the cache; rebuilt from the db on a miss. */
+const readFeed = (hit: boolean, celebs = false) =>
+  viaApp([
+    ...(hit
+      ? [
+          link("app", "cache", "request", 180),
+          link("cache", "app", "response", 180),
+        ]
+      : [
+          link("app", "cache", "miss", 180),
+          link("cache", "app", "miss", 180),
+          link("app", "db", "request", 260),
+          link("db", "app", "response", 260),
+        ]),
+    ...(celebs
+      ? [link("app", "db", "request", 220), link("db", "app", "response", 220)]
+      : []),
+    ring({ node: "app", dy: -10 }, "handshake", 200),
+  ]);
+
+/** Photos and videos come from the CDN, not the app servers. */
+const media = () =>
+  flow([
+    link("users", "cdn", "request", 300),
+    link("cdn", "users", "response", 300),
+  ]);
+
 export const systemsPrograms: Record<SystemsMode, Emitter[]> = {
   hld: [
     every(420, () => [toDb()]),
@@ -180,5 +264,23 @@ export const systemsPrograms: Record<SystemsMode, Emitter[]> = {
   edgeredirect: [
     every(90, (ctx) => [edgeRedirect(ctx.random() < ctx.hitRate)]),
     every(260, () => [clickEvent()]),
+  ],
+  feedpull: [
+    every(220, () => [pullFeed()]),
+    every(1200, () => [newPost(false)]),
+  ],
+  feedpush: [every(700, () => [newPost(true)])],
+  feedread: [
+    every(140, (ctx) => [readFeed(ctx.random() < ctx.hitRate)]),
+    every(900, () => [newPost(true)]),
+  ],
+  hybrid: [
+    every(160, (ctx) => [readFeed(ctx.random() < ctx.hitRate, true)]),
+    every(900, (ctx) => [newPost(ctx.random() < 0.7)]),
+  ],
+  feedmedia: [
+    every(160, (ctx) => [readFeed(ctx.random() < ctx.hitRate, true)]),
+    every(110, () => [media()]),
+    every(900, (ctx) => [newPost(ctx.random() < 0.7)]),
   ],
 };

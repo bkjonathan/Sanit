@@ -327,6 +327,7 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["queue", "worker"],
   ["worker", "blob"],
   ["worker", "db"],
+  ["worker", "cache"],
   ["app", "svc"],
   ["app", "svc2"],
   ["app", "svc3"],

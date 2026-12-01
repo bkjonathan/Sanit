@@ -253,6 +253,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
   ],
   [["hld"], ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"]],
   [
+    ["feedpull", "feedpush", "feedread", "hybrid", "feedmedia"],
+    ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"],
+  ],
+  [
     ["shortcreate", "redirect", "clicks", "edgeredirect"],
     ["users", "cdn", "lb", "app", "cache", "db", "svc", "queue", "worker"],
   ],
@@ -1436,6 +1440,33 @@ describe("url shortener", () => {
     );
     expect(legs("edgeredirect", 0.95).some((l) => l.to.node === "app")).toBe(
       true,
+    );
+  });
+});
+
+describe("news feed", () => {
+  const legs = (mode: FlowMode, i: number, r: number) =>
+    (
+      programs[mode][i]?.emit(ctx({ random: () => r, hitRate: 0.9 })) ?? []
+    ).flatMap(legsOf);
+
+  it("fans a new post out into followers' feeds", () => {
+    const fan = legs("feedpush", 0, 0.5);
+    expect(
+      fan.some((l) => l.from.node === "worker" && l.to.node === "cache"),
+    ).toBe(true);
+  });
+
+  it("reads a feed from the cache, and merges celebrity posts from the db", () => {
+    expect(legs("feedread", 0, 0.5).some((l) => l.to.node === "db")).toBe(
+      false,
+    );
+    expect(legs("hybrid", 0, 0.5).some((l) => l.to.node === "db")).toBe(true);
+  });
+
+  it("doesn't fan out celebrity posts", () => {
+    expect(legs("hybrid", 1, 0.9).some((l) => l.to.node === "cache")).toBe(
+      false,
     );
   });
 });
