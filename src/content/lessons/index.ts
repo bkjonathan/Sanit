@@ -4,6 +4,7 @@
  * fails if a file in this folder is missing from the list.
  */
 
+import monolithMicroservices from "./architecture/monolith-microservices";
 import messageQueues from "./communication/message-queues";
 import pubSubEvents from "./communication/pub-sub-events";
 import realTime from "./communication/real-time";
@@ -60,4 +61,5 @@ export const lessonFiles: Record<string, unknown> = {
   "reliability/rate-limiting": rateLimiting,
   "reliability/timeouts-retries": timeoutsRetries,
   "reliability/observability": observability,
+  "architecture/monolith-microservices": monolithMicroservices,
 };
