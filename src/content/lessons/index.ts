@@ -4,6 +4,7 @@
  * fails if a file in this folder is missing from the list.
  */
 
+import restRpcGraphql from "./communication/rest-rpc-graphql";
 import capConsistency from "./data-storage/cap-consistency";
 import consensusLeaders from "./data-storage/consensus-leaders";
 import consistentHashing from "./data-storage/consistent-hashing";
@@ -44,4 +45,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/consensus-leaders": consensusLeaders,
   "data-storage/transactions-isolation": transactionsIsolation,
   "data-storage/files-media": filesMedia,
+  "communication/rest-rpc-graphql": restRpcGraphql,
 };
