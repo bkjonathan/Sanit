@@ -7,10 +7,12 @@ import latencyThroughput from "./foundations/latency-throughput";
 import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
 import caching from "./scaling/caching";
+import verticalHorizontal from "./scaling/vertical-horizontal";
 
 export const lessonFiles: Record<string, unknown> = {
   "foundations/request-journey": requestJourney,
   "foundations/latency-throughput": latencyThroughput,
   "foundations/napkin-math": napkinMath,
+  "scaling/vertical-horizontal": verticalHorizontal,
   "scaling/caching": caching,
 };
