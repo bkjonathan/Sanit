@@ -38,6 +38,7 @@ import verticalHorizontal from "./scaling/vertical-horizontal";
 import authentication from "./security/authentication";
 import authorization from "./security/authorization";
 import encryptionSecrets from "./security/encryption-secrets";
+import testing from "./shipping/testing";
 
 export const lessonFiles: Record<string, unknown> = {
   "foundations/request-journey": requestJourney,
@@ -74,4 +75,5 @@ export const lessonFiles: Record<string, unknown> = {
   "security/authentication": authentication,
   "security/authorization": authorization,
   "security/encryption-secrets": encryptionSecrets,
+  "shipping/testing": testing,
 };
