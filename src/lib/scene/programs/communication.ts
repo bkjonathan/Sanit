@@ -33,6 +33,13 @@ export const communicationModes = [
   "dualwrite",
   "outbox",
   "replayevents",
+  // real-time updates
+  "polling",
+  "longpoll",
+  "sse",
+  "websocket",
+  "backplane",
+  "reconnect",
 ] as const;
 export type CommunicationMode = (typeof communicationModes)[number];
 
@@ -360,6 +367,66 @@ const replayHistory = () =>
     ),
   );
 
+// ---- real-time updates ----------------------------------------------------------------
+//
+// User A (client) is connected to server 1 (app); everyone else (users) to
+// server 2 (app2). A pub/sub store (cache) links the two servers.
+
+/** A client asks "anything new?"; usually the answer is no. */
+const poll = (from: NodeId, server: NodeId, news: boolean) =>
+  flow([
+    link(from, server, "request", 380),
+    link(server, from, news ? "response" : "notfound", 380),
+  ]);
+
+/** Long polling: the server holds the request until there's news. */
+const longPoll = () =>
+  flow([
+    link("client", "app", "request", 380),
+    hold({ node: "app", facing: "client" }, "request", 1500),
+    link("app", "client", "response", 380),
+  ]);
+
+/** A stream the server writes to whenever something happens. */
+const push = (server: NodeId, to: NodeId) =>
+  flow([link(server, to, "response", 420)]);
+
+/** WebSocket: small messages both ways on one open connection. */
+const both = (ctx: FlowContext) =>
+  ctx.random() < 0.5
+    ? flow([link("client", "app", "request", 420)])
+    : push("app", "client");
+
+/** A message from user A reaches users on the other server through the pub/sub store. */
+const acrossServers = (ctx: FlowContext) =>
+  ctx.random() < 0.5
+    ? flow([
+        link("client", "app", "fill", 400, sq),
+        link("app", "cache", "fill", 320, sq),
+        link("cache", "app2", "fill", 320, sq),
+        link("app2", "users", "response", 400),
+      ])
+    : flow([
+        link("users", "app2", "fill", 400, sq),
+        link("app2", "cache", "fill", 320, sq),
+        link("cache", "app", "fill", 320, sq),
+        link("app", "client", "response", 400),
+      ]);
+
+/** A deploy drops every connection; clients reconnect, spread out by random jitter. */
+const reconnectStorm = (ctx: FlowContext) =>
+  Array.from({ length: 12 }, (_, i) => {
+    const [from, server]: [NodeId, NodeId] =
+      i % 4 === 0 ? ["client", "app"] : ["users", "app2"];
+    return flow(
+      [
+        link(from, server, "handshake", 420),
+        link(server, from, "handshake", 420),
+      ],
+      Math.floor(ctx.random() * 1600) + i * 30,
+    );
+  });
+
 export const communicationPrograms: Record<CommunicationMode, Emitter[]> = {
   restmany: [every(4800, () => [restMany()])],
   graphql: [every(2200, () => [graphQl()])],
@@ -390,4 +457,22 @@ export const communicationPrograms: Record<CommunicationMode, Emitter[]> = {
   dualwrite: [every(1400, () => [dualWrite()])],
   outbox: [every(900, () => [outboxWrite()]), every(1800, relay)],
   replayevents: [every(1600, publishOnce), every(1200, replayHistory)],
+  polling: [
+    every(500, (ctx) => [poll("client", "app", ctx.random() < 0.15)]),
+    every(90, (ctx) => [poll("users", "app2", ctx.random() < 0.15)]),
+  ],
+  longpoll: [
+    every(2400, () => [longPoll()]),
+    every(700, () => [push("app2", "users")]),
+  ],
+  sse: [
+    every(800, () => [push("app", "client")]),
+    every(300, () => [push("app2", "users")]),
+  ],
+  websocket: [
+    every(450, (ctx) => [both(ctx)]),
+    every(300, () => [push("app2", "users")]),
+  ],
+  backplane: [every(600, (ctx) => [acrossServers(ctx)])],
+  reconnect: [every(3600, reconnectStorm)],
 };

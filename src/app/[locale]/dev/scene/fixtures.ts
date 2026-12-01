@@ -252,6 +252,16 @@ export const stages = {
       worker: { x: 385, y: 80 },
     },
   },
+  realtime: {
+    nodes: ["client", "users", "app", "app2", "cache"],
+    layout: {
+      client: { x: 85, y: 325 },
+      users: { x: 520, y: 320 },
+      app: { x: 220, y: 185 },
+      app2: { x: 430, y: 185 },
+      cache: { x: 325, y: 65 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -863,6 +873,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...apiPresets(),
   ...queuePresets(),
   ...eventPresets(),
+  ...realtimePresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1509,5 +1520,41 @@ function eventPresets(): Record<
     dualwrite: at("dualwrite", [...subs, "db"], tiles(0, 12)),
     outbox: at("outbox", [...subs, "db", "worker2"], tiles(0, 0)),
     replayevents: at("replayevents", [...subs, "worker"], tiles(0, 0)),
+  };
+}
+
+/** Real-time: polling, long polling, streams, WebSockets, a backplane, reconnects. */
+function realtimePresets(): Record<
+  "polling" | "longpoll" | "sse" | "websocket" | "backplane" | "reconnect",
+  Preset
+> {
+  const tiles = (delay: number, conns: number): MetricValue[] => [
+    { id: "delay", value: delay, unit: "ms" },
+    { id: "conns", value: conns },
+  ];
+  const servers: NodeId[] = ["client", "users", "app", "app2"];
+  const names = {
+    client: { en: "User A", my: "User A" },
+    app: { en: "Server 1", my: "Server 1" },
+    app2: { en: "Server 2", my: "Server 2" },
+    cache: { en: "Pub/sub", my: "Pub/sub" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "realtime",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    polling: at("polling", servers, tiles(1000, 0)),
+    longpoll: at("longpoll", servers, tiles(100, 50000)),
+    sse: at("sse", servers, tiles(50, 50000)),
+    websocket: at("websocket", servers, tiles(50, 50000)),
+    backplane: at("backplane", [...servers, "cache"], tiles(60, 50000)),
+    reconnect: at("reconnect", servers, tiles(50, 50000)),
   };
 }

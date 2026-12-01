@@ -57,6 +57,8 @@ export const metricIds = [
   "age",
   "deps",
   "lostEvents",
+  "delay",
+  "conns",
   "capacity",
   "cost",
   "uptime",

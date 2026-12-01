@@ -242,6 +242,8 @@ export const en = {
       age: "Oldest message",
       deps: "Services Orders calls",
       lostEvents: "Events lost",
+      delay: "Update delay",
+      conns: "Open connections",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

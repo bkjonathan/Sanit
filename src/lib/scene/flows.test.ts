@@ -150,6 +150,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["app", "db", "worker2", "queue", "svc", "svc2", "svc3", "worker"],
   ],
   [
+    ["polling", "longpoll", "sse", "websocket", "backplane", "reconnect"],
+    ["client", "users", "app", "app2", "cache"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -968,5 +972,26 @@ describe("pub/sub and events", () => {
         .some((l) => l.to.node === "queue"),
     ).toBe(false);
     expect(reached("outbox", 1)).toEqual(new Set(["svc", "svc2", "svc3"]));
+  });
+});
+
+describe("real-time updates", () => {
+  const legs = (mode: FlowMode, r = 0.5, i = 0) =>
+    (programs[mode][i]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+
+  it("mostly answers polls with nothing new", () => {
+    expect(legs("polling", 0.5).at(-1)?.packet).toBe("notfound");
+    expect(legs("polling", 0.05).at(-1)?.packet).toBe("response");
+  });
+
+  it("pushes over an open stream without a request", () => {
+    expect(legs("sse").map((l) => [l.from.node, l.to.node])).toEqual([
+      ["app", "client"],
+    ]);
+  });
+
+  it("carries a message between servers through the pub/sub store", () => {
+    const hops = legs("backplane", 0.2).map((l) => l.to.node);
+    expect(hops).toEqual(["app", "cache", "app2", "users"]);
   });
 });
