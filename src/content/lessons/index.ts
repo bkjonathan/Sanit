@@ -41,6 +41,7 @@ import encryptionSecrets from "./security/encryption-secrets";
 import ciCd from "./shipping/ci-cd";
 import testing from "./shipping/testing";
 import hldLld from "./whole-systems/hld-lld";
+import newsFeed from "./whole-systems/news-feed";
 import urlShortener from "./whole-systems/url-shortener";
 
 export const lessonFiles: Record<string, unknown> = {
@@ -82,4 +83,5 @@ export const lessonFiles: Record<string, unknown> = {
   "shipping/ci-cd": ciCd,
   "whole-systems/hld-lld": hldLld,
   "whole-systems/url-shortener": urlShortener,
+  "whole-systems/news-feed": newsFeed,
 };
