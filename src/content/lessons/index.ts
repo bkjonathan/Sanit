@@ -7,6 +7,7 @@
 import capConsistency from "./data-storage/cap-consistency";
 import consensusLeaders from "./data-storage/consensus-leaders";
 import consistentHashing from "./data-storage/consistent-hashing";
+import filesMedia from "./data-storage/files-media";
 import indexes from "./data-storage/indexes";
 import replication from "./data-storage/replication";
 import sharding from "./data-storage/sharding";
@@ -42,4 +43,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/cap-consistency": capConsistency,
   "data-storage/consensus-leaders": consensusLeaders,
   "data-storage/transactions-isolation": transactionsIsolation,
+  "data-storage/files-media": filesMedia,
 };
