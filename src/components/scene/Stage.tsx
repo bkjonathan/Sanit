@@ -3,7 +3,6 @@
 import { useEffect, useId, useMemo, useRef, useSyncExternalStore } from "react";
 import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
-import { formatMetric } from "@/lib/i18n/digits";
 import { interpolate } from "@/lib/i18n/format";
 import { visibleNodes } from "@/lib/scene/engine";
 import {
@@ -22,6 +21,7 @@ import {
 } from "@/lib/scene/geometry";
 import { loadMetrics } from "@/lib/scene/metrics";
 import { Legend } from "./Legend";
+import { LoadBadge } from "./LoadBadge";
 import { nodeCatalogue } from "./nodes";
 import { PacketLayer } from "./PacketLayer";
 import { Panel, type StagePanel } from "./Panel";
@@ -55,16 +55,13 @@ export interface StageProps {
   packets?: readonly PacketType[];
 }
 
-/** CPU at which the database turns hot. */
-const HOT = 70;
-
 const samePoint = (a: Point, b: Point) =>
   Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
 
 /**
  * The isometric stage: a 640×420 SVG (grid, links, nodes, packets) with an
  * HTML overlay for tags, captions and the panel. The engine draws packets
- * and writes the live CPU badge; React only renders when the step changes.
+ * and writes the live load badges; React only renders when the step changes.
  */
 export function Stage({
   scene,
@@ -128,42 +125,12 @@ export function Stage({
   });
 
   const svgRef = useRef<SVGSVGElement>(null);
-  const badgeRef = useRef<HTMLSpanElement>(null);
-  const badgeBarRef = useRef<HTMLSpanElement>(null);
-  const badgeTextRef = useRef<HTMLSpanElement>(null);
-  const dbBadge = shown.includes("db") ? geometry.badge("db") : undefined;
-
-  // Live database load: badge text, meter and the hot colouring, written
-  // straight to the DOM as the engine animates.
-  useEffect(() => {
-    const metric = loadMetrics.db;
-    if (!metric) return;
-    const db = svgRef.current?.querySelector<SVGGElement>('[data-node="db"]');
-    return engine.subscribeMetrics((values) => {
-      const cpu = values.get(metric);
-      const badge = badgeRef.current;
-      if (badge) badge.hidden = cpu === undefined;
-      if (cpu === undefined) {
-        db?.removeAttribute("data-hot");
-        return;
-      }
-      const hot = cpu > HOT;
-      db?.toggleAttribute("data-hot", hot);
-      if (badgeBarRef.current) {
-        badgeBarRef.current.style.width = `${Math.min(100, cpu)}%`;
-        badgeBarRef.current.style.background = hot
-          ? "var(--bad)"
-          : "var(--node-db-front)";
-      }
-      if (badgeTextRef.current) {
-        badgeTextRef.current.textContent = formatMetric(
-          Math.round(cpu),
-          "%",
-          locale,
-        );
-      }
-    });
-  }, [engine, locale]);
+  // Live load meters (database CPU, server busy) on the nodes that have one.
+  const badges = (["db", "app"] as const).flatMap((node) => {
+    const metric = loadMetrics[node];
+    const point = shown.includes(node) ? geometry.badge(node) : undefined;
+    return metric && point ? [{ node, metric, point }] : [];
+  });
 
   const paused = useSyncExternalStore(
     engine.subscribePause,
@@ -295,24 +262,17 @@ export function Stage({
                 className="max-[600px]:text-[9.5px]"
               />
             ))}
-            {dbBadge && (
-              <span
-                ref={badgeRef}
-                style={toPercent(dbBadge)}
-                className="pointer-events-none absolute inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border-2 border-line bg-card px-2 py-px text-[11px] text-ink max-[600px]:text-[9.5px]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="relative inline-block h-1.5 w-10 overflow-hidden rounded-sm border border-line"
-                >
-                  <span
-                    ref={badgeBarRef}
-                    className="absolute inset-y-0 left-0 transition-[background] duration-500"
-                  />
-                </span>
-                <span ref={badgeTextRef} />
-              </span>
-            )}
+            {badges.map(({ node, metric, point }) => (
+              <LoadBadge
+                key={node}
+                engine={engine}
+                node={node}
+                metric={metric}
+                point={point}
+                svg={svgRef}
+                locale={locale}
+              />
+            ))}
             {placedTags.map(({ tag, point }) => (
               <Tag
                 key={`${tag.anchor}-${tag.text}`}

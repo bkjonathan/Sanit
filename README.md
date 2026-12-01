@@ -213,6 +213,9 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   `invalidate`, `evict`, `stampede`, `coalesce`, `crawl` and `bloom`; database legs slow down as the
   animated database CPU rises. How a Request Travels uses `journey`, `dns`, `tcp`, `tls`, `http`,
   `assets`, `reuse`, `edge` and `production`, where slower legs stand for longer distances.
+  Latency & Throughput uses `steady`, `queueing`, `overload`, `shed`, `cheaper`, `fanout` and
+  `batch`: a request that has to wait joins the queue tray as far back as its wait is long
+  (`queueSlot`) and creeps forward.
 - **Links and legend:** a dashed link is drawn only while both ends are visible and the step's mode
   sends packets over it (`linksUsed`); the candidate pairs are `defaultEdges` in `geometry.ts`. The
   legend lists the packet types the lesson's steps use (`packetsUsed`), so it stays put between
@@ -225,11 +228,15 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
 - **React side** (`src/components/scene/`): `useScene(step)` owns the engine; pass its handle to
   `<Stage>` and `<MetricTiles>`. Tags, captions and the panel are an HTML overlay, so Burmese
   wraps and shapes properly. Below 600px the step tags move into a list under the stage.
-- **Reduced motion:** no moving packets. Every leg the mode can send is drawn once as a static
-  arrow in its packet colour, and metrics show their final values.
-- **Nodes** (`src/components/scene/nodes/`): `users`, `app`, `cache`, `db` (CPU badge, turns hot
-  above 70 %), `crawler`, `client` (a laptop), and the network gear `dns`, `cdn` and `lb` (the
-  `--node-net-*` tokens) so far. To add one: draw it there (theme tokens only), give it a
+- **Reduced motion:** no moving packets. Every leg the mode can send (every flow of a burst
+  included) is drawn once as a static arrow in its packet colour, and metrics show their final
+  values.
+- **Nodes** (`src/components/scene/nodes/`): `users`, `app`, `cache`, `db`, `crawler`, `client`
+  (a laptop), `queue` (a tray of slots), and the network gear `dns`, `cdn` and `lb` (the
+  `--node-net-*` tokens) so far.
+- **Load badges** (`LoadBadge.tsx`): a node listed in `loadMetrics` (`metrics.ts`) gets a live
+  meter whenever the step has that metric: database CPU on `db`, server busy on `app`. Above 70 %
+  the bar turns red and the node gets `data-hot`. To add one: draw it there (theme tokens only), give it a
   placement in `geometry.ts`, and add its name to `scene.nodes` in both dictionaries.
 - `/en/dev/scene` (dev server only) runs every mode on its lesson's stage, with the hit rate and
   reduced motion overridable. Switch theme and language in the header to check colours and Burmese tags.

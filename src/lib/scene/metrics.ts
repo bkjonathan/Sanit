@@ -16,6 +16,10 @@ export const metricIds = [
   "pageLoad",
   "longTrips",
   "rtt",
+  "p50",
+  "p99",
+  "throughput",
+  "busy",
 ] as const;
 export type MetricId = (typeof metricIds)[number];
 
@@ -36,6 +40,7 @@ export interface MetricValue {
 /** Metrics that drive a node on the stage: its load badge and how slowly it answers. */
 export const loadMetrics: Partial<Record<NodeId, MetricId>> = {
   db: "dbCpu",
+  app: "busy",
 };
 
 export type NumericValues = Map<MetricId, number>;

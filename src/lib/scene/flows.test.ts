@@ -9,6 +9,7 @@ import {
   linksUsed,
   packetsUsed,
   programs,
+  queueSlot,
   staticLegs,
 } from "./flows";
 import { createGeometry, type NodeId } from "./geometry";
@@ -26,9 +27,25 @@ const journeyModes: FlowMode[] = [
   "edge",
   "production",
 ];
+const throughputNodes: NodeId[] = ["users", "queue", "app", "cache", "db"];
+const throughputModes: FlowMode[] = [
+  "steady",
+  "queueing",
+  "overload",
+  "shed",
+  "cheaper",
+  "fanout",
+  "batch",
+];
 /** The stage each mode is drawn on: the lesson that uses it. */
 const geometryFor = (mode: FlowMode) =>
-  createGeometry(journeyModes.includes(mode) ? journeyNodes : cachingNodes);
+  createGeometry(
+    journeyModes.includes(mode)
+      ? journeyNodes
+      : throughputModes.includes(mode)
+        ? throughputNodes
+        : cachingNodes,
+  );
 
 const ctx = (over: Partial<FlowContext> = {}): FlowContext => ({
   hitRate: 0.5,
@@ -195,5 +212,100 @@ describe("links and legend", () => {
       "lookup",
       "handshake",
     ]);
+  });
+});
+
+describe("latency and throughput", () => {
+  const emit = (mode: FlowMode, random: number) =>
+    programs[mode].flatMap((e) => e.emit(ctx({ random: () => random })));
+  const legs = (mode: FlowMode, random: number) =>
+    emit(mode, random).flatMap(legsOf);
+  const onTray = (leg: FlowLeg) =>
+    leg.from.node === "queue" && "dx" in leg.from;
+
+  it("lets a quiet server take requests straight off the tray", () => {
+    expect(legs("steady", 0.5).some(onTray)).toBe(false);
+  });
+
+  it("puts waiting requests further back the longer they wait", () => {
+    const wait = (random: number) =>
+      legs("queueing", random).find(
+        (l) => onTray(l) && l.to.node === "queue" && "facing" in l.to,
+      );
+    const short = wait(0.5);
+    const long = wait(0.99);
+    expect(short && long).toBeTruthy();
+    expect(long?.durationMs).toBeGreaterThan(short?.durationMs ?? Infinity);
+    expect(legs("queueing", 0).some(onTray)).toBe(false);
+  });
+
+  it("times some requests out on an overloaded tray", () => {
+    const timedOut = legs("overload", 0.95);
+    expect(timedOut.at(-1)?.packet).toBe("error");
+    expect(timedOut.some((l) => l.to.node === "app")).toBe(false);
+  });
+
+  it("turns excess requests away before they reach the server", () => {
+    const rejected = legs("shed", 0.95);
+    expect(rejected.some((l) => l.to.node === "app")).toBe(false);
+    expect(rejected.at(-1)?.packet).toBe("error");
+  });
+
+  it("answers cheap requests from the cache", () => {
+    expect(legs("cheaper", 0.5).some((l) => l.to.node === "db")).toBe(false);
+    expect(legs("cheaper", 0.99).some((l) => l.to.node === "db")).toBe(true);
+  });
+
+  it("sends ten queries per page and holds the page for the slowest", () => {
+    const flows = emit("fanout", 0.05);
+    const queries = flows.slice(1);
+    expect(queries).toHaveLength(10);
+    const slowest = Math.max(
+      ...queries.map(
+        (f) =>
+          (f.delayMs ?? 0) +
+          f.legs.reduce((sum, leg) => sum + leg.durationMs, 0),
+      ),
+    );
+    const page = flows[0] as Flow;
+    let t = 0;
+    let leavesApp = 0;
+    for (const leg of page.legs) {
+      t += leg.durationMs;
+      if (leg.from.node === "app" && leg.to.node === "queue") {
+        leavesApp = t - leg.durationMs;
+      }
+    }
+    expect(leavesApp).toBeGreaterThanOrEqual(slowest);
+  });
+
+  it("commits a batch of writes once, and answers each write after it", () => {
+    const flows = emit("batch", 0.5);
+    const commits = flows.flatMap(legsOf).filter((l) => l.packet === "fill");
+    expect(commits).toHaveLength(1);
+    const commit = flows.find((f) => f.legs[0]?.packet === "fill") as Flow;
+    const committed =
+      (commit.delayMs ?? 0) +
+      commit.legs.reduce((sum, leg) => sum + leg.durationMs, 0);
+    for (const write of flows.filter((f) => f !== commit)) {
+      let t = write.delayMs ?? 0;
+      for (const leg of write.legs) {
+        if (leg.from.node === "app" && leg.to.node === "queue") {
+          expect(t).toBeGreaterThanOrEqual(committed);
+        }
+        t += leg.durationMs;
+      }
+    }
+  });
+
+  it("keeps tray slots on the tray", () => {
+    expect(queueSlot(0)).toEqual({ node: "queue", dx: 39, dy: -19 });
+    expect(queueSlot(99)).toEqual(queueSlot(10));
+    expect(queueSlot(-3)).toEqual(queueSlot(0));
+  });
+
+  it("draws every part of a burst under reduced motion", () => {
+    expect(packetsUsed([{ mode: "batch" }])).toContain("fill");
+    expect(linksUsed("fanout").has("app|db")).toBe(true);
   });
 });

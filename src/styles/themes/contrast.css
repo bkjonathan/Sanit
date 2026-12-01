@@ -58,6 +58,7 @@
   --pk-notfound: #bdbdbd;
   --pk-lookup: #00c8ff;
   --pk-handshake: #ff66ff;
+  --pk-error: #ff5252;
 }
 
 html[data-theme="contrast"] :focus-visible {

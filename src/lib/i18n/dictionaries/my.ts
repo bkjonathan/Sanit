@@ -155,6 +155,7 @@ export const my: Dictionary = {
       notfound: "မတွေ့ (not found)",
       lookup: "DNS ရှာ (lookup)",
       handshake: "handshake",
+      error: "error / timeout",
     },
     controls: {
       replay: "ပြန်ကြည့်",
@@ -169,6 +170,10 @@ export const my: Dictionary = {
       pageLoad: "Page အဆင်သင့်ဖြစ်ချိန်",
       longTrips: "အဝေးခရီး round trip",
       rtt: "အသွားအပြန် ကြာချိန်",
+      p50: "P50 ကြာချိန်",
+      p99: "P99 ကြာချိန်",
+      throughput: "Throughput",
+      busy: "Server အလုပ်များမှု",
     },
     metricWords: {
       fresh: "အသစ်",

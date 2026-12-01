@@ -76,4 +76,5 @@
   --color-pk-notfound: var(--pk-notfound);
   --color-pk-lookup: var(--pk-lookup);
   --color-pk-handshake: var(--pk-handshake);
+  --color-pk-error: var(--pk-error);
 }

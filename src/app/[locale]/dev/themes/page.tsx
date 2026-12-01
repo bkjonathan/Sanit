@@ -30,6 +30,7 @@ const groups: Record<string, string[]> = {
     "pk-notfound",
     "pk-lookup",
     "pk-handshake",
+    "pk-error",
   ],
 };
 

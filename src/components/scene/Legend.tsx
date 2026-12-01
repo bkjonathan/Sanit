@@ -10,6 +10,7 @@ const swatch: Record<PacketType, string> = {
   notfound: "rounded-full",
   lookup: "rounded-full",
   handshake: "rounded-full",
+  error: "rounded-full",
 };
 
 /**

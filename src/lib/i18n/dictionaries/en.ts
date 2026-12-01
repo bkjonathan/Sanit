@@ -174,6 +174,7 @@ export const en = {
       notfound: "not found",
       lookup: "DNS lookup",
       handshake: "handshake",
+      error: "error / timeout",
     } satisfies Record<PacketType, string> & { label: string },
     controls: {
       replay: "Replay",
@@ -188,6 +189,10 @@ export const en = {
       pageLoad: "Page ready",
       longTrips: "Long round trips",
       rtt: "Round-trip time",
+      p50: "P50 latency",
+      p99: "P99 latency",
+      throughput: "Throughput",
+      busy: "Server busy",
     } satisfies Record<MetricId, string>,
     metricWords: {
       fresh: "fresh",

@@ -30,7 +30,14 @@ export type FlowMode =
   | "assets"
   | "reuse"
   | "edge"
-  | "production";
+  | "production"
+  | "steady"
+  | "queueing"
+  | "overload"
+  | "shed"
+  | "cheaper"
+  | "fanout"
+  | "batch";
 
 export const flowModes: readonly FlowMode[] = [
   "nocache",
@@ -51,6 +58,13 @@ export const flowModes: readonly FlowMode[] = [
   "reuse",
   "edge",
   "production",
+  "steady",
+  "queueing",
+  "overload",
+  "shed",
+  "cheaper",
+  "fanout",
+  "batch",
 ];
 
 export type PacketType =
@@ -61,7 +75,8 @@ export type PacketType =
   | "invalidate"
   | "notfound"
   | "lookup"
-  | "handshake";
+  | "handshake"
+  | "error";
 
 export const packetTypes: readonly PacketType[] = [
   "request",
@@ -72,6 +87,7 @@ export const packetTypes: readonly PacketType[] = [
   "notfound",
   "lookup",
   "handshake",
+  "error",
 ];
 
 /** dot: a moving packet. ring: an expanding ring (invalidate, block). square: an entry leaving. */
@@ -423,6 +439,208 @@ const throughLb = () =>
     link("cdn", "client", "response", NEAR),
   ]);
 
+// ---- latency and throughput ---------------------------------------------
+//
+// Requests cross a queue tray on their way to one app server. A request that
+// has to wait joins the line as far back as its wait is long, then creeps
+// forward at the line's pace until the server takes it.
+
+const IN = 420; // users → queue
+const TRAY = 380; // across the tray without stopping
+const TO_APP = 300; // queue → app
+/** A slot on the tray: 0 is the front (next to the app), 10 the back. */
+export function queueSlot(k: number): {
+  node: "queue";
+  dx: number;
+  dy: number;
+} {
+  const f = 0.75 - Math.min(10, Math.max(0, k)) * 0.15;
+  return { node: "queue", dx: Math.round(52 * f), dy: Math.round(-26 * f) };
+}
+const trayBack: Spot = { node: "queue", facing: "users" };
+const trayFront: Spot = { node: "queue", facing: "app" };
+/** Waiting time per slot: a packet waiting longer sits further back. */
+const SLOT_MS = 320;
+
+/** From the users onto the tray; wait in line there if `waitMs` > 0. */
+function enqueue(waitMs: number): FlowLeg[] {
+  const legs: FlowLeg[] = [link("users", "queue", "request", IN)];
+  if (waitMs <= 0) {
+    legs.push({
+      from: trayBack,
+      to: trayFront,
+      packet: "request",
+      durationMs: TRAY,
+    });
+    return legs;
+  }
+  const at = queueSlot(Math.round(waitMs / SLOT_MS));
+  legs.push(
+    { from: trayBack, to: at, packet: "request", durationMs: 260 },
+    { from: at, to: trayFront, packet: "request", durationMs: waitMs },
+  );
+  return legs;
+}
+
+/** Off the tray into the app, which works on it for `workMs`. */
+const serve = (workMs: number): FlowLeg[] => [
+  link("queue", "app", "request", TO_APP),
+  hold({ node: "app", dy: -6 }, "request", workMs),
+];
+
+/** The answer goes back the way it came. */
+const answer = (packet: PacketType = "response"): FlowLeg[] => [
+  link("app", "queue", packet, TO_APP),
+  { from: trayFront, to: trayBack, packet, durationMs: TRAY },
+  link("queue", "users", packet, IN),
+];
+
+const dbTrip = (): FlowLeg[] => [
+  link("app", "db", "request", 220),
+  link("db", "app", "response", 220),
+];
+
+/** A random wait with a long tail (exponential), capped. */
+const tailWait = (r: number, meanMs: number, capMs: number) =>
+  Math.min(capMs, -Math.log(1 - Math.min(r, 0.999)) * meanMs);
+
+/** Half busy: requests walk straight in. */
+const unhurried = () =>
+  flow([...enqueue(0), ...serve(260), ...dbTrip(), ...answer()]);
+
+/** 90 % busy: most requests wait their turn, some for a long time. */
+const waiting = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const wait = r < 0.3 ? 0 : tailWait((r - 0.3) / 0.7, 700, 2800);
+  return flow([...enqueue(wait), ...serve(260), ...dbTrip(), ...answer()]);
+};
+
+/** More arrive than the server can finish: a full tray, and people give up. */
+const swamped = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const wait = 2200 + r * 1000;
+  if (r > 0.7) {
+    // Timed out while waiting: the user has gone, the slot is wasted.
+    const slots = Math.round(wait / SLOT_MS);
+    const at = queueSlot(slots);
+    const gaveUp = queueSlot(slots - 4);
+    return flow([
+      link("users", "queue", "request", IN),
+      { from: trayBack, to: at, packet: "request", durationMs: 260 },
+      { from: at, to: gaveUp, packet: "request", durationMs: 4 * SLOT_MS },
+      {
+        from: gaveUp,
+        to: { node: "queue", dx: gaveUp.dx - 6, dy: gaveUp.dy - 22 },
+        packet: "error",
+        durationMs: 600,
+        fade: true,
+      },
+    ]);
+  }
+  return flow([...enqueue(wait), ...serve(260), ...dbTrip(), ...answer()]);
+};
+
+/** A short tray: what doesn't fit is turned away at once with a 503. */
+const shedding = (ctx: FlowContext) => {
+  const r = ctx.random();
+  if (r > 0.8) {
+    return flow([
+      link("users", "queue", "request", IN),
+      {
+        from: trayBack,
+        to: trayBack,
+        packet: "error",
+        durationMs: 300,
+        shape: "ring",
+      },
+      link("queue", "users", "error", IN),
+    ]);
+  }
+  const wait = tailWait(r / 0.8, 180, 600);
+  return flow([...enqueue(wait), ...serve(260), ...dbTrip(), ...answer()]);
+};
+
+/** Cheaper work: answers mostly come from the cache, so the server frees up fast. */
+const lighter = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const lookup: FlowLeg[] =
+    r < 0.95
+      ? [
+          link("app", "cache", "request", 200),
+          link("cache", "app", "response", 160),
+        ]
+      : [
+          link("app", "cache", "miss", 200),
+          link("cache", "app", "miss", 160),
+          ...dbTrip(),
+        ];
+  return flow([...enqueue(0), ...serve(110), ...lookup, ...answer()]);
+};
+
+/** One page, ten parallel queries: the page waits for the slowest. */
+const fannedOut = (ctx: FlowContext) => {
+  const slow = ctx.random() < 0.15 ? Math.floor(ctx.random() * 10) : -1;
+  const reachApp = IN + TRAY + TO_APP + 110;
+  const slowMs = 1400;
+  const queries = Array.from({ length: 10 }, (_, i) =>
+    flow(
+      [
+        link("app", "db", "request", 220),
+        ...(i === slow
+          ? [hold({ node: "db", dy: -20 }, "request", slowMs)]
+          : []),
+        link("db", "app", "response", 220),
+      ],
+      reachApp + i * 25,
+    ),
+  );
+  const waitMs = 440 + 9 * 25 + (slow >= 0 ? slowMs : 0);
+  return [
+    flow([
+      ...enqueue(0),
+      ...serve(110),
+      hold({ node: "app", dx: -22, dy: -34 }, "request", waitMs),
+      ...answer(),
+    ]),
+    ...queries,
+  ];
+};
+
+/** Writes wait a moment so several share one database commit. */
+const batched = () => {
+  const count = 6;
+  const gap = 150;
+  const reachApp = IN + TRAY + TO_APP + 100;
+  const flushAt = (count - 1) * gap + reachApp + 80;
+  const flushMs = 260 + 260;
+  const done = flushAt + flushMs;
+  const writes = Array.from({ length: count }, (_, i) =>
+    flow(
+      [
+        ...enqueue(0),
+        ...serve(100),
+        hold(
+          { node: "app", dx: Math.round((i - 2.5) * 9), dy: -36 },
+          "request",
+          done - (i * gap + reachApp),
+        ),
+        ...answer(),
+      ],
+      i * gap,
+    ),
+  );
+  return [
+    ...writes,
+    flow(
+      [
+        link("app", "db", "fill", 260, { shape: "square" }),
+        link("db", "app", "response", 260),
+      ],
+      flushAt,
+    ),
+  ];
+};
+
 // ---- programs -----------------------------------------------------------
 
 const every = (everyMs: number, emit: Emitter["emit"]): Emitter => ({
@@ -463,6 +681,13 @@ export const programs: Record<FlowMode, Emitter[]> = {
     every(480, () => [fromEdge()]),
     every(3300, () => [flow(lookupLegs(300, false))]),
   ],
+  steady: [every(320, () => [unhurried()])],
+  queueing: [every(180, (ctx) => [waiting(ctx)])],
+  overload: [every(130, (ctx) => [swamped(ctx)])],
+  shed: [every(130, (ctx) => [shedding(ctx)])],
+  cheaper: [every(150, (ctx) => [lighter(ctx)])],
+  fanout: [every(700, fannedOut)],
+  batch: [every(1000, batched)],
 };
 
 /**
@@ -482,9 +707,9 @@ export function staticLegs(mode: FlowMode, hitRate = 1): FlowLeg[] {
   for (const draw of [0, 0.999]) {
     const ctx: FlowContext = { hitRate, dbLoad: 0, random: () => draw };
     for (const emitter of programs[mode]) {
-      // Bursts repeat one flow with offsets; the first copy is enough.
-      const [first] = emitter.emit(ctx);
-      if (first) collect(first);
+      // Every flow of a burst: they can differ (a fan-out's queries, a
+      // batch's commit). Repeated legs collapse to one.
+      for (const f of emitter.emit(ctx)) collect(f);
     }
   }
   return [...legs.values()];

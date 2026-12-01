@@ -34,6 +34,15 @@ export const stages = {
     nodes: ["client", "dns", "cdn", "lb", "app", "db"],
     layout: { app: { x: 445, y: 175 }, db: { x: 500, y: 290 } },
   },
+  throughput: {
+    nodes: ["users", "queue", "app", "cache", "db"],
+    layout: {
+      users: { x: 130, y: 300 },
+      app: { x: 435, y: 178 },
+      cache: { x: 250, y: 112 },
+      db: { x: 505, y: 300 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -81,9 +90,26 @@ function latency(
   ];
 }
 
+/** P50, P99, throughput, server busy. */
+function load(
+  p50: number,
+  p99: number,
+  rps: number,
+  busy: number,
+): MetricValue[] {
+  return [
+    { id: "p50", value: p50, unit: "ms", health: health.p95(p50) },
+    { id: "p99", value: p99, unit: "ms", health: health.p95(p99) },
+    { id: "throughput", value: rps, unit: "req/s" },
+    { id: "busy", value: busy, unit: "%", health: health.cpu(busy) },
+  ];
+}
+
 const withCache: NodeId[] = ["users", "app", "cache", "db"];
 const direct: NodeId[] = ["client", "dns", "app", "db"];
 const firstVisit = latency(900, 2400, 3, 240);
+const queued: NodeId[] = ["users", "queue", "app", "db"];
+const queuedCache: NodeId[] = ["users", "queue", "app", "cache", "db"];
 const users = { users: 20000 };
 
 export const presets: Record<FlowMode, Preset> = {
@@ -448,6 +474,79 @@ export const presets: Record<FlowMode, Preset> = {
         anchor: "lb",
         tone: "note",
         text: { en: "+1 ms", my: "+1 ms" },
+      },
+    ],
+  },
+  steady: {
+    stage: "throughput",
+    state: { visible: queued, mode: "steady" },
+    metrics: load(22, 60, 200, 50),
+  },
+  queueing: {
+    stage: "throughput",
+    state: { visible: queued, mode: "queueing" },
+    metrics: load(40, 250, 360, 90),
+    tags: [
+      {
+        anchor: "queue",
+        tone: "bad",
+        text: { en: "waiting their turn", my: "အလှည့်စောင့်နေ" },
+      },
+    ],
+  },
+  overload: {
+    stage: "throughput",
+    state: { visible: queued, mode: "overload" },
+    metrics: load(2600, 5000, 400, 100),
+    tags: [
+      {
+        anchor: "queue",
+        tone: "bad",
+        text: { en: "+100 waiting every second", my: "တစ်စက္ကန့်ကို +100 စောင့်" },
+      },
+    ],
+  },
+  shed: {
+    stage: "throughput",
+    state: { visible: queued, mode: "shed" },
+    metrics: load(60, 140, 400, 98),
+    tags: [
+      {
+        anchor: "queue",
+        tone: "good",
+        text: {
+          en: "max 40 waiting · rest get 503",
+          my: "အများဆုံး ၄၀ စောင့် · ကျန်တာ 503",
+        },
+      },
+    ],
+  },
+  cheaper: {
+    stage: "throughput",
+    state: { visible: queuedCache, mode: "cheaper" },
+    metrics: load(9, 30, 500, 40),
+  },
+  fanout: {
+    stage: "throughput",
+    state: { visible: queuedCache, mode: "fanout" },
+    metrics: load(12, 80, 500, 45),
+    tags: [
+      {
+        anchor: "db",
+        tone: "note",
+        text: { en: "10 queries per page", my: "page တစ်ခုကို query ၁၀ ခု" },
+      },
+    ],
+  },
+  batch: {
+    stage: "throughput",
+    state: { visible: queuedCache, mode: "batch" },
+    metrics: load(16, 85, 500, 28),
+    tags: [
+      {
+        anchor: "db",
+        tone: "good",
+        text: { en: "1 commit per 50 writes", my: "write ၅၀ ကို commit ၁ ခါ" },
       },
     ],
   },

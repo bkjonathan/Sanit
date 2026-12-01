@@ -58,6 +58,7 @@
   --pk-notfound: #4f7a4b;
   --pk-lookup: #4dd2ff;
   --pk-handshake: #e58cff;
+  --pk-error: #ff5f56;
 }
 
 /* Monospace everywhere — except Burmese, which never uses a monospace font. */

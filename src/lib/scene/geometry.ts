@@ -44,7 +44,7 @@ export interface NodePlacement {
   tag: Point;
   /** Where the node's caption sits (e.g. "20,000 users", "database"). */
   caption?: Point;
-  /** Where a load badge sits (the database CPU meter). */
+  /** Where a load badge sits (database CPU, server busy). */
   badge?: Point;
   /** Distance from `at` to the node's edge, for ports not listed above. */
   radius: number;
@@ -73,6 +73,7 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
       db: p(42, 27),
     },
     tag: p(0, -57),
+    badge: p(0, 68),
     radius: 48,
   },
   cache: {
@@ -117,6 +118,14 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     tag: p(0, 52),
     radius: 40,
   },
+  // A tray of waiting requests, laid along the isometric axis that runs from
+  // the users toward the app server.
+  queue: {
+    at: p(290, 248),
+    ports: { users: p(-58, 25), app: p(58, -25) },
+    tag: p(0, -42),
+    radius: 64,
+  },
   crawler: {
     at: p(62, 246),
     ports: { app: p(14, 4) },
@@ -141,6 +150,8 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["cdn", "app"],
   ["cdn", "lb"],
   ["lb", "app"],
+  ["users", "queue"],
+  ["queue", "app"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

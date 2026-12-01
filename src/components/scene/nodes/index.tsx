@@ -399,6 +399,62 @@ function Lb({ label }: NodeProps) {
   );
 }
 
+/**
+ * Queue: a flat tray of slots along the isometric axis (users → app).
+ * Waiting requests sit on it as packets; see `queueSlot` in flows.ts.
+ */
+function Queue({ label }: NodeProps) {
+  const users = tokens("users");
+  const edge = {
+    stroke: line,
+    strokeWidth: 1.3,
+    strokeLinejoin: "round",
+  } as const;
+  // Corners of the top face: ±L along the tray, ±W across it.
+  const slots = Array.from({ length: 9 }, (_, i) => -0.8 + i * 0.2);
+  return (
+    <g>
+      <Shadow cy={20} rx={70} ry={22} />
+      <polygon
+        points="-66,19 -38,33 -38,41 -66,27"
+        fill={users("left")}
+        {...edge}
+      />
+      <polygon
+        points="-38,33 66,-19 66,-11 -38,41"
+        fill={users("front")}
+        {...edge}
+      />
+      <polygon
+        points="-66,19 38,-33 66,-19 -38,33"
+        fill={users("top")}
+        {...edge}
+      />
+      <g stroke={line} strokeWidth={0.8} opacity={0.45}>
+        {slots.map((f) => (
+          <line
+            key={f}
+            x1={52 * f - 11}
+            y1={-26 * f - 5.5}
+            x2={52 * f + 11}
+            y2={-26 * f + 5.5}
+          />
+        ))}
+      </g>
+      <text
+        x={-14}
+        y={54}
+        fill="var(--ink)"
+        fontSize={10}
+        fontWeight={700}
+        textAnchor="middle"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
 export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
   {
     users: Users,
@@ -406,6 +462,7 @@ export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
     dns: Dns,
     cdn: Cdn,
     lb: Lb,
+    queue: Queue,
     app: App,
     cache: Cache,
     db: Db,
