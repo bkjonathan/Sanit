@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { course } from "@/content/course";
 import { loadLesson } from "./load";
 import { localizeLesson, nextLesson } from "./localize";
 
@@ -38,10 +39,16 @@ describe("localizeLesson", () => {
 
 describe("nextLesson", () => {
   it("points at the next lesson in course order, or marks it coming soon", () => {
-    expect(nextLesson("caching", "en")).toEqual({
-      title: "Content Delivery",
-      href: null,
-    });
+    // The first lesson not written yet, if any, shows as coming soon.
+    const order = course.flatMap((s) => s.lessons);
+    const unwritten = order.findIndex((l, i) => i > 0 && !loadLesson(l.slug));
+    const before = order[unwritten - 1];
+    if (unwritten > 0 && before) {
+      expect(nextLesson(before.slug, "en")).toEqual({
+        title: order[unwritten]?.title.en,
+        href: null,
+      });
+    }
     expect(nextLesson("stateless-services", "my")).toEqual({
       title: "Caching",
       href: "/my/lessons/caching/1",
