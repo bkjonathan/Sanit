@@ -40,6 +40,7 @@ export interface PlayerLesson {
   layout?: Layout;
   /** Node names for this lesson, in the page's language. */
   names: Partial<Record<NodeId, string>>;
+  panelCorner?: "top-right" | "top-left" | "bottom-right";
   steps: PlayerStep[];
 }
 
@@ -71,6 +72,7 @@ export function localizeLesson(lesson: Lesson, locale: Locale): PlayerLesson {
     })),
     nodes: lesson.scene.nodes,
     layout: lesson.scene.layout,
+    panelCorner: lesson.scene.panel,
     names: Object.fromEntries(
       Object.entries(lesson.scene.names ?? {}).map(([id, name]) => [
         id,

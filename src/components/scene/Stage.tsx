@@ -24,7 +24,7 @@ import { Legend } from "./Legend";
 import { LoadBadge } from "./LoadBadge";
 import { DownMark, nodeCatalogue } from "./nodes";
 import { PacketLayer } from "./PacketLayer";
-import { Panel, type StagePanel } from "./Panel";
+import { Panel, type PanelCorner, type StagePanel } from "./Panel";
 import { StaticFlows } from "./StaticFlows";
 import { Tag, type TagTone } from "./Tag";
 import type { SceneHandle } from "./useScene";
@@ -55,6 +55,8 @@ export interface StageProps {
   packets?: readonly PacketType[];
   /** This lesson's names for nodes ("Primary", "Orders"), over the dictionary's. */
   names?: Partial<Record<NodeId, string>>;
+  /** Where the panel sits; top-right unless the lesson's arrangement needs that corner. */
+  panelCorner?: PanelCorner;
 }
 
 const samePoint = (a: Point, b: Point) =>
@@ -76,6 +78,7 @@ export function Stage({
   locale,
   packets,
   names = {},
+  panelCorner,
 }: StageProps) {
   const { engine, reducedMotion } = scene;
   const uid = useId();
@@ -311,7 +314,7 @@ export function Stage({
             ))}
           </div>
         </div>
-        {panel && <Panel panel={panel} locale={locale} />}
+        {panel && <Panel panel={panel} locale={locale} corner={panelCorner} />}
       </div>
 
       {tags.length > 0 && (

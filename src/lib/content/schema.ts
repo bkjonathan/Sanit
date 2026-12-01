@@ -137,6 +137,8 @@ export const lessonSchema = z
           }),
         )
         .optional(),
+      /** Stage corner for step panels, when the default top-right holds nodes. */
+      panel: z.enum(["top-right", "top-left", "bottom-right"]).optional(),
       /** This lesson's names for nodes ("Primary", "Orders"). */
       names: z.partialRecord(nodeId, localized).optional(),
     }),

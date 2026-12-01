@@ -166,6 +166,7 @@ export function LessonPlayer({
             nodes={lesson.nodes}
             layout={lesson.layout}
             names={lesson.names}
+            panelCorner={lesson.panelCorner}
             state={step.sceneState}
             tags={step.tags}
             panel={step.panel}
