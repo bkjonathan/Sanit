@@ -27,6 +27,12 @@ export const communicationModes = [
   "drain",
   "redeliver",
   "deadletter",
+  // pub/sub and events
+  "directcalls",
+  "publish",
+  "dualwrite",
+  "outbox",
+  "replayevents",
 ] as const;
 export type CommunicationMode = (typeof communicationModes)[number];
 
@@ -237,6 +243,123 @@ const poison = () => {
   ]);
 };
 
+// ---- pub/sub and events ---------------------------------------------------------------
+//
+// The Orders service (app) publishes to a topic (the queue tray); every
+// subscriber (svc, svc2, svc3, and the worker that joins later) gets its own
+// copy. An outbox relay (worker2) publishes from the database.
+
+const subscribers: NodeId[] = ["svc", "svc2", "svc3", "worker"];
+
+/** One copy of the event from the topic's end to each subscriber. */
+const deliverAll = (to: NodeId[] = subscribers) =>
+  to.map((sub) =>
+    flow([
+      {
+        from: trayOut,
+        to: { node: sub, facing: "queue" },
+        packet: "fill",
+        durationMs: 480,
+        shape: "square",
+      },
+      ring({ node: sub, dy: -10 }, "handshake", 260),
+    ]),
+  );
+
+/** The event crosses the topic, then fans out. */
+const publishLegs = (from: NodeId): FlowLeg[] => [
+  {
+    from: { node: from, facing: "queue" },
+    to: trayIn,
+    packet: "fill",
+    durationMs: 380,
+    shape: "square",
+  },
+  {
+    from: trayIn,
+    to: trayOut,
+    packet: "fill",
+    durationMs: 520,
+    shape: "square",
+  },
+];
+
+/** Orders calls each service itself, one after another. */
+const directCalls = () =>
+  flow(
+    (["svc", "svc2", "svc3"] as NodeId[]).flatMap((svc) => [
+      link("app", svc, "request", 420),
+      hold({ node: svc, dy: -10 }, "request", svc === "svc3" ? 900 : 200),
+      link(svc, "app", "response", 420),
+    ]),
+  );
+
+/** Orders publishes OrderPlaced once and moves on. */
+const publishOnce = () => {
+  const legs = publishLegs("app");
+  const crossing = legs.reduce((t, l) => t + l.durationMs, 0);
+  return [
+    flow([ring({ node: "app", dy: -10 }, "fill", 240), ...legs]),
+    ...deliverAll().map((f) => ({ ...f, delayMs: 240 + crossing })),
+  ];
+};
+
+/** Save the order, then publish: a crash in between loses the event. */
+const dualWrite = () =>
+  flow([
+    link("app", "db", "fill", 420, sq),
+    link("db", "app", "response", 380),
+    ring({ node: "app", dy: -10 }, "error", 500),
+  ]);
+
+/** Order and outbox row in one transaction; the relay publishes the outbox. */
+const outboxWrite = () =>
+  flow([
+    link("app", "db", "fill", 420, sq),
+    ring({ node: "db", dy: -8 }, "fill", 300),
+    link("db", "app", "response", 380),
+  ]);
+
+const relay = () => {
+  const legs: FlowLeg[] = [
+    link("worker2", "db", "request", 420),
+    link("db", "worker2", "fill", 420, sq),
+    ...publishLegs("worker2"),
+  ];
+  const crossing = legs.reduce((t, l) => t + l.durationMs, 0);
+  return [
+    flow(legs),
+    ...deliverAll(["svc", "svc2", "svc3"]).map((f) => ({
+      ...f,
+      delayMs: crossing,
+    })),
+  ];
+};
+
+/** A new subscriber reads the topic's history from the start, fast. */
+const replayHistory = () =>
+  Array.from({ length: 6 }, (_, i) =>
+    flow(
+      [
+        {
+          from: trayIn,
+          to: trayOut,
+          packet: "fill",
+          durationMs: 300,
+          shape: "square",
+        },
+        {
+          from: trayOut,
+          to: { node: "worker", facing: "queue" },
+          packet: "fill",
+          durationMs: 380,
+          shape: "square",
+        },
+      ],
+      i * 140,
+    ),
+  );
+
 export const communicationPrograms: Record<CommunicationMode, Emitter[]> = {
   restmany: [every(4800, () => [restMany()])],
   graphql: [every(2200, () => [graphQl()])],
@@ -262,4 +385,9 @@ export const communicationPrograms: Record<CommunicationMode, Emitter[]> = {
     every(700, () => [signUp(), job("worker2")]),
     every(5200, () => [poison()]),
   ],
+  directcalls: [every(3600, () => [directCalls()])],
+  publish: [every(1200, publishOnce)],
+  dualwrite: [every(1400, () => [dualWrite()])],
+  outbox: [every(900, () => [outboxWrite()]), every(1800, relay)],
+  replayevents: [every(1600, publishOnce), every(1200, replayHistory)],
 };

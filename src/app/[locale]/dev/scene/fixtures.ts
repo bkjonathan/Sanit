@@ -239,6 +239,19 @@ export const stages = {
       store: { x: 560, y: 365 },
     },
   },
+  events: {
+    nodes: ["app", "db", "worker2", "queue", "svc", "svc2", "svc3", "worker"],
+    layout: {
+      app: { x: 130, y: 220 },
+      db: { x: 120, y: 355 },
+      worker2: { x: 265, y: 345 },
+      queue: { x: 335, y: 215 },
+      svc: { x: 540, y: 80 },
+      svc2: { x: 575, y: 205 },
+      svc3: { x: 540, y: 335 },
+      worker: { x: 385, y: 80 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -849,6 +862,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...mediaPresets(),
   ...apiPresets(),
   ...queuePresets(),
+  ...eventPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1457,5 +1471,43 @@ function queuePresets(): Record<
     drain: at("drain", two, tiles(80, 300)),
     redeliver: at("redeliver", two, tiles(80, 5)),
     deadletter: at("deadletter", [...two, "store"], tiles(80, 5)),
+  };
+}
+
+/** Pub/sub: Orders publishes; Email, Inventory, Analytics and Loyalty subscribe. */
+function eventPresets(): Record<
+  "directcalls" | "publish" | "dualwrite" | "outbox" | "replayevents",
+  Preset
+> {
+  const tiles = (deps: number, lost: number): MetricValue[] => [
+    { id: "deps", value: deps },
+    { id: "lostEvents", value: lost },
+  ];
+  const subs: NodeId[] = ["app", "queue", "svc", "svc2", "svc3"];
+  const names = {
+    app: { en: "Orders", my: "Orders" },
+    queue: { en: "order-events", my: "order-events" },
+    svc: { en: "Email", my: "Email" },
+    svc2: { en: "Inventory", my: "Inventory" },
+    svc3: { en: "Analytics", my: "Analytics" },
+    worker: { en: "Loyalty", my: "Loyalty" },
+    worker2: { en: "Outbox relay", my: "Outbox relay" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "events",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    directcalls: at("directcalls", ["app", "svc", "svc2", "svc3"], tiles(3, 0)),
+    publish: at("publish", [...subs, "worker"], tiles(0, 0)),
+    dualwrite: at("dualwrite", [...subs, "db"], tiles(0, 12)),
+    outbox: at("outbox", [...subs, "db", "worker2"], tiles(0, 0)),
+    replayevents: at("replayevents", [...subs, "worker"], tiles(0, 0)),
   };
 }

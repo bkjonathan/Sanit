@@ -146,6 +146,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "queue", "worker", "worker2", "svc", "store"],
   ],
   [
+    ["directcalls", "publish", "dualwrite", "outbox", "replayevents"],
+    ["app", "db", "worker2", "queue", "svc", "svc2", "svc3", "worker"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -931,5 +935,38 @@ describe("message queues", () => {
     const failures = (bad?.legs ?? []).filter((l) => l.packet === "error");
     expect(failures).toHaveLength(3);
     expect(bad?.legs.at(-1)?.to.node).toBe("store");
+  });
+});
+
+describe("pub/sub and events", () => {
+  const flows = (mode: FlowMode, i = 0) => programs[mode][i]?.emit(ctx()) ?? [];
+  const reached = (mode: FlowMode, i = 0) =>
+    new Set(
+      flows(mode, i)
+        .flatMap(legsOf)
+        .filter((l) => l.from.node === "queue" && l.to.node !== "queue")
+        .map((l) => l.to.node),
+    );
+
+  it("delivers one published event to every subscriber", () => {
+    expect(reached("publish")).toEqual(
+      new Set(["svc", "svc2", "svc3", "worker"]),
+    );
+  });
+
+  it("doesn't call any service directly when publishing", () => {
+    const fromOrders = flows("publish")
+      .flatMap(legsOf)
+      .filter((l) => l.from.node === "app");
+    expect(fromOrders.some((l) => l.to.node.startsWith("svc"))).toBe(false);
+  });
+
+  it("publishes from the outbox, not from the request", () => {
+    expect(
+      flows("outbox")
+        .flatMap(legsOf)
+        .some((l) => l.to.node === "queue"),
+    ).toBe(false);
+    expect(reached("outbox", 1)).toEqual(new Set(["svc", "svc2", "svc3"]));
   });
 });

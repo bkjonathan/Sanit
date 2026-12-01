@@ -220,6 +220,8 @@ export const my: Dictionary = {
       payload: "Screen တစ်ခုရဲ့ data",
       depth: "စောင့်နေတဲ့ message",
       age: "အဟောင်းဆုံး message",
+      deps: "Orders ခေါ်ရတဲ့ service",
+      lostEvents: "ပျောက်တဲ့ event",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",
