@@ -1,15 +1,17 @@
 import type { MetadataRoute } from "next";
-import { lessonStepParams } from "@/lib/content";
+import { listLessons } from "@/lib/content";
 import { locales } from "@/lib/i18n";
 import { languageAlternates } from "@/lib/i18n/metadata";
 import { siteUrl } from "@/lib/site";
 
-/** Every locale × page. Task 11 extends this with real lesson content. */
+/** Every locale × page (home and every lesson step), with hreflang alternates. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   const paths = [
     "",
-    ...lessonStepParams().map((p) => `/lessons/${p.slug}/${p.step}`),
+    ...listLessons().flatMap((lesson) =>
+      lesson.steps.map((_, i) => `/lessons/${lesson.slug}/${i + 1}`),
+    ),
   ];
 
   return paths.flatMap((path) =>

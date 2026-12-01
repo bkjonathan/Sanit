@@ -11,14 +11,21 @@ import { localizeCourse } from "@/lib/content/localize";
 import { getDictionary, hasLocale } from "@/lib/i18n";
 import { formatNumber } from "@/lib/i18n/digits";
 import { interpolate } from "@/lib/i18n/format";
-import { localeAlternates } from "@/lib/i18n/metadata";
+import { pageMetadata } from "@/lib/i18n/metadata";
+import { ogImage } from "@/lib/og/meta";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]">): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(locale)) return {};
-  return { alternates: localeAlternates(locale, "") };
+  const dict = getDictionary(locale);
+  return pageMetadata({
+    locale,
+    path: "",
+    description: dict.meta.description,
+    image: ogImage(locale, "", `${dict.meta.siteName}: ${dict.home.tagline}`),
+  });
 }
 
 /** Course home: intro, continue reading, and every section with its lessons. */

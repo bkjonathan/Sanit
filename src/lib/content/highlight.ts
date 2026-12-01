@@ -31,3 +31,10 @@ export function parseHighlights(input: string): Run[] {
   }
   return runs;
 }
+
+/** Text with its highlight marks removed (for search, descriptions, alt text). */
+export function plainText(input: string): string {
+  return parseHighlights(input)
+    .map((run) => run.text)
+    .join("");
+}

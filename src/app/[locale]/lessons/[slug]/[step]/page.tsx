@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { hasStep, lessonStepParams, loadLesson } from "@/lib/content";
-import { hasLocale } from "@/lib/i18n";
-import { localeAlternates } from "@/lib/i18n/metadata";
+import {
+  hasStep,
+  lessonStepParams,
+  loadLesson,
+  plainText,
+} from "@/lib/content";
+import { getDictionary, hasLocale } from "@/lib/i18n";
+import { pageMetadata, truncate } from "@/lib/i18n/metadata";
+import { ogImage } from "@/lib/og/meta";
 
 export function generateStaticParams() {
   return lessonStepParams();
@@ -17,11 +23,23 @@ export async function generateMetadata({
   const lesson = loadLesson(slug);
   const current = lesson?.steps[Number(step) - 1];
   if (!lesson || !current) return {};
-  return {
+  // Step 1 is the lesson's front door, so it uses the lesson summary; later
+  // steps describe themselves with their first paragraph.
+  const paragraph = current.body[locale].find((b) => typeof b === "string");
+  const description =
+    step === "1" || !paragraph ? lesson.summary[locale] : paragraph;
+  return pageMetadata({
+    locale,
+    path: `/lessons/${slug}/${step}`,
     title: `${current.title[locale]} · ${lesson.title[locale]}`,
-    description: lesson.summary[locale],
-    alternates: localeAlternates(locale, `/lessons/${slug}/${step}`),
-  };
+    description: truncate(plainText(description)),
+    type: "article",
+    image: ogImage(
+      locale,
+      `/lessons/${slug}`,
+      `${lesson.title[locale]} · ${getDictionary(locale).meta.siteName}`,
+    ),
+  });
 }
 
 /**

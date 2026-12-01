@@ -6,6 +6,7 @@ import { Header } from "@/components/shell/Header";
 import { ThemeScript } from "@/components/shell/ThemeScript";
 import { fontVariables } from "@/lib/fonts";
 import { getDictionary, hasLocale, htmlLang, localeParams } from "@/lib/i18n";
+import { openGraphBase } from "@/lib/i18n/metadata";
 import { siteUrl } from "@/lib/site";
 import "@/styles/globals.css";
 import "@/styles/themes";
@@ -27,6 +28,10 @@ export async function generateMetadata({
       template: `%s · ${dict.meta.siteName}`,
     },
     description: dict.meta.description,
+    // Fallbacks for pages without their own (not-found). Pages that set
+    // these replace them whole: see pageMetadata().
+    openGraph: { ...openGraphBase(locale), type: "website" },
+    twitter: { card: "summary_large_image" },
     // No `alternates` here: metadata merges shallowly, so a layout value
     // would give every child page the home page's canonical. Each page
     // sets its own with localeAlternates().

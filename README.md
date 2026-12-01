@@ -84,8 +84,32 @@ locale layout).
   locale's line height). Noto also sits behind JetBrains Mono in the mono stack, so Burmese never
   renders in a monospace font.
 - **SEO:** `<html lang>` is `en` or `my`. Each page sets its own canonical and hreflang alternates
-  (plus `x-default` → English) with `localeAlternates(locale, path)`. Don't set `alternates` in a
-  layout: metadata merges shallowly, so every child page would inherit the layout's canonical.
+  (plus `x-default` → English) through `pageMetadata()`; see [SEO and sharing](#seo-and-sharing).
+
+## SEO and sharing
+
+- **Metadata:** every page builds its title, description, canonical, hreflang, Open Graph and
+  Twitter card with `pageMetadata()` (`src/lib/i18n/metadata.ts`). Step 1 of a lesson is described
+  by the lesson summary; later steps by their first paragraph (cut to 160 characters at a word
+  break). The locale layout only sets fallbacks, because nested fields (`openGraph`, `twitter`,
+  `alternates`) are replaced whole by any page that sets them.
+- **Share images** (`next/og`, 1200×630, `paper` theme): one per lesson and language
+  (`app/[locale]/lessons/[slug]/opengraph-image.tsx`, used by all its steps) and one for the course
+  home (`app/[locale]/opengraph-image.tsx`). All are prerendered at build. Pages list their image
+  explicitly with `ogImage()`, since an image inherited from a parent segment is dropped as soon
+  as the page sets `openGraph`. Image routes are route handlers, not under the layout, so each
+  lists its own `{ locale, … }` params.
+- **Burmese in share images:** Satori (inside `next/og`) doesn't apply a font's shaping rules,
+  which Myanmar script needs (ေ is stored after its consonant but drawn before it, ြ wraps it).
+  `src/lib/og/text.ts` shapes text with HarfBuzz (`harfbuzzjs`, WASM, used only by the image
+  routes) and hands Satori finished glyph outlines as SVG paths. Fonts are in `assets/fonts/`
+  (OFL): JetBrains Mono, and Noto Sans Myanmar (the variable Google Fonts build, which includes
+  Latin; HarfBuzz sets the weight). `harfbuzzjs` is in `serverExternalPackages` so its `.wasm`
+  loads from `node_modules`.
+- **Colours** come from `src/styles/themes/paper.css`, parsed at build (`src/lib/theme/tokens.ts`),
+  so share images follow theme edits.
+- **Sitemap** (`app/sitemap.ts`): every locale × (home + every lesson step), with hreflang
+  alternates. **Robots** (`app/robots.ts`): everything allowed except the dev playgrounds.
 
 ## Lesson content
 
@@ -202,8 +226,10 @@ src/
     [locale]/
       layout.tsx                      html/body per locale, fonts, header
       page.tsx                        course home
+      opengraph-image.tsx             share image for the course home
       not-found.tsx                   localised 404
       lessons/[slug]/layout.tsx       lesson player (stays mounted between steps)
+      lessons/[slug]/opengraph-image.tsx  share image per lesson
       lessons/[slug]/[step]/page.tsx  one URL per step
       search-index.json/route.ts      static search index per language
     global-not-found.tsx              404 for unmatched URLs
@@ -224,12 +250,14 @@ src/
                paths, metadata, negotiate
     scene/     engine, simulation, flows, geometry, metrics
     progress/  localStorage progress + useProgress()
+    og/        share images: card layout, HarfBuzz text shaping, line breaking
     search/    search index (build) and matching
-    theme/     theme ids, init script, browser store
+    theme/     theme ids, init script, browser store, theme CSS parsing
     fonts.ts  site.ts
   styles/
     globals.css  tokens.css (token contract)  themes/<id>.css  themes.test.ts
   proxy.ts
+assets/fonts/                         TTF fonts for share images (OFL)
 reference/caching-prototype.html
 .githooks/commit-msg
 ```

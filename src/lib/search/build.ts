@@ -2,7 +2,7 @@
  * The search index for one language, built from lesson content at build
  * time and served as static JSON (`/[locale]/search-index.json`).
  */
-import { listLessons } from "@/lib/content";
+import { listLessons, plainText as plain } from "@/lib/content";
 import type { Locale } from "@/lib/i18n/config";
 
 export type EntryKind = "lesson" | "summary" | "step" | "callout";
@@ -19,8 +19,6 @@ export interface SearchEntry {
   /** The searched text, plain (highlight marks removed). */
   text: string;
 }
-
-const plain = (text: string) => text.replace(/\*\*/g, "");
 
 export function buildSearchIndex(locale: Locale): SearchEntry[] {
   return listLessons().flatMap((lesson) => {

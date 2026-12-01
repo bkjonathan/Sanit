@@ -14,6 +14,12 @@ export const htmlLang: Record<Locale, string> = {
   my: "my",
 };
 
+/** Open Graph `og:locale` values (language_TERRITORY). */
+export const ogLocale: Record<Locale, string> = {
+  en: "en_US",
+  my: "my_MM",
+};
+
 /**
  * Cookie holding the language the visitor picked in the LocaleSwitcher.
  * The proxy prefers it over Accept-Language when redirecting `/`.
