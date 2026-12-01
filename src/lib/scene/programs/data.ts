@@ -682,11 +682,11 @@ const exchange = (ctx: FlowContext) => [
 
 const members: NodeId[] = ["shard", "shard2", "shard3", "replica", "replica2"];
 
-/** The leader's heartbeats to every live follower, and their replies. */
+/** The leader's heartbeats to every live follower, and their replies; none from a dead leader. */
 const heartbeats =
   (leader: NodeId, followers: NodeId[]) => (ctx: FlowContext) =>
     followers
-      .filter((f) => !ctx.down?.has(f))
+      .filter((f) => !ctx.down?.has(f) && !ctx.down?.has(leader))
       .map((f) =>
         flow([
           link(leader, f, "handshake", 420),
