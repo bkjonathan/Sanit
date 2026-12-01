@@ -27,8 +27,28 @@ as a behavioural and visual reference (not code to reuse).
 | `npm run format`    | Biome format, writing changes                           |
 | `npm run typecheck` | Generate Next route types, then `tsc --noEmit`          |
 | `npm test`          | Vitest unit tests (`src/**/*.test.ts`)                  |
+| `npm run test:e2e`  | Playwright smoke test against the production build      |
+| `npm run lighthouse` | Lighthouse budget on the lesson page (production build) |
 
 `lint`, `typecheck`, `test` and `build` must all pass before every commit.
+
+## Tests and CI
+
+- **Unit tests** (Vitest, `src/**/*.test.ts`): content schema and loader
+  (`lib/content/load.test.ts`), digits, scene flows and simulation, theme-token completeness and
+  contrast (`styles/themes.test.ts`), plus dictionaries, search, progress, SEO and share images.
+- **Smoke test** (Playwright, `e2e/`): opens `/en` and `/my`, goes to Caching from the home page,
+  steps through every step with the keyboard, switches theme and language halfway, and checks
+  refresh keeps the step. Runs on a desktop and a mobile viewport. It needs a production build:
+  `npm run build && npm run test:e2e` (the server starts on port 3100). First time only:
+  `npx playwright install chromium`.
+- **Lighthouse budget** (`lighthouserc.json`, `@lhci/cli`): Performance ≥ 90 and
+  Accessibility ≥ 95 on `/en/lessons/caching/1` and `/my/lessons/caching/1`, mobile emulation,
+  median of 3 runs. Also needs a production build (`npm run build && npm run lighthouse`, port
+  3200); reports land in `.lighthouseci/reports/`.
+- **CI** (`.github/workflows/checks.yml`): on every pull request, install → lint → typecheck →
+  test → build → smoke test → Lighthouse. Playwright traces (on failure) and Lighthouse reports are
+  attached to the run as artifacts. Vercel still does all deploys.
 
 ## Deployment
 
@@ -258,7 +278,9 @@ src/
     globals.css  tokens.css (token contract)  themes/<id>.css  themes.test.ts
   proxy.ts
 assets/fonts/                         TTF fonts for share images (OFL)
+e2e/                                  Playwright smoke test
 reference/caching-prototype.html
+.github/workflows/checks.yml          pull request checks
 .githooks/commit-msg
 ```
 
@@ -271,6 +293,10 @@ reference/caching-prototype.html
   in components or scene code; derived shades use `color-mix()` on tokens.
 - Accessibility: keyboard reachable, visible focus, `prefers-reduced-motion` respected, 44px
   touch targets.
+- **No fixed `id`s in pages or layouts.** With Cache Components, Next keeps up to 3 recently
+  visited routes in the DOM, hidden (React `<Activity>`), including the other language's whole
+  tree after a language switch. Use `useId()` in client components, or put the locale in the id
+  on the server (`main-en`). The smoke test fails on duplicate ids.
 
 ## Commits
 
