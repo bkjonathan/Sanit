@@ -361,6 +361,7 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["dns", "app2"],
   ["dns", "app3"],
   ["app", "worker"],
+  ["client", "svc"],
   ["blob", "worker2"],
 ];
 

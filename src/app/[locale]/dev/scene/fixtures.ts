@@ -376,6 +376,17 @@ export const stages = {
       store: { x: 590, y: 205 },
     },
   },
+  auth: {
+    nodes: ["client", "crawler", "app", "db", "cache", "svc"],
+    layout: {
+      client: { x: 85, y: 320 },
+      crawler: { x: 85, y: 150 },
+      app: { x: 270, y: 210 },
+      db: { x: 430, y: 320 },
+      cache: { x: 420, y: 85 },
+      svc: { x: 560, y: 205 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -996,6 +1007,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...discoveryPresets(),
   ...sagaPresets(),
   ...pipelinePresets(),
+  ...authPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1985,5 +1997,49 @@ function pipelinePresets(): Record<
       tiles(30, 0.1),
     ),
     lambda: at("lambda", [...lake, "queue", "worker"], tiles(30, 0.1)),
+  };
+}
+
+/** Authentication: a browser, an API, a session store and an identity provider. */
+function authPresets(): Record<
+  | "login"
+  | "sessioncookie"
+  | "tokencheck"
+  | "stuffing"
+  | "mfa"
+  | "oidc"
+  | "passkey",
+  Preset
+> {
+  const tiles = (takeovers: number): MetricValue[] => [
+    { id: "takeovers", value: takeovers },
+  ];
+  const base: NodeId[] = ["client", "app", "db"];
+  const names = {
+    client: { en: "Browser", my: "Browser" },
+    app: { en: "API", my: "API" },
+    db: { en: "users db", my: "users db" },
+    cache: { en: "Sessions", my: "Sessions" },
+    svc: { en: "Identity provider", my: "Identity provider" },
+    crawler: { en: "bot", my: "bot" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "auth",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    login: at("login", base, tiles(40)),
+    sessioncookie: at("sessioncookie", [...base, "cache"], tiles(40)),
+    tokencheck: at("tokencheck", [...base, "svc"], tiles(40)),
+    stuffing: at("stuffing", [...base, "crawler"], tiles(6)),
+    mfa: at("mfa", base, tiles(1)),
+    oidc: at("oidc", [...base, "svc"], tiles(1)),
+    passkey: at("passkey", base, tiles(0)),
   };
 }

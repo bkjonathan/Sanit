@@ -68,6 +68,7 @@ export const metricIds = [
   "instances",
   "stuck",
   "freshness",
+  "takeovers",
   "capacity",
   "cost",
   "uptime",

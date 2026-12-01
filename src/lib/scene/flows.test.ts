@@ -205,6 +205,18 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "db", "queue", "blob", "worker", "worker2", "store"],
   ],
   [
+    [
+      "login",
+      "sessioncookie",
+      "tokencheck",
+      "stuffing",
+      "mfa",
+      "oidc",
+      "passkey",
+    ],
+    ["client", "crawler", "app", "db", "cache", "svc"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1239,5 +1251,25 @@ describe("batch and stream", () => {
 
   it("updates results from each streamed event", () => {
     expect(legs("stream", 1).at(-1)?.to.node).toBe("store");
+  });
+});
+
+describe("authentication", () => {
+  const legs = (mode: FlowMode, i = 0, r = 0.5) =>
+    (programs[mode][i]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+
+  it("looks the session up on every request, but only checks a token's signature", () => {
+    expect(legs("sessioncookie").some((l) => l.to.node === "cache")).toBe(true);
+    expect(legs("tokencheck").some((l) => l.to.node === "cache")).toBe(false);
+  });
+
+  it("refuses the bot's guesses", () => {
+    expect(legs("stuffing", 1).at(-1)?.packet).toBe("error");
+  });
+
+  it("signs in at the identity provider and exchanges the code on the server", () => {
+    const hops = legs("oidc").map((l) => `${l.from.node}>${l.to.node}`);
+    expect(hops[0]).toBe("client>svc");
+    expect(hops).toContain("app>svc");
   });
 });
