@@ -496,6 +496,19 @@ export const stages = {
       worker: { x: 585, y: 260 },
     },
   },
+  chat: {
+    nodes: ["users", "lb", "app", "app2", "cache", "db", "queue", "worker"],
+    layout: {
+      users: { x: 90, y: 322 },
+      lb: { x: 215, y: 210 },
+      app: { x: 360, y: 170 },
+      app2: { x: 330, y: 40 },
+      cache: { x: 520, y: 40 },
+      db: { x: 565, y: 175 },
+      queue: { x: 440, y: 300 },
+      worker: { x: 590, y: 300 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1123,6 +1136,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...deployPresets(),
   ...shortenerPresets(),
   ...feedPresets(),
+  ...chatPresets(),
   hld: {
     stage: "design",
     state: {
@@ -2408,5 +2422,61 @@ function feedPresets(): Record<
     feedread: at("feedread", push, tiles(30, 500), 0.97),
     hybrid: at("hybrid", push, tiles(45, 500), 0.97),
     feedmedia: at("feedmedia", [...push, "cdn"], tiles(45, 500), 0.97),
+  };
+}
+
+/** Chat: polling, sockets, routing, offline push, groups, resync. */
+function chatPresets(): Record<
+  | "chatpoll"
+  | "chatsend"
+  | "chatroute"
+  | "chatoffline"
+  | "chatgroup"
+  | "chatsync",
+  Preset
+> {
+  const tiles = (p95: number, rps: number): MetricValue[] => [
+    { id: "p95", value: p95, unit: "ms" },
+    { id: "peakRps", value: rps, unit: "req/s" },
+  ];
+  const core: NodeId[] = ["users", "lb", "app", "db"];
+  const routed: NodeId[] = [...core, "app2", "cache"];
+  const names = {
+    app: { en: "Gateway 1", my: "Gateway 1" },
+    app2: { en: "Gateway 2", my: "Gateway 2" },
+    cache: { en: "Sessions", my: "Sessions" },
+    db: { en: "messages db", my: "messages db" },
+    queue: { en: "push", my: "push" },
+    worker: { en: "Notifier", my: "Notifier" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "chat",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    chatpoll: at("chatpoll", core, tiles(2500, 2000000)),
+    chatsend: at("chatsend", core, tiles(100, 100000)),
+    chatroute: at("chatroute", routed, tiles(100, 100000)),
+    chatoffline: at(
+      "chatoffline",
+      [...routed, "queue", "worker"],
+      tiles(100, 100000),
+    ),
+    chatgroup: at(
+      "chatgroup",
+      [...routed, "queue", "worker"],
+      tiles(120, 100000),
+    ),
+    chatsync: at(
+      "chatsync",
+      [...routed, "queue", "worker"],
+      tiles(120, 100000),
+    ),
   };
 }

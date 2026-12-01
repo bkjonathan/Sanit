@@ -253,6 +253,17 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
   ],
   [["hld"], ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"]],
   [
+    [
+      "chatpoll",
+      "chatsend",
+      "chatroute",
+      "chatoffline",
+      "chatgroup",
+      "chatsync",
+    ],
+    ["users", "lb", "app", "app2", "cache", "db", "queue", "worker"],
+  ],
+  [
     ["feedpull", "feedpush", "feedread", "hybrid", "feedmedia"],
     ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"],
   ],
@@ -1468,5 +1479,45 @@ describe("news feed", () => {
     expect(legs("hybrid", 1, 0.9).some((l) => l.to.node === "cache")).toBe(
       false,
     );
+  });
+});
+
+describe("chat system", () => {
+  const legs = (mode: FlowMode, i: number, r: number) =>
+    (programs[mode][i]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+
+  it("polling mostly finds nothing new", () => {
+    expect(legs("chatpoll", 0, 0.5).some((l) => l.packet === "notfound")).toBe(
+      true,
+    );
+  });
+
+  it("forwards to the recipient's gateway after a session lookup", () => {
+    const routed = legs("chatroute", 0, 0.9);
+    expect(
+      routed.some((l) => l.to.node === "cache" && l.packet === "lookup"),
+    ).toBe(true);
+    expect(
+      routed.some((l) => l.from.node === "app" && l.to.node === "app2"),
+    ).toBe(true);
+  });
+
+  it("sends a push notification when the recipient is offline", () => {
+    const offline = legs("chatoffline", 0, 0.9);
+    expect(offline.some((l) => l.to.node === "worker")).toBe(true);
+    expect(offline.some((l) => l.to.node === "app2")).toBe(false);
+  });
+
+  it("stores a group message once and delivers it through both gateways", () => {
+    const group = legs("chatgroup", 0, 0.5);
+    expect(
+      group.filter((l) => l.to.node === "db" && l.packet === "fill"),
+    ).toHaveLength(1);
+    expect(group.some((l) => l.from.node === "app" && l.to.node === "lb")).toBe(
+      true,
+    );
+    expect(
+      group.some((l) => l.from.node === "app2" && l.to.node === "lb"),
+    ).toBe(true);
   });
 });

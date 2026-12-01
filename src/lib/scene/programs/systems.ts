@@ -25,6 +25,13 @@ export const systemsModes = [
   "feedread",
   "hybrid",
   "feedmedia",
+  // chat system
+  "chatpoll",
+  "chatsend",
+  "chatroute",
+  "chatoffline",
+  "chatgroup",
+  "chatsync",
 ] as const;
 export type SystemsMode = (typeof systemsModes)[number];
 
@@ -242,6 +249,97 @@ const media = () =>
     link("cdn", "users", "response", 300),
   ]);
 
+// ---- chat system ---------------------------------------------------------------------
+//
+// Clients hold open connections to chat gateways (app, app2). The sender's
+// gateway stores the message, asks the session registry (cache) which gateway
+// holds the recipient, and forwards it there. Offline recipients get a push
+// notification from a worker. Packets: request = message sent, response =
+// delivered, lookup = session lookup, fill = stored.
+
+/** Polling: ask the server every few seconds; almost always nothing new. */
+const poll = (empty: boolean) =>
+  viaApp([
+    link("app", "db", "request", 240),
+    link("db", "app", empty ? "notfound" : "response", 240),
+  ]);
+
+/** The sender's message reaches its gateway and is stored with a sequence number. */
+const sendLegs = (): FlowLeg[] => [
+  link("users", "lb", "request", 380),
+  link("lb", "app", "request", 280),
+  link("app", "db", "fill", 240, sq),
+  link("db", "app", "response", 240),
+];
+
+/** Delivery back out through the balancer to a connected client. */
+const deliverVia = (gw: "app" | "app2"): FlowLeg[] => [
+  link(gw, "lb", "response", 280),
+  link("lb", "users", "response", 380),
+];
+
+/** Both people on one gateway. */
+const sendLocal = () => flow([...sendLegs(), ...deliverVia("app")]);
+
+/** Look up where the recipient is connected. */
+const lookup = (found: boolean): FlowLeg[] => [
+  link("app", "cache", "lookup", 200),
+  link("cache", "app", found ? "lookup" : "notfound", 200),
+];
+
+/** Recipient on another gateway: look up their session and forward. */
+const sendRouted = () =>
+  flow([
+    ...sendLegs(),
+    ...lookup(true),
+    link("app", "app2", "request", 260),
+    ...deliverVia("app2"),
+  ]);
+
+/** Recipient offline: no session, so a push notification goes out instead. */
+const sendOffline = () =>
+  flow([
+    ...sendLegs(),
+    ...lookup(false),
+    {
+      from: { node: "app", facing: "queue" },
+      to: trayIn,
+      packet: "fill",
+      durationMs: 340,
+      ...sq,
+    },
+    { from: trayIn, to: trayOut, packet: "fill", durationMs: 380, ...sq },
+    {
+      from: trayOut,
+      to: { node: "worker", facing: "queue" },
+      packet: "fill",
+      durationMs: 340,
+      ...sq,
+    },
+    ring({ node: "worker", dy: -10 }, "handshake", 320),
+  ]);
+
+/** A group message: stored once, then delivered to every member's gateway. */
+const sendGroup = () =>
+  flow([
+    ...sendLegs(),
+    ...lookup(true),
+    link("app", "app2", "request", 260, {
+      fork: flow(deliverVia("app")),
+    }),
+    ...deliverVia("app2"),
+  ]);
+
+/** Reconnecting: fetch everything after the last sequence number the client saw. */
+const resync = () =>
+  flow([
+    link("users", "lb", "request", 380),
+    link("lb", "app2", "request", 280),
+    link("app2", "db", "request", 240),
+    link("db", "app2", "response", 240),
+    ...deliverVia("app2"),
+  ]);
+
 export const systemsPrograms: Record<SystemsMode, Emitter[]> = {
   hld: [
     every(420, () => [toDb()]),
@@ -283,4 +381,17 @@ export const systemsPrograms: Record<SystemsMode, Emitter[]> = {
     every(110, () => [media()]),
     every(900, (ctx) => [newPost(ctx.random() < 0.7)]),
   ],
+  chatpoll: [every(90, (ctx) => [poll(ctx.random() < 0.95)])],
+  chatsend: [every(450, () => [sendLocal()])],
+  chatroute: [
+    every(450, (ctx) => [ctx.random() < 0.3 ? sendLocal() : sendRouted()]),
+  ],
+  chatoffline: [
+    every(500, (ctx) => [ctx.random() < 0.6 ? sendRouted() : sendOffline()]),
+  ],
+  chatgroup: [
+    every(900, () => [sendGroup()]),
+    every(600, () => [sendRouted()]),
+  ],
+  chatsync: [every(500, () => [sendRouted()]), every(1400, () => [resync()])],
 };
