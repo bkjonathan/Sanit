@@ -435,4 +435,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Orders, customers and payments must stay consistent and be queried together. What's the sensible default?",
+        my: "Order၊ customer နဲ့ payment တွေ ကိုက်ညီနေရမယ်၊ အတူတူ query လုပ်ရမယ်။ သင့်တော်တဲ့ default ဘာလဲ?",
+      },
+      choices: [
+        { en: "A key-value store", my: "Key-value store" },
+        { en: "A relational database", my: "Relational database" },
+        { en: "Plain files", my: "File သက်သက်" },
+        { en: "Three different databases", my: "Database သုံးမျိုး" },
+      ],
+      answer: 1,
+      why: {
+        en: "Schemas, joins and transactions are exactly what related, consistent data needs. Relational is the right default.",
+        my: "Schema၊ join နဲ့ transaction က ဆက်စပ်ပြီး ကိုက်ညီရမယ့် data လိုတာ အတိအကျပဲ။ Relational က မှန်ကန်တဲ့ default။",
+      },
+    },
+    {
+      prompt: {
+        en: "What do you usually give up when moving to a document or key-value store?",
+        my: "Document ဒါမှမဟုတ် key-value store ကို ပြောင်းရင် ပုံမှန်အားဖြင့် ဘာစွန့်ရလဲ?",
+      },
+      choices: [
+        {
+          en: "Joins and often cross-record transactions",
+          my: "Join နဲ့ record ဖြတ်ကျော် transaction အများအားဖြင့်",
+        },
+        { en: "Speed", my: "အမြန်နှုန်း" },
+        { en: "The ability to store text", my: "စာ သိမ်းနိုင်စွမ်း" },
+        { en: "Backups", my: "Backup" },
+      ],
+      answer: 0,
+      why: {
+        en: "Without joins you join in the app or copy data, and then you must keep the copies in sync yourself.",
+        my: "Join မရှိရင် app ထဲမှာ join လုပ်ရ ဒါမှမဟုတ် data ကို copy ကူးရတယ်၊ ပြီးရင် copy တွေကို ကိုယ်တိုင် sync လုပ်ရတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "What should decide which kind of database you use?",
+        my: "ဘယ်လို database သုံးမလဲ ဆိုတာ ဘာက ဆုံးဖြတ်သင့်လဲ?",
+      },
+      choices: [
+        { en: "What's popular this year", my: "ဒီနှစ် ခေတ်စားတာ" },
+        {
+          en: "How the data is read and written: the access pattern",
+          my: "Data ကို ဘယ်လို ဖတ်၊ ဘယ်လို ရေးလဲ — access pattern",
+        },
+        { en: "The number of tables", my: "Table အရေအတွက်" },
+        { en: "The programming language", my: "Programming language" },
+      ],
+      answer: 1,
+      why: {
+        en: "Match the store to the access pattern, start with one database, and add others only when you must.",
+        my: "Store ကို access pattern နဲ့ ကိုက်အောင် ရွေး၊ database တစ်ခုနဲ့ စ၊ မဖြစ်မနေမှ တခြားတွေ ထည့်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

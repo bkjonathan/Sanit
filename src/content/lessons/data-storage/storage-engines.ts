@@ -494,4 +494,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "How does a write-ahead log make a write durable quickly?",
+        my: "Write-ahead log က write တစ်ခုကို ဘယ်လို မြန်မြန် durable ဖြစ်စေလဲ?",
+      },
+      choices: [
+        { en: "By keeping it only in memory", my: "Memory ထဲမှာပဲ ထားလို့" },
+        {
+          en: "With one sequential append; data files catch up later",
+          my: "Sequential append တစ်ခါနဲ့၊ data file တွေ နောက်မှ လိုက်လုပ်",
+        },
+        {
+          en: "By writing every data file at once",
+          my: "Data file အားလုံးကို တစ်ခါတည်း ရေးလို့",
+        },
+        { en: "By compressing it", my: "Compress လုပ်လို့" },
+      ],
+      answer: 1,
+      why: {
+        en: "Appending is the fastest thing a disk does. After a crash, the log is replayed to rebuild anything not yet checkpointed.",
+        my: "Append က disk လုပ်နိုင်တဲ့ အမြန်ဆုံး အရာပဲ။ Crash ပြီးရင် checkpoint မဖြစ်သေးတာတွေကို ပြန်တည်ဆောက်ဖို့ log ကို replay လုပ်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "A system writes millions of small events a second and reads them rarely. Which engine fits better?",
+        my: "System တစ်ခုက တစ်စက္ကန့် event သေးသေး သန်းချီ ရေးပြီး ခဏခဏ မဖတ်ဘူး။ ဘယ် engine က ပိုကိုက်လဲ?",
+      },
+      choices: [
+        { en: "LSM tree", my: "LSM tree" },
+        { en: "B-tree", my: "B-tree" },
+        { en: "A spreadsheet", my: "Spreadsheet" },
+        { en: "No engine can", my: "ဘယ် engine မှ မရ" },
+      ],
+      answer: 0,
+      why: {
+        en: "LSM trees buffer writes in memory and flush sorted files, so writes are cheap; reads may check several files.",
+        my: "LSM tree က write တွေကို memory ထဲ buffer လုပ်ပြီး စီထားတဲ့ file တွေ flush လုပ်တော့ write ဈေးပေါ်တယ်၊ read က file အများကြီး စစ်ရနိုင်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "What happens if compaction can't keep up with writes in an LSM store?",
+        my: "LSM store မှာ compaction က write တွေကို မမီရင် ဘာဖြစ်မလဲ?",
+      },
+      choices: [
+        { en: "Nothing", my: "ဘာမှ မဖြစ်" },
+        { en: "Writes get faster", my: "Write တွေ ပိုမြန်" },
+        {
+          en: "Files pile up, reads slow down and disk use grows",
+          my: "File တွေ စုပုံ၊ read တွေ နှေး၊ disk သုံးတာ များလာ",
+        },
+        { en: "The database becomes a B-tree", my: "Database က B-tree ဖြစ်သွား" },
+      ],
+      answer: 2,
+      why: {
+        en: "Compaction merges files and drops old values. If it falls behind, every read checks more files and old values waste space.",
+        my: "Compaction က file တွေ ပေါင်းပြီး value ဟောင်းတွေ ဖယ်တယ်။ နောက်ကျရင် read တိုင်း file ပိုများများ စစ်ရပြီး value ဟောင်းတွေ နေရာ ဖြုန်းတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

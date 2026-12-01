@@ -468,4 +468,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Orders are sharded by created_at month. What goes wrong?",
+        my: "Order တွေကို created_at လ နဲ့ shard လုပ်ထားတယ်။ ဘာမှားမလဲ?",
+      },
+      choices: [
+        { en: "Nothing; it's ideal", my: "ဘာမှ မမှား၊ အကောင်းဆုံးပဲ" },
+        { en: "Every shard gets the same rows", my: "Shard တိုင်း row တူတူ ရ" },
+        { en: "Reads become impossible", my: "Read လုပ်လို့ မရတော့" },
+        {
+          en: "All new writes hit the newest shard: a hot shard",
+          my: "Write အသစ်အားလုံး နောက်ဆုံး shard ကို ထိ — hot shard",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Keys that only grow send every new row to one shard. Hashing the key spreads them out.",
+        my: "တက်ပဲ တက်တဲ့ key တွေက row အသစ်တိုင်းကို shard တစ်ခုဆီ ပို့တယ်။ Key ကို hash လုပ်ရင် ပြန့်သွားတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: 'Your shard key is user_id. What happens to a query for "all orders over $500"?',
+        my: 'Shard key က user_id။ "$500 ကျော် order အားလုံး" query က ဘာဖြစ်မလဲ?',
+      },
+      choices: [
+        { en: "It hits one shard", my: "Shard တစ်ခုပဲ ထိ" },
+        { en: "It reads only the cache", my: "Cache ကိုပဲ ဖတ်" },
+        { en: "It fails", my: "Fail ဖြစ်" },
+        {
+          en: "It scatters to every shard and gathers the results",
+          my: "Shard တိုင်းဆီ ပြန့်ပြီး ရလဒ်တွေ ပြန်စု",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Without the shard key, the database must ask every shard. Pick a key that appears in most queries.",
+        my: "Shard key မပါရင် database က shard တိုင်းကို မေးရတယ်။ Query အများစုမှာ ပါတဲ့ key ကို ရွေးပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: 'Why is "shard last" good advice?',
+        my: '"Shard ကို နောက်ဆုံးမှ လုပ်" ဆိုတာ ဘာလို့ အကြံကောင်းလဲ?',
+      },
+      choices: [
+        { en: "Sharding is free", my: "Sharding က အလကားမို့" },
+        { en: "Shards can't have replicas", my: "Shard တွေမှာ replica မရှိနိုင်လို့" },
+        {
+          en: "It adds lasting complexity: cross-shard queries, transactions and resharding",
+          my: "ကြာရှည် ရှုပ်ထွေးမှု ထည့်လို့ — shard ဖြတ် query၊ transaction နဲ့ resharding",
+        },
+        { en: "It only works for caches", my: "Cache အတွက်ပဲ ရလို့" },
+      ],
+      answer: 2,
+      why: {
+        en: "Try indexes, caching, replicas and a bigger machine first, or use a database that shards for you.",
+        my: "Index၊ caching၊ replica နဲ့ စက်ပိုကြီးကို အရင် စမ်းပါ၊ ဒါမှမဟုတ် ကိုယ့်အစား shard လုပ်ပေးတဲ့ database သုံးပါ။",
+      },
+    },
+  ],
 } satisfies LessonInput;

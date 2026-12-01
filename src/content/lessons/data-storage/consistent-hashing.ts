@@ -474,4 +474,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A cache cluster uses hash(key) % N. You add one server to ten. Roughly what share of keys move?",
+        my: "Cache cluster က hash(key) % N သုံးတယ်။ ဆယ်လုံးကို တစ်လုံး ထပ်ထည့်တယ်။ Key ဘယ်လောက် ရွှေ့ရလဲ?",
+      },
+      choices: [
+        { en: "About 9%", my: "9% လောက်" },
+        { en: "About 90%", my: "90% လောက်" },
+        { en: "None", my: "တစ်ခုမှ" },
+        { en: "Exactly 50%", my: "50% အတိအကျ" },
+      ],
+      answer: 1,
+      why: {
+        en: "Changing N changes almost every key's remainder, so most keys land somewhere new: a miss storm.",
+        my: "N ပြောင်းရင် key တိုင်းနီးပါးရဲ့ အကြွင်း ပြောင်းတော့ key အများစု နေရာအသစ် ရောက်တယ် — miss storm။",
+      },
+    },
+    {
+      prompt: {
+        en: "On a hash ring, which keys move when a server joins?",
+        my: "Hash ring ပေါ်မှာ server တစ်ခု ဝင်လာရင် ဘယ် key တွေ ရွှေ့လဲ?",
+      },
+      choices: [
+        {
+          en: "Only those in the arc it takes over",
+          my: "သူယူလိုက်တဲ့ arc ထဲက key တွေပဲ",
+        },
+        { en: "All of them", my: "အားလုံး" },
+        { en: "Half of them", my: "တစ်ဝက်" },
+        { en: "None ever move", my: "ဘယ်တော့မှ မရွှေ့" },
+      ],
+      answer: 0,
+      why: {
+        en: "Each key belongs to the first server clockwise, so a newcomer takes only the keys between it and its neighbour.",
+        my: "Key တစ်ခုချင်းက clockwise ပထမ server ပိုင်တော့ အသစ်က သူနဲ့ ဘေးချင်းကြားက key တွေကိုပဲ ယူတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why put each server on the ring many times as virtual nodes?",
+        my: "Server တစ်ခုချင်းကို virtual node အဖြစ် ring ပေါ် အကြိမ်များစွာ ဘာလို့ ထားလဲ?",
+      },
+      choices: [
+        { en: "To use more memory", my: "Memory ပိုသုံးဖို့" },
+        {
+          en: "For even shares, and so a failure spreads its keys over many servers",
+          my: "ညီတဲ့ ဝေစုအတွက်၊ fail ရင် key တွေ server အများကြီးဆီ ပြန့်အောင်",
+        },
+        { en: "To make hashing slower", my: "Hashing နှေးအောင်" },
+        { en: "Because rings need 100 servers", my: "Ring မှာ server 100 လိုလို့" },
+      ],
+      answer: 1,
+      why: {
+        en: "With few points, arcs are uneven and one neighbour inherits everything. Many points smooth both out.",
+        my: "Point နည်းရင် arc တွေ မညီပြီး ဘေးချင်း တစ်ခုက အားလုံး အမွေရတယ်။ Point များရင် နှစ်ခုလုံး ညီသွားတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

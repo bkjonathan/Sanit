@@ -440,4 +440,75 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "There's an index on (customer_id, created_at). Which query can use it fully?",
+        my: "(customer_id, created_at) ပေါ်မှာ index ရှိတယ်။ ဘယ် query က အပြည့် သုံးနိုင်လဲ?",
+      },
+      choices: [
+        { en: "WHERE name LIKE '%son'", my: "WHERE name LIKE '%son'" },
+        {
+          en: "WHERE created_at > yesterday",
+          my: "WHERE created_at > yesterday",
+        },
+        {
+          en: "WHERE lower(email) = 'a@b.c'",
+          my: "WHERE lower(email) = 'a@b.c'",
+        },
+        {
+          en: "WHERE customer_id = 7 ORDER BY created_at",
+          my: "WHERE customer_id = 7 ORDER BY created_at",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Composite indexes work from the left: equality on the first column, then the range or sort on the next.",
+        my: "Composite index က ဘယ်ဘက်ကနေ အလုပ်လုပ်တယ် — ပထမ column မှာ equality၊ ပြီးမှ နောက် column မှာ range ဒါမှမဟုတ် sort။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why not index every column just in case?",
+        my: "ဖြစ်ချင်ဖြစ်မှာမို့ column တိုင်းကို ဘာလို့ index မလုပ်သင့်လဲ?",
+      },
+      choices: [
+        { en: "Indexes can't be removed", my: "Index တွေ ဖျက်လို့ မရလို့" },
+        {
+          en: "Databases allow only one index",
+          my: "Database တွေက index တစ်ခုပဲ ခွင့်ပြုလို့",
+        },
+        {
+          en: "Every index slows writes and uses memory",
+          my: "Index တိုင်းက write ကို နှေးစေပြီး memory သုံးလို့",
+        },
+        { en: "Indexes make reads slower", my: "Index တွေက read ကို နှေးစေလို့" },
+      ],
+      answer: 2,
+      why: {
+        en: "Each insert and update must change every index too. Drop the ones nobody reads.",
+        my: "Insert နဲ့ update တိုင်းက index တိုင်းကိုလည်း ပြောင်းရတယ်။ ဘယ်သူမှ မဖတ်တဲ့ index တွေ ဖျက်ပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "A query is slow even though the column is indexed. What's your first check?",
+        my: "Column ကို index လုပ်ထားတာတောင် query နှေးနေတယ်။ ပထမဆုံး ဘာစစ်မလဲ?",
+      },
+      choices: [
+        { en: "Restart the database", my: "Database ကို restart" },
+        {
+          en: "Run EXPLAIN to see whether the index is used",
+          my: "Index သုံးလား မသုံးလား ကြည့်ဖို့ EXPLAIN run",
+        },
+        { en: "Add more RAM", my: "RAM ထပ်ထည့်" },
+        { en: "Rename the table", my: "Table နာမည် ပြောင်း" },
+      ],
+      answer: 1,
+      why: {
+        en: "Functions on the column, leading wildcards or type casts often stop the index being used. EXPLAIN shows the real plan.",
+        my: "Column ပေါ်က function၊ ရှေ့က wildcard ဒါမှမဟုတ် type cast တွေက index ကို မသုံးဖြစ်စေတတ်တယ်။ EXPLAIN က တကယ့် plan ကို ပြတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

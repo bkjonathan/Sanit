@@ -419,4 +419,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Why does a single auto-increment counter break when data is split across shards?",
+        my: "Data ကို shard တွေ ခွဲလိုက်ရင် auto-increment counter တစ်ခုက ဘာလို့ ပျက်လဲ?",
+      },
+      choices: [
+        { en: "Counters only go to 100", my: "Counter က 100 အထိပဲ" },
+        {
+          en: "Each shard counts on its own, so IDs collide",
+          my: "Shard တစ်ခုချင်း ကိုယ့်ဘာသာ ရေတွက်တော့ ID တွေ ထပ်တယ်",
+        },
+        { en: "Shards can't store numbers", my: "Shard တွေ number မသိမ်းနိုင်" },
+        { en: "It doesn't break", my: "မပျက်ဘူး" },
+      ],
+      answer: 1,
+      why: {
+        en: "Two shards both hand out 1, 2, 3… Unique IDs need a scheme that works without one shared counter.",
+        my: "Shard နှစ်ခုလုံး 1, 2, 3… ပေးကြတယ်။ Unique ID တွေက shared counter တစ်ခုမပါဘဲ အလုပ်လုပ်တဲ့ နည်း လိုတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "What's the main cost of random UUID v4 primary keys in a B-tree?",
+        my: "B-tree ထဲမှာ random UUID v4 primary key ရဲ့ အဓိက ကုန်ကျမှု ဘာလဲ?",
+      },
+      choices: [
+        { en: "They clash often", my: "ခဏခဏ ထပ်တယ်" },
+        { en: "They can't be generated offline", my: "Offline ထုတ်လို့ မရ" },
+        {
+          en: "16 bytes each, and inserts land all over the index",
+          my: "တစ်ခုကို 16 byte၊ insert တွေက index တစ်ခုလုံး ပြန့်ကျ",
+        },
+        { en: "They're sortable by time", my: "အချိန်နဲ့ စီလို့ရ" },
+      ],
+      answer: 2,
+      why: {
+        en: "Random keys scatter writes across the B-tree's pages. Time-ordered IDs like UUID v7 append near the end instead.",
+        my: "Random key တွေက write တွေကို B-tree page တွေ တစ်လျှောက် ပြန့်စေတယ်။ UUID v7 လို အချိန်အစဉ် ID တွေက အဆုံးနားမှာ append လုပ်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "A Snowflake-style generator's clock jumps backwards by 2 seconds. What's the risk?",
+        my: "Snowflake ပုံစံ generator ရဲ့ နာရီ 2 စက္ကန့် နောက်ပြန် ခုန်သွားတယ်။ အန္တရာယ် ဘာလဲ?",
+      },
+      choices: [
+        {
+          en: "Duplicate IDs, unless it waits for the clock to catch up",
+          my: "နာရီ မမီမချင်း မစောင့်ရင် ID ထပ်",
+        },
+        { en: "IDs get longer", my: "ID တွေ ပိုရှည်" },
+        { en: "Nothing", my: "ဘာမှ မဖြစ်" },
+        { en: "The database deletes rows", my: "Database က row တွေ ဖျက်" },
+      ],
+      answer: 0,
+      why: {
+        en: "Time is part of the ID, so a repeated timestamp with the same machine and counter repeats the ID. Refuse or wait.",
+        my: "အချိန်က ID ရဲ့ အစိတ်အပိုင်း ဖြစ်တော့ machine နဲ့ counter တူပြီး timestamp ထပ်ရင် ID ထပ်တယ်။ ငြင်း ဒါမှမဟုတ် စောင့်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

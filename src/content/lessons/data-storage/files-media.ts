@@ -468,4 +468,69 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Why hand out signed URLs instead of streaming uploads through the app servers?",
+        my: "App server ကနေ upload ကို ဖြတ်မပို့ဘဲ signed URL ဘာလို့ ပေးလဲ?",
+      },
+      choices: [
+        { en: "App servers can't read files", my: "App server တွေ file မဖတ်နိုင်လို့" },
+        { en: "Signed URLs are faster to type", my: "Signed URL ရိုက်ရ ပိုမြန်လို့" },
+        {
+          en: "Clients upload straight to object storage, so app servers stay free",
+          my: "Client တွေ object storage ဆီ တိုက်ရိုက် upload လုပ်တော့ app server တွေ အားနေလို့",
+        },
+        { en: "It hides the file size", my: "File size ကို ဖုံးလို့" },
+      ],
+      answer: 2,
+      why: {
+        en: "Big uploads tie up app servers for minutes. A short-lived signed URL lets storage take the bytes directly.",
+        my: "Upload ကြီးတွေက app server ကို မိနစ်ချီ ချုပ်ထားတယ်။ သက်တမ်းတို signed URL က storage ကို byte တွေ တိုက်ရိုက် ယူခွင့်ပေးတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Where should thumbnails and video versions be made?",
+        my: "Thumbnail နဲ့ video version တွေကို ဘယ်မှာ လုပ်သင့်လဲ?",
+      },
+      choices: [
+        {
+          en: "In the user's request, before responding",
+          my: "Response မပြန်ခင် user ရဲ့ request ထဲမှာ",
+        },
+        {
+          en: "On background workers started by a storage event",
+          my: "Storage event က စတဲ့ background worker တွေပေါ်မှာ",
+        },
+        { en: "In the database", my: "Database ထဲမှာ" },
+        { en: "In the CDN", my: "CDN ထဲမှာ" },
+      ],
+      answer: 1,
+      why: {
+        en: "Processing is slow and can fail; doing it in the background keeps uploads fast and lets jobs retry.",
+        my: "Processing က နှေးပြီး fail ဖြစ်နိုင်တယ်၊ background မှာ လုပ်တော့ upload တွေ မြန်နေပြီး job တွေ retry လုပ်နိုင်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "How should video be delivered so it starts fast on any connection?",
+        my: "ဘယ် connection မှာမဆို မြန်မြန် စဖို့ video ကို ဘယ်လို ပို့သင့်လဲ?",
+      },
+      choices: [
+        { en: "One big file", my: "File ကြီး တစ်ခုတည်း" },
+        {
+          en: "Small segments at adaptive quality, from a CDN",
+          my: "CDN ကနေ adaptive quality နဲ့ segment သေးသေးလေးတွေ",
+        },
+        { en: "Through the database", my: "Database ကနေ" },
+        { en: "By email", my: "Email နဲ့" },
+      ],
+      answer: 1,
+      why: {
+        en: "The player fetches a few seconds at a time and switches quality as bandwidth changes.",
+        my: "Player က တစ်ခါမှာ စက္ကန့် အနည်းငယ်စာ ယူပြီး bandwidth ပြောင်းသလို quality ပြောင်းတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

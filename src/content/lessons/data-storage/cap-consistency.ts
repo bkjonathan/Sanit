@@ -450,4 +450,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "During a network partition, a bank balance service refuses requests it can't answer correctly. Which side of CAP is it on?",
+        my: "Network partition ဖြစ်နေတုန်း bank balance service က မှန်မှန် မဖြေနိုင်တဲ့ request တွေကို ငြင်းတယ်။ CAP ရဲ့ ဘယ်ဘက်မှာလဲ?",
+      },
+      choices: [
+        { en: "CP", my: "CP" },
+        { en: "AP", my: "AP" },
+        { en: "Neither", my: "ဘယ်ဘက်မှ" },
+        { en: "CA", my: "CA" },
+      ],
+      answer: 0,
+      why: {
+        en: "It chooses consistency over availability: better no answer than a wrong balance.",
+        my: "Availability ထက် consistency ကို ရွေးတယ် — balance မှားတာထက် မဖြေတာ ပိုကောင်းတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "An AP shopping cart accepted writes on both sides of a partition. What must happen afterwards?",
+        my: "AP shopping cart က partition နှစ်ဖက်စလုံးမှာ write တွေ လက်ခံခဲ့တယ်။ နောက်မှ ဘာဖြစ်ရမလဲ?",
+      },
+      choices: [
+        {
+          en: "Conflicts are resolved: last write wins, a merge, or the app decides",
+          my: "Conflict တွေ ဖြေရှင်း — last write wins၊ merge ဒါမှမဟုတ် app က ဆုံးဖြတ်",
+        },
+        { en: "Nothing", my: "ဘာမှ" },
+        { en: "Delete both carts", my: "Cart နှစ်ခုလုံး ဖျက်" },
+        { en: "Restart all servers", my: "Server အားလုံး restart" },
+      ],
+      answer: 0,
+      why: {
+        en: "Availability during a split means divergent copies, which must be reconciled when the sides reconnect.",
+        my: "ကွဲနေတုန်း available ဖြစ်တာက copy တွေ ကွဲသွားတာ ဆိုလိုတယ်၊ ပြန်ဆက်တဲ့အခါ ညှိရမယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "What does PACELC add to CAP?",
+        my: "PACELC က CAP ကို ဘာထပ်ဖြည့်လဲ?",
+      },
+      choices: [
+        { en: "A fourth database type", my: "Database အမျိုးအစား လေးခုမြောက်" },
+        { en: "Partitions never happen", my: "Partition ဘယ်တော့မှ မဖြစ်" },
+        {
+          en: "Even without partitions, you trade latency against consistency",
+          my: "Partition မရှိတောင် latency နဲ့ consistency ကို လဲလှယ်ရတယ်",
+        },
+        { en: "Encryption", my: "Encryption" },
+      ],
+      answer: 2,
+      why: {
+        en: "Waiting for far replicas to agree costs time on every write, partition or not.",
+        my: "ဝေးတဲ့ replica တွေ သဘောတူဖို့ စောင့်တာက partition ရှိရှိ မရှိရှိ write တိုင်းမှာ အချိန် ကုန်တယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

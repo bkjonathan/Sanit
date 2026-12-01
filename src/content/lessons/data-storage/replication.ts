@@ -487,4 +487,69 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A user edits their profile, refreshes, and sees the old version. What's the likely cause?",
+        my: "User က profile ပြင်ပြီး refresh လုပ်တော့ version ဟောင်းကို မြင်ရတယ်။ ဖြစ်နိုင်တဲ့ အကြောင်းရင်း ဘာလဲ?",
+      },
+      choices: [
+        { en: "The write failed", my: "Write fail ဖြစ်လို့" },
+        {
+          en: "The read went to a replica that hasn't caught up",
+          my: "Read က မမီသေးတဲ့ replica ဆီ ရောက်လို့",
+        },
+        { en: "The browser is broken", my: "Browser ပျက်လို့" },
+        { en: "The primary is too fast", my: "Primary အရမ်းမြန်လို့" },
+      ],
+      answer: 1,
+      why: {
+        en: "Asynchronous replicas lag. Read-your-writes routes a user's reads to the primary for a short while after they write.",
+        my: "Asynchronous replica တွေ နောက်ကျတယ်။ Read-your-writes က user ရေးပြီးနောက် ခဏ သူ့ read တွေကို primary ဆီ ပို့တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "During failover, the old primary comes back and still accepts writes. What is this called, and what prevents it?",
+        my: "Failover လုပ်နေတုန်း primary ဟောင်း ပြန်လာပြီး write တွေ ဆက်လက်ခံနေတယ်။ ဒါကို ဘာခေါ်လဲ၊ ဘာက ကာကွယ်လဲ?",
+      },
+      choices: [
+        { en: "Lag; more replicas", my: "Lag — replica ပိုများ" },
+        { en: "Sharding; a new key", my: "Sharding — key အသစ်" },
+        {
+          en: "Split brain; fencing the old primary",
+          my: "Split brain — primary ဟောင်းကို fence လုပ်",
+        },
+        { en: "Caching; a TTL", my: "Caching — TTL" },
+      ],
+      answer: 2,
+      why: {
+        en: "Two primaries accept conflicting writes. Fencing makes sure the old one can't write once a new one is promoted.",
+        my: "Primary နှစ်ခုက ဆန့်ကျင်တဲ့ write တွေ လက်ခံတယ်။ Fencing က အသစ် promote ဖြစ်တာနဲ့ အဟောင်း မရေးနိုင်အောင် လုပ်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Someone runs DELETE without a WHERE clause. Do replicas save you?",
+        my: "တစ်ယောက်ယောက်က WHERE မပါဘဲ DELETE run လိုက်တယ်။ Replica တွေက ကယ်နိုင်လား?",
+      },
+      choices: [
+        {
+          en: "Yes, replicas keep the old rows",
+          my: "ကယ်တယ်၊ replica တွေမှာ row ဟောင်းတွေ ကျန်တယ်",
+        },
+        {
+          en: "No, the delete replicates too; you need point-in-time backups",
+          my: "မကယ်ဘူး၊ delete လည်း replicate ဖြစ်တယ် — point-in-time backup လိုတယ်",
+        },
+        { en: "Only synchronous replicas", my: "Synchronous replica ပဲ ကယ်တယ်" },
+        { en: "Only if there are three", my: "သုံးခု ရှိမှ" },
+      ],
+      answer: 1,
+      why: {
+        en: "Replication copies mistakes as faithfully as good writes. Backups you can restore to a moment in time are the safety net.",
+        my: "Replication က အမှားတွေကိုလည်း write ကောင်းတွေလိုပဲ သစ္စာရှိရှိ copy ကူးတယ်။ အချိန်တစ်ခုဆီ ပြန် restore လုပ်နိုင်တဲ့ backup က ကွန်ယက်ပဲ။",
+      },
+    },
+  ],
 } satisfies LessonInput;

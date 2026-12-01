@@ -464,4 +464,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: 'Why does "take over when the leader goes silent" cause split brain?',
+        my: '"Leader တိတ်သွားရင် ဝင်ယူ" က ဘာလို့ split brain ဖြစ်စေလဲ?',
+      },
+      choices: [
+        { en: "Leaders never go silent", my: "Leader တွေ ဘယ်တော့မှ မတိတ်" },
+        {
+          en: "Silent and dead look the same from outside",
+          my: "အပြင်ကကြည့်ရင် တိတ်နေတာနဲ့ သေနေတာ တူတူပဲ",
+        },
+        { en: "Heartbeats are too fast", my: "Heartbeat အရမ်းမြန်လို့" },
+        { en: "It doesn't", my: "မဖြစ်ဘူး" },
+      ],
+      answer: 1,
+      why: {
+        en: "A leader cut off by the network is still alive and may keep acting. Now there are two.",
+        my: "Network ဖြတ်ခံရတဲ့ leader က အသက်ရှင်နေဆဲပြီး ဆက်လုပ်နိုင်တယ်။ အခု နှစ်ယောက် ဖြစ်သွားပြီ။",
+      },
+    },
+    {
+      prompt: {
+        en: "A five-node cluster splits 3 and 2. Which side can elect a leader and commit writes?",
+        my: "Node ငါးခု cluster က 3 နဲ့ 2 ကွဲသွားတယ်။ ဘယ်ဘက်က leader ရွေးပြီး write commit လုပ်နိုင်လဲ?",
+      },
+      choices: [
+        { en: "Both", my: "နှစ်ဘက်လုံး" },
+        { en: "Neither", my: "ဘယ်ဘက်မှ" },
+        { en: "The side with 2", my: "2 ဘက်" },
+        { en: "The side with 3, a majority", my: "3 ဘက် — majority" },
+      ],
+      answer: 3,
+      why: {
+        en: "Every decision needs a majority, and two majorities always overlap, so only one side can ever decide.",
+        my: "ဆုံးဖြတ်ချက်တိုင်း majority လိုပြီး majority နှစ်ခု အမြဲ ထပ်နေတော့ ဘက်တစ်ဘက်ပဲ ဆုံးဖြတ်နိုင်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Your team wants consensus for leader election. What's the sensible move?",
+        my: "Leader election အတွက် team က consensus လိုချင်တယ်။ သင့်တော်တဲ့ လုပ်ရပ် ဘာလဲ?",
+      },
+      choices: [
+        {
+          en: "Write a Raft implementation from scratch",
+          my: "Raft ကို အစကနေ ကိုယ်တိုင်ရေး",
+        },
+        { en: "Pick the oldest server", my: "အဟောင်းဆုံး server ကို ရွေး" },
+        { en: "Use a cron job", my: "Cron job သုံး" },
+        { en: "Use etcd or ZooKeeper", my: "etcd ဒါမှမဟုတ် ZooKeeper သုံး" },
+      ],
+      answer: 3,
+      why: {
+        en: "Consensus is notoriously hard to get right. Proven systems handle elections, leases and small critical data for you.",
+        my: "Consensus ကို မှန်အောင်လုပ်ရတာ နာမည်ကြီးလောက်အောင် ခက်တယ်။ သက်သေပြပြီးသား system တွေက election၊ lease နဲ့ အရေးကြီး data သေးသေးကို ကိုင်ပေးတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

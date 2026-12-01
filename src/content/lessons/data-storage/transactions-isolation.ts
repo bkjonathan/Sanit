@@ -490,4 +490,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Two requests read stock = 1, both subtract one and both save 0. Two items were sold. What is this?",
+        my: "Request နှစ်ခုက stock = 1 ကို ဖတ်၊ နှစ်ခုလုံး တစ်နုတ်ပြီး 0 သိမ်းတယ်။ ပစ္စည်း နှစ်ခု ရောင်းမိပြီ။ ဒါ ဘာလဲ?",
+      },
+      choices: [
+        { en: "A dirty read", my: "Dirty read" },
+        { en: "A deadlock", my: "Deadlock" },
+        { en: "A lost update", my: "Lost update" },
+        { en: "Replication lag", my: "Replication lag" },
+      ],
+      answer: 2,
+      why: {
+        en: "Read committed allows it. Fix with SELECT … FOR UPDATE, an atomic UPDATE stock = stock − 1, or a version check.",
+        my: "Read committed က ခွင့်ပြုတယ်။ SELECT … FOR UPDATE၊ atomic UPDATE stock = stock − 1 ဒါမှမဟုတ် version check နဲ့ ပြင်ပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "When does optimistic concurrency (a version column) work best?",
+        my: "Optimistic concurrency (version column) က ဘယ်အချိန် အကောင်းဆုံး အလုပ်လုပ်လဲ?",
+      },
+      choices: [
+        { en: "Only without transactions", my: "Transaction မပါမှ" },
+        {
+          en: "When everyone updates the same row constantly",
+          my: "လူတိုင်း row တူတူကို အမြဲ update လုပ်တဲ့အခါ",
+        },
+        { en: "Never", my: "ဘယ်တော့မှ" },
+        { en: "When conflicts are rare", my: "Conflict ရှားတဲ့အခါ" },
+      ],
+      answer: 3,
+      why: {
+        en: "No locks are held; a conflicting write fails its version check and retries. With frequent conflicts, retries pile up.",
+        my: "Lock မကိုင်ဘူး၊ ဆန့်ကျင်တဲ့ write က version check fail ပြီး retry လုပ်တယ်။ Conflict ခဏခဏ ဖြစ်ရင် retry တွေ စုပုံတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why prefer sagas over two-phase commit between services?",
+        my: "Service တွေကြားမှာ two-phase commit ထက် saga ကို ဘာလို့ ပိုကြိုက်လဲ?",
+      },
+      choices: [
+        { en: "2PC loses data", my: "2PC က data ပျောက်စေလို့" },
+        {
+          en: "2PC blocks everyone if the coordinator fails mid-way",
+          my: "Coordinator က လမ်းခုလတ်မှာ fail ရင် 2PC က လူတိုင်းကို ပိတ်ထားလို့",
+        },
+        { en: "Sagas are always faster", my: "Saga က အမြဲ ပိုမြန်လို့" },
+        {
+          en: "Services can't use transactions",
+          my: "Service တွေ transaction မသုံးနိုင်လို့",
+        },
+      ],
+      answer: 1,
+      why: {
+        en: "Prepared participants hold locks until they hear the outcome. Sagas use local transactions plus compensations instead.",
+        my: "Prepare လုပ်ပြီးသား participant တွေက ရလဒ် မကြားမချင်း lock ကိုင်ထားတယ်။ Saga က local transaction နဲ့ compensation ကို သုံးတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;
