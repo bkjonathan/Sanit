@@ -245,6 +245,35 @@ export function Stage({
               })}
             </g>
 
+            {(state.cut ?? []).map(([a, b]) => {
+              if (!visible.has(a) || !visible.has(b)) return null;
+              const p = geometry.port(a, b);
+              const q = geometry.port(b, a);
+              const x = (p.x + q.x) / 2;
+              const y = (p.y + q.y) / 2;
+              return (
+                <g key={`cut-${a}-${b}`} data-cut={`${a}-${b}`}>
+                  <line
+                    x1={p.x}
+                    y1={p.y}
+                    x2={q.x}
+                    y2={q.y}
+                    stroke="var(--bad)"
+                    strokeWidth={1.6}
+                    strokeDasharray="2 5"
+                  />
+                  <path
+                    d={`M${x - 9} ${y - 7}l6 4-6 3 6 4M${x + 3} ${y - 7}l6 4-6 3 6 4`}
+                    fill="none"
+                    stroke="var(--bad)"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              );
+            })}
+
             {geometry.nodes.map((id) => {
               const Node = nodeCatalogue[id];
               if (!Node) return null;

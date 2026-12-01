@@ -107,6 +107,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "lb", "app", "app2", "app3", "db", "shard", "shard2"],
   ],
   [
+    ["tworegions", "partitioncp", "partitionap", "heal"],
+    ["users", "app", "db", "client", "app2", "replica"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -710,5 +714,30 @@ describe("unique ids", () => {
   it("fetches a block of IDs only now and then", () => {
     expect(legs("idblocks").some((l) => l.to.node === "db")).toBe(false);
     expect(legs("idblocks", 1).some((l) => l.to.node === "db")).toBe(true);
+  });
+});
+
+describe("cap and consistency", () => {
+  const crossing = (mode: FlowMode) =>
+    [0.1, 0.9].flatMap((r) =>
+      programs[mode]
+        .flatMap((e) => e.emit(ctx({ random: () => r })))
+        .flatMap(legsOf)
+        .filter(
+          (l) =>
+            (l.from.node === "app2" && l.to.node === "db") ||
+            (l.from.node === "db" && l.to.node === "replica"),
+        ),
+    );
+
+  it("sends nothing across a cut link in either choice", () => {
+    expect(crossing("tworegions").length).toBeGreaterThan(0);
+    expect(crossing("partitioncp")).toHaveLength(0);
+    expect(crossing("partitionap")).toHaveLength(0);
+  });
+
+  it("refuses region B's requests when choosing consistency", () => {
+    const b = programs.partitioncp[1]?.emit(ctx()).flatMap(legsOf) ?? [];
+    expect(b.at(-1)?.packet).toBe("error");
   });
 });

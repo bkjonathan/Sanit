@@ -226,6 +226,7 @@ export const en = {
       idWait: "Wait for an ID",
       idBytes: "ID size",
       duplicates: "Duplicate IDs",
+      conflicts: "Conflicting writes",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

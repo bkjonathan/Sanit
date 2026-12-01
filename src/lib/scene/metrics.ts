@@ -45,6 +45,7 @@ export const metricIds = [
   "idWait",
   "idBytes",
   "duplicates",
+  "conflicts",
   "capacity",
   "cost",
   "uptime",

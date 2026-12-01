@@ -224,7 +224,8 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   request out along a path and back, `failLegs`, `pick`, `up`); each file lists its modes at the
   top, grouped by lesson, and each mode has a preset on the dev route.
   A step's `down` nodes are drawn greyed with a red cross; flows route around them (or fail on
-  them), and so do the links and reduced-motion arrows. Its `big` nodes are drawn larger.
+  them), and so do the links and reduced-motion arrows. Its `big` nodes are drawn larger, and its
+  `cut` links (a network partition) get a red break.
 - **Links and legend:** a dashed link is drawn only while both ends are visible and the step's mode
   sends packets over it (`linksUsed`); the candidate pairs are `defaultEdges` in `geometry.ts`. The
   legend lists the packet types the lesson's steps use (`packetsUsed`), so it stays put between

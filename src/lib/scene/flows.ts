@@ -98,6 +98,8 @@ export interface SceneState {
   down?: NodeId[];
   /** Nodes drawn larger (a bigger machine). */
   big?: NodeId[];
+  /** Links the network has cut (a partition): drawn with a red break. */
+  cut?: [NodeId, NodeId][];
   extras?: {
     /** Number shown in the users caption ("20,000 users"). */
     users?: number;

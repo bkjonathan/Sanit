@@ -61,6 +61,11 @@ export const dataModes = [
   "dupids",
   "localid",
   "idblocks",
+  // cap and consistency
+  "tworegions",
+  "partitioncp",
+  "partitionap",
+  "heal",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -575,6 +580,94 @@ const fetchBlock = (ctx: FlowContext) => {
   ]);
 };
 
+// ---- cap and consistency ---------------------------------------------------------
+//
+// Region A (Yangon): users, app, db (the primary). Region B (Singapore):
+// client, app2, replica. The link between db and replica crosses the sea.
+
+const CROSS = 800;
+
+/** Region A works as usual: reads and writes on its own primary. */
+const regionA = (ctx: FlowContext) => {
+  const write = ctx.random() < 0.3;
+  return flow([
+    link(
+      "users",
+      "app",
+      write ? "fill" : "request",
+      420,
+      write ? { shape: "square" } : {},
+    ),
+    link(
+      "app",
+      "db",
+      write ? "fill" : "request",
+      300,
+      write ? { shape: "square" } : {},
+    ),
+    link("db", "app", "response", 300),
+    link("app", "users", "response", 420),
+  ]);
+};
+
+/** Region B, both links up: reads from the local replica, writes cross to the primary. */
+const regionB = (ctx: FlowContext) =>
+  ctx.random() < 0.3
+    ? flow([
+        link("client", "app2", "fill", 420, { shape: "square" }),
+        link("app2", "db", "fill", CROSS, { shape: "square" }),
+        link("db", "app2", "response", CROSS),
+        link("app2", "client", "response", 420),
+      ])
+    : flow([
+        link("client", "app2", "request", 420),
+        link("app2", "replica", "request", 300),
+        link("replica", "app2", "response", 300),
+        link("app2", "client", "response", 420),
+      ]);
+
+/** The primary ships its changes across the sea. */
+const shipAcross = () =>
+  flow([link("db", "replica", "fill", CROSS, { shape: "square" })]);
+
+/** Partitioned, choosing consistency: region B refuses rather than risk wrong answers. */
+const refuseB = () =>
+  flow([
+    link("client", "app2", "request", 420),
+    ring({ node: "app2", facing: "client" }, "error", 400),
+    link("app2", "client", "error", 420),
+  ]);
+
+/** Partitioned, choosing availability: region B keeps answering from its own copy, writes included. */
+const localB = (ctx: FlowContext) =>
+  ctx.random() < 0.3
+    ? flow([
+        link("client", "app2", "fill", 420, { shape: "square" }),
+        link("app2", "replica", "fill", 300, { shape: "square" }),
+        link("replica", "app2", "response", 300),
+        link("app2", "client", "response", 420),
+      ])
+    : flow([
+        link("client", "app2", "request", 420),
+        link("app2", "replica", "miss", 300),
+        link("replica", "app2", "miss", 300),
+        link("app2", "client", "miss", 420),
+      ]);
+
+/** The link is back: both sides exchange what they missed, and some changes conflict. */
+const exchange = (ctx: FlowContext) => [
+  flow([link("db", "replica", "fill", CROSS, { shape: "square" })]),
+  flow(
+    [
+      link("replica", "db", "fill", CROSS, { shape: "square" }),
+      ...(ctx.random() < 0.4
+        ? [ring({ node: "db", dy: -8 }, "error", 500)]
+        : []),
+    ],
+    300,
+  ),
+];
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -631,5 +724,23 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
   idblocks: [
     every(110, (ctx) => [localId(ctx)]),
     every(1500, (ctx) => [fetchBlock(ctx)]),
+  ],
+  tworegions: [
+    every(260, (ctx) => [regionA(ctx)]),
+    every(260, (ctx) => [regionB(ctx)]),
+    every(900, () => [shipAcross()]),
+  ],
+  partitioncp: [
+    every(260, (ctx) => [regionA(ctx)]),
+    every(300, () => [refuseB()]),
+  ],
+  partitionap: [
+    every(260, (ctx) => [regionA(ctx)]),
+    every(260, (ctx) => [localB(ctx)]),
+  ],
+  heal: [
+    every(260, (ctx) => [regionA(ctx)]),
+    every(260, (ctx) => [regionB(ctx)]),
+    every(1000, exchange),
   ],
 };

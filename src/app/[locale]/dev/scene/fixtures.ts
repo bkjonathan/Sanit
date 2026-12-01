@@ -173,6 +173,17 @@ export const stages = {
       shard2: { x: 540, y: 320 },
     },
   },
+  regions: {
+    nodes: ["users", "app", "db", "client", "app2", "replica"],
+    layout: {
+      users: { x: 95, y: 330 },
+      app: { x: 175, y: 190 },
+      db: { x: 210, y: 70 },
+      client: { x: 560, y: 345 },
+      app2: { x: 470, y: 215 },
+      replica: { x: 520, y: 90 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -777,6 +788,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...shardPresets(),
   ...ringPresets(),
   ...idPresets(),
+  ...capPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1146,5 +1158,48 @@ function idPresets(): Record<
       [...fleet, "db", "shard", "shard2"],
       tiles(0, 8, 0),
     ),
+  };
+}
+
+/** CAP: two regions, and the link between them cut. */
+function capPresets(): Record<
+  "tworegions" | "partitioncp" | "partitionap" | "heal",
+  Preset
+> {
+  const all: NodeId[] = ["users", "app", "db", "client", "app2", "replica"];
+  const tiles = (up: number, data: "fresh" | "stale"): MetricValue[] => [
+    { id: "uptime", value: up, unit: "%" },
+    { id: "data", value: data },
+  ];
+  const cut: [NodeId, NodeId][] = [["db", "replica"]];
+  const names = {
+    db: { en: "Yangon primary", my: "ရန်ကုန် primary" },
+    replica: { en: "Singapore copy", my: "စင်ကာပူ copy" },
+  };
+  return {
+    tworegions: {
+      stage: "regions",
+      state: { visible: all, mode: "tworegions" },
+      metrics: tiles(100, "fresh"),
+      names,
+    },
+    partitioncp: {
+      stage: "regions",
+      state: { visible: all, mode: "partitioncp", cut },
+      metrics: tiles(50, "fresh"),
+      names,
+    },
+    partitionap: {
+      stage: "regions",
+      state: { visible: all, mode: "partitionap", cut },
+      metrics: tiles(100, "stale"),
+      names,
+    },
+    heal: {
+      stage: "regions",
+      state: { visible: all, mode: "heal" },
+      metrics: tiles(100, "fresh"),
+      names,
+    },
   };
 }

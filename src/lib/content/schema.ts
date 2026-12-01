@@ -51,6 +51,7 @@ const sceneState = z.strictObject({
   crawler: z.boolean().optional(),
   down: z.array(nodeId).optional(),
   big: z.array(nodeId).optional(),
+  cut: z.array(z.tuple([nodeId, nodeId])).optional(),
   extras: z
     .strictObject({
       users: z.number().int().nonnegative().optional(),
@@ -178,6 +179,16 @@ export const lessonSchema = z
 
     lesson.steps.forEach((step, s) => {
       const at = (...path: (string | number)[]) => ["steps", s, ...path];
+      step.sceneState.cut?.forEach((pair, i) => {
+        for (const node of pair) {
+          if (!nodes.has(node)) {
+            issue(
+              at("sceneState", "cut", i),
+              `"${node}" is not in scene.nodes`,
+            );
+          }
+        }
+      });
       for (const key of ["visible", "down", "big"] as const) {
         step.sceneState[key]?.forEach((node, i) => {
           if (!nodes.has(node)) {
