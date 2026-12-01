@@ -202,6 +202,8 @@ export const en = {
       servers: "App servers",
       storageYear: "Photos per year",
       bandwidth: "Peak bandwidth",
+      busy1: "Server 1 busy",
+      errors: "Errors",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

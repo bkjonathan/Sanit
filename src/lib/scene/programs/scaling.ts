@@ -9,13 +9,25 @@ import {
   type FlowLeg,
   failLegs,
   flow,
+  hold,
   link,
   pick,
+  ring,
   up,
 } from "../flow-kit";
 import type { NodeId } from "../geometry";
 
-export const scalingModes = ["single", "spread"] as const;
+export const scalingModes = [
+  "single",
+  "spread",
+  "pinned",
+  "roundrobin",
+  "uneven",
+  "leastconn",
+  "blackhole",
+  "health",
+  "bypath",
+] as const;
 export type ScalingMode = (typeof scalingModes)[number];
 
 const fleet: NodeId[] = ["app", "app2", "app3"];
@@ -55,7 +67,119 @@ const spread = (ctx: FlowContext) => {
   ]);
 };
 
+// ---- load balancing --------------------------------------------------------
+//
+// No database here: each server works on a request for a while (a hold on
+// it), so a server with slow requests visibly piles them up.
+
+const LIGHT = 260;
+const HEAVY = 2600;
+
+/** A spot on a server where a request sits while it is worked on, spread out a little. */
+const working = (server: NodeId, r: number) => ({
+  node: server,
+  dx: Math.round((r - 0.5) * 40),
+  dy: -10 - Math.round(r * 12),
+});
+
+/** users → balancer → server, work there, and back. */
+function balanced(server: NodeId, workMs: number, r: number): FlowLeg[] {
+  return [
+    link("users", "lb", "request", 480),
+    link("lb", server, "request", 340),
+    hold(working(server, r), "request", workMs),
+    link(server, "lb", "response", 340),
+    link("lb", "users", "response", 480),
+  ];
+}
+
+/** Everyone uses server 1's address: the other two sit idle. */
+const pinned = (ctx: FlowContext) =>
+  flow([
+    link("users", "app", "request", 640),
+    hold(working("app", ctx.random()), "request", LIGHT * 2),
+    link("app", "users", "response", 640),
+  ]);
+
+/** Turn by turn over all three servers; every request costs the same. */
+const roundRobin = (ctx: FlowContext) => {
+  const r = ctx.random();
+  return flow(balanced(pick(fleet, r), LIGHT, r));
+};
+
+/** Turn by turn, but one request in four is a slow export, and they keep landing on server 2. */
+const uneven = (ctx: FlowContext) => {
+  const r = ctx.random();
+  return r < 0.25
+    ? flow(balanced("app2", HEAVY, r * 4))
+    : flow(balanced(pick(fleet, (r - 0.25) / 0.75), LIGHT, r));
+};
+
+/** Least connections: slow exports go wherever fewest requests are open, so they spread out. */
+const leastConn = (ctx: FlowContext) => {
+  const r = ctx.random();
+  return r < 0.25
+    ? flow(balanced(pick(fleet, r * 4), HEAVY, r * 4))
+    : flow(balanced(pick(fleet, (r - 0.25) / 0.75), LIGHT, r));
+};
+
+/** Server 2 is dead but still in rotation: its share of requests fail. */
+const blackhole = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const server = pick(fleet, r);
+  return ctx.down?.has(server)
+    ? flow([
+        link("users", "lb", "request", 480),
+        ...failLegs(["lb", server], 340),
+        link("lb", "users", "error", 480),
+      ])
+    : flow(balanced(server, LIGHT, r));
+};
+
+/** Like round robin, over the servers that are up. */
+const spread2 = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const servers = up(fleet, ctx);
+  return flow(balanced(pick(servers.length ? servers : fleet, r), LIGHT, r));
+};
+
+/** Health checks: the balancer pings every server; one that fails stops getting traffic. */
+const probes = (ctx: FlowContext) =>
+  fleet.map((server) =>
+    ctx.down?.has(server)
+      ? flow([
+          link("lb", server, "handshake", 380),
+          ring({ node: server, facing: "lb" }, "error", 420),
+        ])
+      : flow([
+          link("lb", server, "handshake", 380),
+          link(server, "lb", "handshake", 380),
+        ]),
+  );
+
+/** Layer 7: the balancer reads the path. API calls go to servers 1–2, uploads to server 3. */
+const byPath = (ctx: FlowContext) => {
+  const r = ctx.random();
+  if (r < 0.25) {
+    return flow([
+      link("users", "lb", "fill", 480, { shape: "square" }),
+      link("lb", "app3", "fill", 340, { shape: "square" }),
+      hold(working("app3", r * 4), "fill", 900),
+      link("app3", "lb", "response", 340),
+      link("lb", "users", "response", 480),
+    ]);
+  }
+  return flow(balanced(pick(["app", "app2"], (r - 0.25) / 0.75), LIGHT, r));
+};
+
 export const scalingPrograms: Record<ScalingMode, Emitter[]> = {
   single: [every(110, (ctx) => [single(ctx)])],
   spread: [every(80, (ctx) => [spread(ctx)])],
+  pinned: [every(170, (ctx) => [pinned(ctx)])],
+  roundrobin: [every(150, (ctx) => [roundRobin(ctx)])],
+  uneven: [every(150, (ctx) => [uneven(ctx)])],
+  leastconn: [every(150, (ctx) => [leastConn(ctx)])],
+  blackhole: [every(150, (ctx) => [blackhole(ctx)])],
+  health: [every(150, (ctx) => [spread2(ctx)]), every(1400, probes)],
+  bypath: [every(150, (ctx) => [byPath(ctx)])],
 };

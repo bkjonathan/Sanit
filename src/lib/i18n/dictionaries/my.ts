@@ -182,6 +182,8 @@ export const my: Dictionary = {
       servers: "App server အရေအတွက်",
       storageYear: "တစ်နှစ် ဓာတ်ပုံ storage",
       bandwidth: "Peak bandwidth",
+      busy1: "Server 1 အလုပ်များမှု",
+      errors: "Error",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

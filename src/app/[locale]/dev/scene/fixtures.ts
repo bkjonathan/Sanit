@@ -63,6 +63,16 @@ export const stages = {
       db: { x: 520, y: 185 },
     },
   },
+  balancer: {
+    nodes: ["users", "lb", "app", "app2", "app3"],
+    layout: {
+      users: { x: 110, y: 322 },
+      lb: { x: 225, y: 200 },
+      app: { x: 420, y: 85, badge: { x: 102, y: 0 } },
+      app2: { x: 420, y: 200, badge: { x: 102, y: 0 } },
+      app3: { x: 420, y: 315, badge: { x: 102, y: 0 } },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -657,4 +667,46 @@ export const presets: Record<FlowMode, Preset> = {
       { id: "p95", value: 90, unit: "ms", health: "ok" },
     ],
   },
+  ...balancerPresets(),
 };
+
+/** Load balancing: one preset per mode, server 2 down where it matters. */
+function balancerPresets(): Record<
+  | "pinned"
+  | "roundrobin"
+  | "uneven"
+  | "leastconn"
+  | "blackhole"
+  | "health"
+  | "bypath",
+  Preset
+> {
+  const all: NodeId[] = ["users", "lb", "app", "app2", "app3"];
+  const busy = (a: number, b: number, c: number): MetricValue[] => [
+    { id: "busy1", value: a, unit: "%", health: health.cpu(a) },
+    { id: "busy2", value: b, unit: "%", health: health.cpu(b) },
+    { id: "busy3", value: c, unit: "%", health: health.cpu(c) },
+  ];
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    down?: NodeId[],
+  ): Preset => ({
+    stage: "balancer",
+    state: { visible: all, mode, down },
+    metrics,
+  });
+  return {
+    pinned: at("pinned", busy(96, 2, 2)),
+    roundrobin: at("roundrobin", busy(38, 38, 38)),
+    uneven: at("uneven", busy(45, 93, 44)),
+    leastconn: at("leastconn", busy(60, 62, 59)),
+    blackhole: at(
+      "blackhole",
+      [...busy(40, 0, 40), { id: "errors", value: 33, unit: "%" }],
+      ["app2"],
+    ),
+    health: at("health", busy(57, 0, 57), ["app2"]),
+    bypath: at("bypath", busy(35, 35, 70)),
+  };
+}

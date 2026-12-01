@@ -24,8 +24,10 @@ export const metricIds = [
   "servers",
   "storageYear",
   "bandwidth",
+  "busy1",
   "busy2",
   "busy3",
+  "errors",
   "capacity",
   "cost",
   "uptime",
@@ -53,7 +55,7 @@ export interface MetricValue {
  */
 export const loadMetrics: Partial<Record<NodeId, readonly MetricId[]>> = {
   db: ["dbCpu"],
-  app: ["busy"],
+  app: ["busy1", "busy"],
   app2: ["busy2", "busy"],
   app3: ["busy3", "busy"],
 };

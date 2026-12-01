@@ -52,6 +52,18 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
   [throughputModes, throughputNodes],
   [napkinModes, napkinNodes],
   [["single", "spread"], fleetNodes],
+  [
+    [
+      "pinned",
+      "roundrobin",
+      "uneven",
+      "leastconn",
+      "blackhole",
+      "health",
+      "bypath",
+    ],
+    ["users", "lb", "app", "app2", "app3"],
+  ],
 ];
 /** The stage each mode is drawn on: the lesson that uses it. */
 const geometryFor = (mode: FlowMode) =>
@@ -389,5 +401,47 @@ describe("vertical and horizontal scaling", () => {
     const links = linksUsed("spread", 1, ["app2"]);
     expect(links.has("app2|lb")).toBe(false);
     expect(links.has("app3|lb")).toBe(true);
+  });
+});
+
+describe("load balancing", () => {
+  const sent = (mode: FlowMode, r: number, down: NodeId[] = []) =>
+    programs[mode]
+      .flatMap((e) => e.emit(ctx({ random: () => r, down: new Set(down) })))
+      .flatMap(legsOf);
+  const heavyOn = (mode: FlowMode) =>
+    new Set(
+      [0.01, 0.1, 0.2].flatMap((r) =>
+        sent(mode, r)
+          .filter((l) => l.durationMs > 1000 && l.from.node === l.to.node)
+          .map((l) => l.from.node),
+      ),
+    );
+
+  it("piles slow requests on one server in turn, and spreads them by least connections", () => {
+    expect(heavyOn("uneven")).toEqual(new Set(["app2"]));
+    expect(heavyOn("leastconn").size).toBe(3);
+  });
+
+  it("fails requests sent to a dead server that is still in rotation", () => {
+    const legs = sent("blackhole", 0.5, ["app2"]);
+    expect(legs.at(-1)?.packet).toBe("error");
+  });
+
+  it("probes every server and stops sending traffic to one that fails", () => {
+    const probes = programs.health[1]?.emit(ctx({ down: new Set(["app2"]) }));
+    expect(probes).toHaveLength(3);
+    const failed = probes?.[1]?.legs ?? [];
+    expect(failed.some((l) => l.packet === "error")).toBe(true);
+    const requests = sent("health", 0.5, ["app2"]).filter(
+      (l) => l.packet === "request",
+    );
+    expect(requests.some((l) => l.to.node === "app2")).toBe(false);
+  });
+
+  it("sends uploads to their own server by path", () => {
+    const upload = sent("bypath", 0.1);
+    expect(upload.some((l) => l.to.node === "app3")).toBe(true);
+    expect(sent("bypath", 0.9).some((l) => l.to.node === "app3")).toBe(false);
   });
 });

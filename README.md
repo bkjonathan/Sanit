@@ -221,7 +221,8 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   `photoapp`: API calls along the top (users → app → database), photos along the bottom
   (users → CDN → object storage). Later sections keep their programs in
   `src/lib/scene/programs/<section>.ts`, built from the helpers in `flow-kit.ts` (`trip` for a
-  request out along a path and back, `failLegs`, `pick`, `up`). Scaling adds `single` and `spread`.
+  request out along a path and back, `failLegs`, `pick`, `up`); each file lists its modes at the
+  top, grouped by lesson, and each mode has a preset on the dev route.
   A step's `down` nodes are drawn greyed with a red cross; flows route around them (or fail on
   them), and so do the links and reduced-motion arrows. Its `big` nodes are drawn larger.
 - **Links and legend:** a dashed link is drawn only while both ends are visible and the step's mode
@@ -245,7 +246,7 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   so far. A step's `extras.servers` above 1 draws the app server as a stack with "× n" on it.
 - **Load badges** (`LoadBadge.tsx`): a node listed in `loadMetrics` (`metrics.ts`) gets a live
   meter whenever the step has one of its metrics: database CPU on `db`, server busy on `app`, and
-  on `app2`/`app3` their own `busy2`/`busy3`, else the shared `busy`. Above 70 %
+  on `app`/`app2`/`app3` their own `busy1`/`busy2`/`busy3`, else the shared `busy`. Above 70 %
   the bar turns red and the node gets `data-hot`. To add one: draw it there (theme tokens only), give it a
   placement in `geometry.ts`, and add its name to `scene.nodes` in both dictionaries.
 - `/en/dev/scene` (dev server only) runs every mode on its lesson's stage, with the hit rate and
