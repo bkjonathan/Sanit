@@ -62,6 +62,7 @@ export const metricIds = [
   "downtime",
   "rejected",
   "calls",
+  "diagnose",
   "capacity",
   "cost",
   "uptime",

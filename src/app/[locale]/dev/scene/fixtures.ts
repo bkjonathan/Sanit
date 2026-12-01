@@ -295,6 +295,17 @@ export const stages = {
       cache: { x: 255, y: 70 },
     },
   },
+  telemetry: {
+    nodes: ["users", "app", "svc", "svc2", "db", "monitor"],
+    layout: {
+      users: { x: 95, y: 322 },
+      app: { x: 215, y: 210 },
+      svc: { x: 360, y: 130 },
+      svc2: { x: 520, y: 200 },
+      db: { x: 360, y: 20 },
+      monitor: { x: 470, y: 340 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -910,6 +921,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...zonePresets(),
   ...limitPresets(),
   ...retryPresets(),
+  ...telemetryPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1700,5 +1712,38 @@ function retryPresets(): Record<
       "svc3",
       "cache",
     ]),
+  };
+}
+
+/** Observability: a request path with one slow service, and telemetry flowing out. */
+function telemetryPresets(): Record<
+  "blind" | "logs" | "metricsflow" | "tracing",
+  Preset
+> {
+  const tiles = (p95: number, minutes: number): MetricValue[] => [
+    { id: "p95", value: p95, unit: "ms", health: health.p95(p95) },
+    { id: "diagnose", value: minutes, unit: "min" },
+  ];
+  const path: NodeId[] = ["users", "app", "svc", "svc2", "db"];
+  const names = {
+    app: { en: "API", my: "API" },
+    svc: { en: "Orders", my: "Orders" },
+    svc2: { en: "Payments", my: "Payments" },
+  };
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    visible: NodeId[],
+  ): Preset => ({
+    stage: "telemetry",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    blind: at("blind", tiles(2100, 120), path),
+    logs: at("logs", tiles(2100, 45), [...path, "monitor"]),
+    metricsflow: at("metricsflow", tiles(2100, 15), [...path, "monitor"]),
+    tracing: at("tracing", tiles(2100, 3), [...path, "monitor"]),
   };
 }

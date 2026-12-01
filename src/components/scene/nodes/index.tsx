@@ -760,6 +760,21 @@ function Service({ label }: NodeProps) {
   );
 }
 
+/** Observability backend: a prism with a small chart, where telemetry lands. */
+function Monitor({ label }: NodeProps) {
+  const ink = "var(--node-net-ink)";
+  return (
+    <g>
+      <HexPrism rx={42} ry={24} depth={20} palette={tokens("net")} />
+      <g fill="none" stroke={ink} strokeWidth={1.3} strokeLinejoin="round">
+        <rect x={-10} y={-22} width={20} height={13} rx={1.5} />
+        <path d="M-7 -12l4 -4 3 2 5 -5" />
+      </g>
+      <Label text={label} y={3} fill={ink} size={9.5} />
+    </g>
+  );
+}
+
 /** Another app server in a fleet: the same prism, never drawn as a stack. */
 function AppCopy({ label }: NodeProps) {
   return <App label={label} />;
@@ -783,6 +798,7 @@ export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
     svc: Service,
     svc2: Service,
     svc3: Service,
+    monitor: Monitor,
     cache: Cache,
     db: Db,
     store: Store,

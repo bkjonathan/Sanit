@@ -27,6 +27,7 @@ export const nodeIds = [
   "svc",
   "svc2",
   "svc3",
+  "monitor",
   "store",
   "replica",
   "replica2",
@@ -215,6 +216,8 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     badge: p(0, 60),
     radius: 44,
   },
+  // Where logs, metrics and traces go: dashboards and alerts.
+  monitor: { at: p(520, 340), ports: {}, tag: p(0, -50), radius: 42 },
   // The hash ring: a track on the ground that servers sit on.
   ring: { at: p(330, 215), ports: {}, tag: p(0, 0), radius: 150 },
   // Data stores drawn as labelled cylinders. Lessons place them.
@@ -339,6 +342,11 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["users", "app2"],
   ["crawler", "lb"],
   ["lb", "cache"],
+  ["svc", "svc2"],
+  ["svc", "db"],
+  ["app", "monitor"],
+  ["svc", "monitor"],
+  ["svc2", "monitor"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

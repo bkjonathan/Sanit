@@ -174,6 +174,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "svc", "svc2", "svc3", "cache"],
   ],
   [
+    ["blind", "logs", "metricsflow", "tracing"],
+    ["users", "app", "svc", "svc2", "db", "monitor"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1077,5 +1081,29 @@ describe("timeouts and retries", () => {
     const fb = legs("fallback");
     expect(fb.some((l) => l.to.node === "cache")).toBe(true);
     expect(fb.at(-1)?.packet).toBe("response");
+  });
+});
+
+describe("observability", () => {
+  const legs = (mode: FlowMode, i = 0) =>
+    (programs[mode][i]?.emit(ctx()) ?? []).flatMap(legsOf);
+  const reporters = (mode: FlowMode, i = 0) =>
+    new Set(
+      legs(mode, i)
+        .filter((l) => l.to.node === "monitor")
+        .map((l) => l.from.node),
+    );
+
+  it("sends nothing to the backend without telemetry", () => {
+    expect(reporters("blind").size).toBe(0);
+  });
+
+  it("collects a span from every service on the path for a trace", () => {
+    expect(reporters("tracing")).toEqual(new Set(["app", "svc", "svc2"]));
+  });
+
+  it("holds the request longest at the slow service", () => {
+    const holds = legs("blind").filter((l) => l.from.node === l.to.node);
+    expect(holds[0]?.from.node).toBe("svc2");
   });
 });

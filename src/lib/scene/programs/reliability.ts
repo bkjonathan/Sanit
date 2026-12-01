@@ -34,6 +34,11 @@ export const reliabilityModes = [
   "jitter",
   "breaker",
   "fallback",
+  // observability
+  "blind",
+  "logs",
+  "metricsflow",
+  "tracing",
 ] as const;
 export type ReliabilityMode = (typeof reliabilityModes)[number];
 
@@ -268,6 +273,58 @@ const fallback = () =>
     link("cache", "app", "response", 220),
   ]);
 
+// ---- observability ---------------------------------------------------------------------
+//
+// users → API (app) → Orders (svc, with its db) → Payments (svc2), which is
+// slow. Telemetry goes to the observability backend (monitor).
+
+/** The request path, with Payments holding it up. */
+const pathLegs = (): FlowLeg[] => [
+  link("users", "app", "request", 420),
+  link("app", "svc", "request", 320),
+  link("svc", "db", "request", 260),
+  link("db", "svc", "response", 260),
+  link("svc", "svc2", "request", 320),
+  hold({ node: "svc2", dy: -12 }, "request", 1300),
+  link("svc2", "svc", "response", 320),
+  link("svc", "app", "response", 320),
+  link("app", "users", "response", 420),
+];
+
+const request = () => flow(pathLegs());
+
+/** Each service writes a log line for the request. */
+const logLines = () =>
+  (["app", "svc", "svc2"] as NodeId[]).map((node, i) =>
+    flow([link(node, "monitor", "fill", 600, sq)], 400 + i * 500),
+  );
+
+/** Every few seconds each service sends its counters and timings: small and steady. */
+const scrape = () =>
+  (["app", "svc", "svc2"] as NodeId[]).map((node) =>
+    flow([link(node, "monitor", "lookup", 700)]),
+  );
+
+/** A traced request: each hop reports a span with the same trace ID; Payments' span is long. */
+const traced = () => [
+  request(),
+  ...(["app", "svc", "svc2"] as NodeId[]).map((node, i) =>
+    flow(
+      [
+        {
+          from: { node, dy: -14 },
+          to: { node, dy: -14 },
+          packet: "handshake",
+          durationMs: node === "svc2" ? 1300 : 400,
+          shape: "ring",
+        },
+        link(node, "monitor", "handshake", 600),
+      ],
+      [300, 800, 1300][i],
+    ),
+  ),
+];
+
 export const reliabilityPrograms: Record<ReliabilityMode, Emitter[]> = {
   chain: [every(150, (ctx) => [chain(ctx)])],
   redundant: [every(130, (ctx) => [redundant(ctx)]), every(700, sync)],
@@ -302,4 +359,8 @@ export const reliabilityPrograms: Record<ReliabilityMode, Emitter[]> = {
   jitter: [every(900, (ctx) => [jittered(ctx)])],
   breaker: [every(220, () => [breakerOpen()]), every(2600, () => [probe()])],
   fallback: [every(900, () => [fallback()])],
+  blind: [every(700, () => [request()])],
+  logs: [every(900, () => [request(), ...logLines()])],
+  metricsflow: [every(700, () => [request()]), every(1500, scrape)],
+  tracing: [every(1500, traced)],
 };
