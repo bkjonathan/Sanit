@@ -26,7 +26,10 @@ describe("buildSearchIndex", () => {
 
   it("uses the requested language and strips highlight marks", () => {
     expect(my.every((e) => e.href.startsWith("/my/"))).toBe(true);
-    expect(my.find((e) => e.kind === "step")?.text).toContain("database");
+    const cachingStep = my.find(
+      (e) => e.kind === "step" && e.href.startsWith("/my/lessons/caching/"),
+    );
+    expect(cachingStep?.text).toContain("database");
     expect([...en, ...my].some((e) => e.text.includes("**"))).toBe(false);
   });
 });
