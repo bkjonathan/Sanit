@@ -504,7 +504,7 @@ export const stages = {
       app: { x: 360, y: 170 },
       app2: { x: 330, y: 40 },
       cache: { x: 520, y: 40 },
-      db: { x: 565, y: 175 },
+      db: { x: 530, y: 185 },
       queue: { x: 440, y: 300 },
       worker: { x: 590, y: 300 },
     },
@@ -2445,7 +2445,7 @@ function chatPresets(): Record<
     app: { en: "Gateway 1", my: "Gateway 1" },
     app2: { en: "Gateway 2", my: "Gateway 2" },
     cache: { en: "Sessions", my: "Sessions" },
-    db: { en: "messages db", my: "messages db" },
+    db: { en: "messages", my: "messages" },
     queue: { en: "push", my: "push" },
     worker: { en: "Notifier", my: "Notifier" },
   };
