@@ -3,6 +3,8 @@
  * the extension ("<section>/<slug>"). Add new lessons here; a unit test
  * fails if a file in this folder is missing from the list.
  */
+
+import sqlNosql from "./data-storage/sql-nosql";
 import latencyThroughput from "./foundations/latency-throughput";
 import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
@@ -21,4 +23,5 @@ export const lessonFiles: Record<string, unknown> = {
   "scaling/stateless-services": statelessServices,
   "scaling/caching": caching,
   "scaling/content-delivery": contentDelivery,
+  "data-storage/sql-nosql": sqlNosql,
 };
