@@ -37,6 +37,9 @@ export const metricIds = [
   "filesRead",
   "lostWrites",
   "lag",
+  "s1",
+  "s2",
+  "s3",
   "capacity",
   "cost",
   "uptime",
@@ -67,6 +70,9 @@ export const loadMetrics: Partial<Record<NodeId, readonly MetricId[]>> = {
   app: ["busy1", "busy"],
   app2: ["busy2", "busy"],
   app3: ["busy3", "busy"],
+  shard: ["s1"],
+  shard2: ["s2"],
+  shard3: ["s3"],
 };
 
 /** The metric value driving a node's load, if the step sets one. */

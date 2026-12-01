@@ -88,6 +88,17 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "db", "replica", "replica2"],
   ],
   [
+    [
+      "writesonly",
+      "shardbykey",
+      "hotshard",
+      "scatter",
+      "crossshard",
+      "reshard",
+    ],
+    ["users", "app", "db", "shard", "shard2", "shard3"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -613,5 +624,32 @@ describe("replication", () => {
     expect(legs("failover", 0.1).some((l) => l.to.node === "replica")).toBe(
       true,
     );
+  });
+});
+
+describe("sharding", () => {
+  const legs = (mode: FlowMode, r: number, i = 0) =>
+    (programs[mode][i]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+  const shardsHit = (mode: FlowMode, r: number, i = 0) =>
+    new Set(
+      legs(mode, r, i)
+        .filter((l) => l.from.node === "app" && l.to.node.startsWith("shard"))
+        .map((l) => l.to.node),
+    );
+
+  it("sends each request to the one shard that owns its key", () => {
+    expect(shardsHit("shardbykey", 0.2).size).toBe(1);
+    expect(shardsHit("shardbykey", 0.2)).not.toEqual(
+      shardsHit("shardbykey", 0.8),
+    );
+  });
+
+  it("asks every shard when the query has no shard key", () => {
+    expect(shardsHit("scatter", 0.3, 1)).toEqual(new Set(["shard", "shard2"]));
+  });
+
+  it("copies rows to a new shard", () => {
+    const moves = legs("reshard", 0.5, 1);
+    expect(moves.every((l) => l.to.node === "shard3")).toBe(true);
   });
 });

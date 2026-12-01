@@ -136,6 +136,17 @@ export const stages = {
       replica2: { x: 420, y: 320 },
     },
   },
+  shards: {
+    nodes: ["users", "app", "db", "shard", "shard2", "shard3"],
+    layout: {
+      users: { x: 100, y: 322 },
+      app: { x: 235, y: 215 },
+      db: { x: 450, y: 120 },
+      shard: { x: 450, y: 105 },
+      shard2: { x: 545, y: 230 },
+      shard3: { x: 445, y: 330 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -737,6 +748,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...indexPresets(),
   ...enginePresets(),
   ...replicaPresets(),
+  ...shardPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -988,5 +1000,49 @@ function replicaPresets(): Record<
     readyourwrites: at("readyourwrites", tiles(40, 2200)),
     syncrepl: at("syncrepl", tiles(38, 0)),
     failover: at("failover", tiles(0, 300), ["db"]),
+  };
+}
+
+/** Sharding: one primary, then two shards, then a third joining. */
+function shardPresets(): Record<
+  | "writesonly"
+  | "shardbykey"
+  | "hotshard"
+  | "scatter"
+  | "crossshard"
+  | "reshard",
+  Preset
+> {
+  const load = (id: "s1" | "s2" | "s3", v: number): MetricValue => ({
+    id,
+    value: v,
+    unit: "%",
+    health: health.cpu(v),
+  });
+  const two: NodeId[] = ["users", "app", "shard", "shard2"];
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    visible = two,
+  ): Preset => ({
+    stage: "shards",
+    state: { visible, mode },
+    metrics,
+  });
+  return {
+    writesonly: at(
+      "writesonly",
+      [{ id: "dbCpu", value: 95, unit: "%", health: "bad" }],
+      ["users", "app", "db"],
+    ),
+    shardbykey: at("shardbykey", [load("s1", 48), load("s2", 50)]),
+    hotshard: at("hotshard", [load("s1", 20), load("s2", 96)]),
+    scatter: at("scatter", [load("s1", 55), load("s2", 57)]),
+    crossshard: at("crossshard", [load("s1", 50), load("s2", 52)]),
+    reshard: at(
+      "reshard",
+      [load("s1", 45), load("s2", 46), load("s3", 30)],
+      [...two, "shard3"],
+    ),
   };
 }

@@ -40,6 +40,13 @@ export const dataModes = [
   "readyourwrites",
   "syncrepl",
   "failover",
+  // sharding
+  "writesonly",
+  "shardbykey",
+  "hotshard",
+  "scatter",
+  "crossshard",
+  "reshard",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -290,6 +297,80 @@ const promoted = (ctx: FlowContext) => {
   return [readFrom(r < 0.6 ? "replica2" : "replica")];
 };
 
+// ---- sharding --------------------------------------------------------------------
+//
+// The app routes each request to the shard that owns its key.
+
+/** A write (or a read) that goes to one store and back. */
+const keyed = (store: NodeId, write: boolean, slowMs = 300) =>
+  write
+    ? flow([
+        link("users", "app", "fill", 480, { shape: "square" }),
+        link("app", store, "fill", 300, { shape: "square" }),
+        link(store, "app", "response", slowMs),
+        link("app", "users", "response", 480),
+      ])
+    : page([
+        link("app", store, "request", 300),
+        link(store, "app", "response", slowMs),
+      ]);
+
+/** Everything on one primary, mostly writes. */
+const writesOnly = (ctx: FlowContext) =>
+  keyed("db", ctx.random() < 0.7, dbLegMs(ctx.dbLoad) * 0.5);
+
+/** The key picks the shard. `shards` lists the shards in use. */
+const byKey = (shards: NodeId[]) => (ctx: FlowContext) => {
+  const shard = pick(shards, ctx.random());
+  return keyed(shard, ctx.random() < 0.6);
+};
+
+/** Most traffic lands on one shard: the newest range, or a celebrity's key. */
+const hotShard = (ctx: FlowContext) => {
+  const r = ctx.random();
+  return keyed(r < 0.8 ? "shard2" : "shard", r < 0.5, r < 0.8 ? 900 : 300);
+};
+
+/** No shard key: ask every shard, wait for the slowest, merge. */
+const scatter = (ctx: FlowContext) => {
+  const slow = ctx.random() < 0.5 ? "shard" : "shard2";
+  return flow([
+    link("users", "app", "request", 480),
+    link("app", "shard", "request", 300, {
+      fork: flow([
+        link("app", "shard2", "request", 300),
+        link("shard2", "app", "response", slow === "shard2" ? 1100 : 300),
+      ]),
+    }),
+    link("shard", "app", "response", slow === "shard" ? 1100 : 300),
+    hold({ node: "app", dx: -20, dy: -32 }, "response", 300),
+    link("app", "users", "response", 480),
+  ]);
+};
+
+/** One order touches two users on two shards: both must commit, or neither. */
+const crossShard = () =>
+  flow([
+    link("users", "app", "fill", 480, { shape: "square" }),
+    link("app", "shard", "handshake", 300, {
+      fork: flow([
+        link("app", "shard2", "handshake", 300),
+        link("shard2", "app", "handshake", 300),
+        link("app", "shard2", "fill", 300, { shape: "square" }),
+      ]),
+    }),
+    link("shard", "app", "handshake", 300),
+    link("app", "shard", "fill", 300, { shape: "square" }),
+    link("shard", "app", "response", 300),
+    link("app", "users", "response", 480),
+  ]);
+
+/** A new shard joins: rows whose key now maps to it are copied over. */
+const moveRows = () => [
+  flow([link("shard", "shard3", "fill", 1200, { shape: "square" })]),
+  flow([link("shard2", "shard3", "fill", 1200, { shape: "square" })], 400),
+];
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -313,4 +394,19 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
   readyourwrites: [every(130, readYourWrites)],
   syncrepl: [every(150, readReplicas), every(700, (ctx) => [syncWrite(ctx)])],
   failover: [every(130, promoted)],
+  writesonly: [every(110, (ctx) => [writesOnly(ctx)])],
+  shardbykey: [every(110, (ctx) => [byKey(["shard", "shard2"])(ctx)])],
+  hotshard: [every(110, (ctx) => [hotShard(ctx)])],
+  scatter: [
+    every(140, (ctx) => [byKey(["shard", "shard2"])(ctx)]),
+    every(900, (ctx) => [scatter(ctx)]),
+  ],
+  crossshard: [
+    every(140, (ctx) => [byKey(["shard", "shard2"])(ctx)]),
+    every(1100, () => [crossShard()]),
+  ],
+  reshard: [
+    every(110, (ctx) => [byKey(["shard", "shard2", "shard3"])(ctx)]),
+    every(700, moveRows),
+  ],
 };
