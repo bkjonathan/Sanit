@@ -521,4 +521,60 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "What is the main risk of scaling up to one very big server?",
+        my: "Server ကြီးကြီး တစ်လုံးတည်းကို scale up လုပ်ရင် အဓိက အန္တရာယ် ဘာလဲ?",
+      },
+      choices: [
+        { en: "It's too fast", my: "အရမ်းမြန်လို့" },
+        {
+          en: "It's still a single point of failure, with a ceiling",
+          my: "Single point of failure ဖြစ်နေဆဲ၊ အမြင့်ဆုံး ကန့်သတ်ချက်လည်း ရှိ",
+        },
+        { en: "It can't run databases", my: "Database run လို့ မရ" },
+        { en: "It needs a load balancer", my: "Load balancer လိုလို့" },
+      ],
+      answer: 1,
+      why: {
+        en: "A bigger machine is simple, but it tops out, gets very expensive near the top, and one crash takes everything down.",
+        my: "စက်ကြီးကြီးက ရိုးရှင်းတယ်၊ ဒါပေမဲ့ အမြင့်ဆုံး ရှိတယ်၊ ထိပ်နားမှာ အရမ်းဈေးကြီးတယ်၊ crash တစ်ခါက အားလုံးကို ချတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Peak traffic needs 4 servers. With N+1, how many do you run?",
+        my: "Peak traffic အတွက် server 4 လုံး လိုတယ်။ N+1 နဲ့ဆို ဘယ်နှလုံး run မလဲ?",
+      },
+      choices: [
+        { en: "5", my: "5" },
+        { en: "4", my: "4" },
+        { en: "8", my: "8" },
+        { en: "1", my: "1" },
+      ],
+      answer: 0,
+      why: {
+        en: "One spare means losing any server still leaves enough capacity for the peak.",
+        my: "အပို တစ်လုံး ရှိရင် ဘယ် server ပဲ ပျောက်ပျောက် peak အတွက် capacity လုံလောက်နေဆဲ။",
+      },
+    },
+    {
+      prompt: {
+        en: "After adding app servers, pages are still slow. What is the likely next bottleneck?",
+        my: "App server တွေ ထပ်ထည့်ပြီးတော့လည်း page တွေ နှေးနေဆဲ။ နောက်ထပ် bottleneck ဘာဖြစ်နိုင်လဲ?",
+      },
+      choices: [
+        { en: "The load balancer's colour", my: "Load balancer ရဲ့ အရောင်" },
+        { en: "DNS", my: "DNS" },
+        { en: "The users' keyboards", my: "User တွေရဲ့ keyboard" },
+        { en: "The shared database", my: "မျှသုံးတဲ့ database" },
+      ],
+      answer: 3,
+      why: {
+        en: "Every app server talks to the same database, so scaling the app tier moves the pressure there.",
+        my: "App server တိုင်းက database တစ်ခုတည်းကို ပြောတော့ app tier ကို scale လုပ်ရင် ဖိအားက အဲ့ဒီကို ရွှေ့သွားတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

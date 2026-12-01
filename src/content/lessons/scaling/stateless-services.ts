@@ -468,4 +468,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Users get logged out whenever the balancer sends them to a different server. Why?",
+        my: "Balancer က တခြား server ဆီ ပို့တိုင်း user တွေ logout ဖြစ်သွားတယ်။ ဘာကြောင့်လဲ?",
+      },
+      choices: [
+        { en: "Too many cookies", my: "Cookie များလွန်းလို့" },
+        { en: "The database is down", my: "Database ကျနေလို့" },
+        { en: "TLS expired", my: "TLS သက်တမ်းကုန်လို့" },
+        {
+          en: "Sessions live in one server's memory",
+          my: "Session တွေက server တစ်လုံးရဲ့ memory ထဲ နေလို့",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "State kept on one server is invisible to the others. Move sessions to a shared store or signed tokens.",
+        my: "Server တစ်လုံးပေါ်က state ကို တခြားတွေ မမြင်ရဘူး။ Session တွေကို shared store ဒါမှမဟုတ် signed token ဆီ ရွှေ့ပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "Where should uploaded files go so any server can serve them?",
+        my: "ဘယ် server ကမဆို ပေးနိုင်အောင် upload လုပ်တဲ့ file တွေ ဘယ်မှာ ထားသင့်လဲ?",
+      },
+      choices: [
+        { en: "The server's local disk", my: "Server ရဲ့ local disk" },
+        { en: "In a cookie", my: "Cookie ထဲ" },
+        {
+          en: "Object storage, named by unique IDs",
+          my: "Unique ID နဲ့ နာမည်ပေးထားတဲ့ object storage",
+        },
+        { en: "In the load balancer", my: "Load balancer ထဲ" },
+      ],
+      answer: 2,
+      why: {
+        en: "Local files vanish with the server and can't be seen by others. Object storage is shared and durable.",
+        my: "Local file တွေ server နဲ့အတူ ပျောက်ပြီး တခြားတွေ မမြင်ရဘူး။ Object storage က မျှသုံးလို့ရပြီး ကြာရှည်ခံတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Which of these may a stateless server still keep locally?",
+        my: "Stateless server က ဒါတွေထဲက ဘာကို local မှာ ထားလို့ ရသေးလဲ?",
+      },
+      choices: [
+        { en: "A cache it can rebuild", my: "ပြန်တည်ဆောက်လို့ရတဲ့ cache" },
+        {
+          en: "The only copy of a shopping cart",
+          my: "Shopping cart ရဲ့ တစ်ခုတည်းသော copy",
+        },
+        { en: "Uploaded photos", my: "Upload လုပ်ထားတဲ့ ဓာတ်ပုံ" },
+        { en: "Login sessions", my: "Login session" },
+      ],
+      answer: 0,
+      why: {
+        en: "Anything the server can rebuild is fine: caches, connection pools, config. Anything a later request depends on is not.",
+        my: "Server ပြန်တည်ဆောက်နိုင်တာ ဘာမဆို ရတယ် — cache၊ connection pool၊ config။ နောက် request က မှီခိုတာ ဆိုရင် မရဘူး။",
+      },
+    },
+  ],
 } satisfies LessonInput;

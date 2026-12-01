@@ -577,4 +577,60 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A service handles 200 requests/s and each takes 50 ms. By Little's law, how many are in flight on average?",
+        my: "Service တစ်ခုက တစ်စက္ကန့် request 200 ကိုင်ပြီး တစ်ခုချင်း 50 ms ကြာတယ်။ Little's law အရ ပျမ်းမျှ in flight ဘယ်နှခု ရှိလဲ?",
+      },
+      choices: [
+        { en: "4", my: "4" },
+        { en: "250", my: "250" },
+        { en: "10", my: "10" },
+        { en: "10,000", my: "10,000" },
+      ],
+      answer: 2,
+      why: {
+        en: "In flight = throughput × latency = 200/s × 0.05 s = 10. Use it to size worker pools and connection pools.",
+        my: "In flight = throughput × latency = 200/s × 0.05 s = 10။ Worker pool နဲ့ connection pool size သတ်မှတ်ဖို့ သုံးပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "A server at 60% busy is fine. Why does it get much slower at 95%?",
+        my: "60% busy ဆိုရင် server က အဆင်ပြေတယ်။ 95% မှာ ဘာလို့ အများကြီး နှေးသွားလဲ?",
+      },
+      choices: [
+        { en: "The CPU overheats", my: "CPU အပူလွန်လို့" },
+        { en: "It doesn't; latency stays flat", my: "မနှေးဘူး၊ latency အတူတူပဲ" },
+        { en: "Requests get bigger", my: "Request တွေ ပိုကြီးလာလို့" },
+        {
+          en: "Queues form and the wait grows explosively near 100%",
+          my: "Queue ဖြစ်လာပြီး 100% နားမှာ စောင့်ချိန် ပေါက်ကွဲသလို တက်လို့",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Near full utilisation, any burst has to wait behind others, and the waiting time climbs steeply. Keep headroom.",
+        my: "အပြည့်နီးပါး သုံးနေရင် burst တိုင်း တခြားတွေနောက်မှာ စောင့်ရပြီး စောင့်ချိန် မတ်မတ် တက်တယ်။ Headroom ချန်ထားပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "A page calls 20 services in parallel; each is slow 1% of the time. Roughly how often is the page slow?",
+        my: "Page တစ်ခုက service 20 ကို တစ်ပြိုင်နက် ခေါ်တယ်၊ တစ်ခုချင်း 1% အချိန် နှေးတယ်။ Page က ဘယ်လောက် ခဏခဏ နှေးလဲ?",
+      },
+      choices: [
+        { en: "1% of the time", my: "1%" },
+        { en: "Always", my: "အမြဲ" },
+        { en: "Never", my: "ဘယ်တော့မှ" },
+        { en: "About 18% of the time", my: "18% လောက်" },
+      ],
+      answer: 3,
+      why: {
+        en: "The page waits for the slowest call: 1 − 0.99²⁰ ≈ 18%. Fan-out makes the tail everyone's problem.",
+        my: "Page က အနှေးဆုံး call ကို စောင့်တယ် — 1 − 0.99²⁰ ≈ 18%။ Fan-out က tail ကို လူတိုင်းရဲ့ ပြဿနာ ဖြစ်စေတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

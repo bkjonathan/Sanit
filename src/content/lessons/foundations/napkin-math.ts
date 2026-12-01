@@ -518,4 +518,60 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "An app gets 8 million requests a day. What's a good quick estimate for the peak per second?",
+        my: "App တစ်ခု တစ်ရက် request 8 သန်း ရတယ်။ Peak တစ်စက္ကန့်အတွက် မြန်မြန် ခန့်မှန်းချက် ဘာလဲ?",
+      },
+      choices: [
+        { en: "About 160", my: "160 လောက်" },
+        { en: "About 8", my: "8 လောက်" },
+        { en: "About 8,000", my: "8,000 လောက်" },
+        { en: "About 80,000", my: "80,000 လောက်" },
+      ],
+      answer: 0,
+      why: {
+        en: "Divide by 100,000 seconds a day (≈ 80/s average), then double for the peak: about 160/s.",
+        my: "တစ်ရက် စက္ကန့် 100,000 နဲ့ စား (ပျမ်းမျှ ≈ 80/s)၊ peak အတွက် နှစ်ဆ — 160/s လောက်။",
+      },
+    },
+    {
+      prompt: {
+        en: "One server handles 500 req/s flat out. The peak is 2,000 req/s. How many servers?",
+        my: "Server တစ်လုံးက အပြည့် 500 req/s ကိုင်နိုင်တယ်။ Peak က 2,000 req/s။ Server ဘယ်နှလုံး လိုလဲ?",
+      },
+      choices: [
+        {
+          en: "About 6, so each runs near 70% busy",
+          my: "6 လောက်၊ တစ်လုံးချင်း 70% busy နားမှာ run အောင်",
+        },
+        { en: "4", my: "4" },
+        { en: "1", my: "1" },
+        { en: "40", my: "40" },
+      ],
+      answer: 0,
+      why: {
+        en: "Plan for about 70% busy: 2,000 ÷ (500 × 0.7) ≈ 6. Four would run at 100%, where queues explode.",
+        my: "70% busy လောက်ကို plan လုပ်ပါ — 2,000 ÷ (500 × 0.7) ≈ 6။ လေးလုံးဆို 100% မှာ run ပြီး queue တွေ ပေါက်ကွဲမယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Your estimate says 2 Gbps of video but you meant 2 GB per second. What went wrong?",
+        my: "Estimate က video 2 Gbps လို့ ပြတယ်၊ ဒါပေမဲ့ တကယ် ဆိုလိုတာ တစ်စက္ကန့် 2 GB။ ဘာမှားလဲ?",
+      },
+      choices: [
+        { en: "Bits vs bytes: it's off by 8×", my: "Bit နဲ့ byte — 8 ဆ ကွာတယ်" },
+        { en: "Average vs peak", my: "ပျမ်းမျှ နဲ့ peak" },
+        { en: "Nothing; they're the same", my: "ဘာမှ မမှား၊ အတူတူပဲ" },
+        { en: "Replication copies", my: "Replication copy" },
+      ],
+      answer: 0,
+      why: {
+        en: "Network speeds are in bits, storage in bytes: 2 GB/s is 16 Gbps. Always check bits vs bytes, average vs peak, and copies.",
+        my: "Network speed က bit နဲ့၊ storage က byte နဲ့ — 2 GB/s က 16 Gbps။ Bit နဲ့ byte၊ ပျမ်းမျှ နဲ့ peak၊ copy တွေကို အမြဲ စစ်ပါ။",
+      },
+    },
+  ],
 } satisfies LessonInput;

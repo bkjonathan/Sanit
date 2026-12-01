@@ -488,4 +488,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "You deploy a new app.js but users keep the old one for a day. What's the cleanest fix?",
+        my: "app.js အသစ် deploy လုပ်တယ်၊ ဒါပေမဲ့ user တွေ တစ်ရက်လုံး အဟောင်းကို ရနေတယ်။ အသန့်ရှင်းဆုံး ဖြေရှင်းနည်း ဘာလဲ?",
+      },
+      choices: [
+        { en: "Turn off the CDN", my: "CDN ပိတ်" },
+        {
+          en: "Give changed files new names (fingerprints)",
+          my: "ပြောင်းတဲ့ file တွေကို နာမည်အသစ် (fingerprint) ပေး",
+        },
+        { en: "Ask users to clear caches", my: "User တွေကို cache ရှင်းခိုင်း" },
+        {
+          en: "Set max-age to a year on the HTML",
+          my: "HTML ပေါ်မှာ max-age တစ်နှစ် ထား",
+        },
+      ],
+      answer: 1,
+      why: {
+        en: "A new name is a new URL, so every edge fetches it fresh, and old files can be cached forever.",
+        my: "နာမည်အသစ်က URL အသစ်ပဲ၊ ဒါကြောင့် edge တိုင်း အသစ် ယူတယ်၊ file ဟောင်းတွေကိုလည်း အမြဲ cache လုပ်ထားလို့ ရတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Which Cache-Control value lets browsers cache a response but stops shared CDNs from keeping it?",
+        my: "Browser က cache လုပ်ခွင့်ရပြီး shared CDN တွေ မသိမ်းစေတဲ့ Cache-Control value က ဘာလဲ?",
+      },
+      choices: [
+        { en: "public", my: "public" },
+        { en: "immutable", my: "immutable" },
+        { en: "s-maxage=600", my: "s-maxage=600" },
+        { en: "private", my: "private" },
+      ],
+      answer: 3,
+      why: {
+        en: "private means only the user's own browser may store it, which is what personal pages need.",
+        my: "private ဆိုတာ user ကိုယ်ပိုင် browser ပဲ သိမ်းခွင့်ရှိတယ်၊ ကိုယ်ပိုင် page တွေ လိုတာ အဲ့ဒါပဲ။",
+      },
+    },
+    {
+      prompt: {
+        en: "Can a CDN help a page that is different for every user and can't be cached?",
+        my: "User တိုင်းအတွက် မတူပြီး cache မလုပ်နိုင်တဲ့ page ကို CDN က ကူညီနိုင်လား?",
+      },
+      choices: [
+        { en: "No, never", my: "မရဘူး၊ ဘယ်တော့မှ" },
+        { en: "Only for images", my: "ဓာတ်ပုံအတွက်ပဲ" },
+        {
+          en: "Yes: handshakes end at the nearby edge, which keeps warm connections to the origin",
+          my: "ရတယ် — handshake က နီးတဲ့ edge မှာ ပြီးပြီး edge က origin ဆီ connection နွေးနွေး ထားတယ်",
+        },
+        { en: "Only if the page is static", my: "Page က static ဆိုမှ" },
+      ],
+      answer: 2,
+      why: {
+        en: "The slow setup round trips happen over the short hop to the edge; the long hop reuses an open connection.",
+        my: "နှေးတဲ့ setup round trip တွေက edge ဆီ တိုတဲ့ ခုန်ကူးမှာ ဖြစ်တယ်၊ ရှည်တဲ့ ခုန်ကူးက ဖွင့်ထားပြီးသား connection ကို ပြန်သုံးတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

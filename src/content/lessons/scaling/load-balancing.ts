@@ -535,4 +535,57 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Some requests take 10 ms and some take 2 s. Which algorithm spreads load better?",
+        my: "Request တချို့ 10 ms၊ တချို့ 2 s ကြာတယ်။ ဘယ် algorithm က load ကို ပိုကောင်းကောင်း ဖြန့်လဲ?",
+      },
+      choices: [
+        { en: "Round robin", my: "Round robin" },
+        { en: "Alphabetical", my: "အက္ခရာစဉ်" },
+        { en: "Least connections", my: "Least connections" },
+        { en: "Random by user name", my: "User name နဲ့ random" },
+      ],
+      answer: 2,
+      why: {
+        en: "Round robin assumes equal work. Least connections sends new requests to the server with the fewest still running.",
+        my: "Round robin က အလုပ် တူတယ်လို့ ယူဆတယ်။ Least connections က request အသစ်ကို run နေတာ အနည်းဆုံး server ဆီ ပို့တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "How does a load balancer know to stop sending traffic to a crashed server?",
+        my: "Crash ဖြစ်နေတဲ့ server ဆီ traffic မပို့တော့ဖို့ load balancer က ဘယ်လို သိလဲ?",
+      },
+      choices: [
+        { en: "Users email it", my: "User တွေ email ပို့" },
+        { en: "Health checks", my: "Health check" },
+        { en: "Sticky sessions", my: "Sticky session" },
+        { en: "It doesn't", my: "မသိဘူး" },
+      ],
+      answer: 1,
+      why: {
+        en: "The balancer probes each server; failing ones leave the pool and return once they pass again.",
+        my: "Balancer က server တစ်ခုချင်းကို စစ်တယ်၊ fail တာတွေ pool ထဲက ထွက်ပြီး ပြန် pass ရင် ပြန်ဝင်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "You need to route /api to one pool and /images to another. Which kind of balancer?",
+        my: "/api ကို pool တစ်ခု၊ /images ကို နောက် pool တစ်ခုဆီ route လုပ်ချင်တယ်။ ဘယ်လို balancer လဲ?",
+      },
+      choices: [
+        { en: "Layer 4", my: "Layer 4" },
+        { en: "DNS only", my: "DNS သက်သက်" },
+        { en: "Layer 7", my: "Layer 7" },
+        { en: "Any; they're all the same", my: "ဘာမဆို၊ အတူတူပဲ" },
+      ],
+      answer: 2,
+      why: {
+        en: "Layer 7 reads HTTP, so it can route by path, header or cookie. Layer 4 only sees connections.",
+        my: "Layer 7 က HTTP ကို ဖတ်တော့ path၊ header ဒါမှမဟုတ် cookie နဲ့ route လုပ်နိုင်တယ်။ Layer 4 က connection ကိုပဲ မြင်တယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

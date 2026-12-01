@@ -612,4 +612,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A user is 150 ms round-trip away. Before the first byte of a fresh HTTPS page, how many round trips happen (DNS cached, TLS 1.3)?",
+        my: "User က round-trip 150 ms ဝေးတယ်။ HTTPS page အသစ်ရဲ့ ပထမ byte မတိုင်ခင် round trip ဘယ်နှခါ ဖြစ်လဲ (DNS cache ထဲရှိ၊ TLS 1.3)?",
+      },
+      choices: [
+        { en: "One", my: "တစ်ခါ" },
+        { en: "None, HTTPS is instant", my: "မရှိ၊ HTTPS က ချက်ချင်း" },
+        { en: "Ten", my: "ဆယ်ခါ" },
+        {
+          en: "Three: TCP, TLS, then the request",
+          my: "သုံးခါ — TCP၊ TLS၊ ပြီးမှ request",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "TCP and TLS 1.3 each cost a round trip, then the request and response take one more: about 450 ms plus server time.",
+        my: "TCP နဲ့ TLS 1.3 က တစ်ခုစီ round trip တစ်ခါ ကုန်တယ်၊ ပြီးရင် request နဲ့ response က နောက်တစ်ခါ — server time အပြင် 450 ms လောက်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Which change usually cuts time to first byte the most for far-away users?",
+        my: "ဝေးတဲ့ user တွေအတွက် time to first byte ကို ပုံမှန်အားဖြင့် အများဆုံး ဘာက လျှော့ပေးလဲ?",
+      },
+      choices: [
+        {
+          en: "Rewriting the server in a faster language",
+          my: "Server ကို ပိုမြန်တဲ့ language နဲ့ ပြန်ရေး",
+        },
+        { en: "An edge server near them", my: "သူတို့နားမှာ edge server" },
+        { en: "A bigger database", my: "Database ပိုကြီး" },
+        { en: "Longer DNS names", my: "DNS name ပိုရှည်" },
+      ],
+      answer: 1,
+      why: {
+        en: "First byte ≈ round trips × round-trip time + server time. Distance usually dominates, and a nearby edge makes the setup round trips short.",
+        my: "ပထမ byte ≈ round trip × round-trip time + server time။ အကွာအဝေးက များသောအားဖြင့် လွှမ်းမိုးတယ်၊ နီးတဲ့ edge က setup round trip တွေကို တိုစေတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why do keep-alive and HTTP/2 make a page with 35 files faster?",
+        my: "Keep-alive နဲ့ HTTP/2 က file 35 ခုပါ page ကို ဘာလို့ ပိုမြန်စေလဲ?",
+      },
+      choices: [
+        { en: "They compress images", my: "ဓာတ်ပုံတွေကို compress လုပ်လို့" },
+        {
+          en: "They reuse one connection instead of new handshakes per file",
+          my: "File တစ်ခုချင်း handshake အသစ် မလုပ်ဘဲ connection တစ်ခုကို ပြန်သုံးလို့",
+        },
+        { en: "They skip DNS forever", my: "DNS ကို အမြဲ ကျော်လို့" },
+        { en: "They make the server CPU faster", my: "Server CPU ကို ပိုမြန်စေလို့" },
+      ],
+      answer: 1,
+      why: {
+        en: "Every new connection pays TCP and TLS round trips. Sharing one connection pays them once.",
+        my: "Connection အသစ်တိုင်း TCP နဲ့ TLS round trip ပေးရတယ်။ Connection တစ်ခုကို မျှသုံးရင် တစ်ခါပဲ ပေးရတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;
