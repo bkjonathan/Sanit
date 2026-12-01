@@ -40,6 +40,7 @@ import authorization from "./security/authorization";
 import encryptionSecrets from "./security/encryption-secrets";
 import ciCd from "./shipping/ci-cd";
 import testing from "./shipping/testing";
+import hldLld from "./whole-systems/hld-lld";
 
 export const lessonFiles: Record<string, unknown> = {
   "foundations/request-journey": requestJourney,
@@ -78,4 +79,5 @@ export const lessonFiles: Record<string, unknown> = {
   "security/encryption-secrets": encryptionSecrets,
   "shipping/testing": testing,
   "shipping/ci-cd": ciCd,
+  "whole-systems/hld-lld": hldLld,
 };
