@@ -504,4 +504,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Why build one artifact and promote it, instead of rebuilding for each environment?",
+        my: "Environment တစ်ခုချင်းအတွက် ပြန် build မလုပ်ဘဲ artifact တစ်ခု build ပြီး promote ဘာလို့ လုပ်လဲ?",
+      },
+      choices: [
+        {
+          en: "What you tested is exactly what you ship",
+          my: "Test လုပ်ခဲ့တာ အတိအကျကို ship လုပ်လို့",
+        },
+        { en: "Builds are expensive to store", my: "Build တွေ သိမ်းရ ဈေးကြီးလို့" },
+        { en: "Environments can't build", my: "Environment တွေ build မလုပ်နိုင်လို့" },
+        { en: "It's required by law", my: "ဥပဒေက လိုအပ်လို့" },
+      ],
+      answer: 0,
+      why: {
+        en: "Rebuilding can pull different dependencies or settings. An immutable artifact removes that whole class of surprise.",
+        my: "ပြန် build ရင် dependency ဒါမှမဟုတ် setting မတူတာ ယူမိနိုင်တယ်။ ပြောင်းမရတဲ့ artifact က အဲ့လို အံ့အားသင့်မှု အမျိုးအစား တစ်ခုလုံးကို ဖယ်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "A canary gets 5% of traffic and its error rate doubles. What should happen?",
+        my: "Canary က traffic 5% ရပြီး error rate နှစ်ဆ တက်တယ်။ ဘာဖြစ်သင့်လဲ?",
+      },
+      choices: [
+        { en: "Restart the database", my: "Database restart" },
+        { en: "Push it to 100% quickly", my: "100% ကို မြန်မြန် တွန်း" },
+        { en: "Wait a week", my: "တစ်ပတ် စောင့်" },
+        { en: "Automatic rollback", my: "Automatic rollback" },
+      ],
+      answer: 3,
+      why: {
+        en: "The point of a canary is a small blast radius plus a fast, automatic way back.",
+        my: "Canary ရဲ့ ရည်ရွယ်ချက်က ထိခိုက်မှု အကွာအဝေး သေးသေးနဲ့ မြန်ပြီး အလိုအလျောက် ပြန်လှည့်နိုင်တာပဲ။",
+      },
+    },
+    {
+      prompt: {
+        en: "You need to rename a column without downtime. What's the safe pattern?",
+        my: "Downtime မရှိဘဲ column တစ်ခု နာမည်ပြောင်းရမယ်။ လုံခြုံတဲ့ pattern က ဘာလဲ?",
+      },
+      choices: [
+        {
+          en: "Use a feature flag on the database",
+          my: "Database ပေါ်မှာ feature flag သုံး",
+        },
+        { en: "Rename it during the deploy", my: "Deploy လုပ်တုန်း နာမည်ပြောင်း" },
+        { en: "Stop all traffic", my: "Traffic အားလုံး ရပ်" },
+        {
+          en: "Expand and contract: add the new column, write both, backfill, switch reads, then drop the old",
+          my: "Expand and contract — column အသစ် ထည့်၊ နှစ်ခုလုံး ရေး၊ backfill၊ read ပြောင်း၊ ပြီးမှ အဟောင်း ဖျက်",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "During a rolling deploy old and new code run together, so every step must work with both versions.",
+        my: "Rolling deploy လုပ်နေတုန်း code ဟောင်းနဲ့ အသစ် အတူ run တော့ အဆင့်တိုင်း version နှစ်ခုလုံးနဲ့ အလုပ်လုပ်ရမယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

@@ -481,4 +481,69 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Gateway 1 receives Alice's message for Bob. How does it find Bob?",
+        my: "Gateway 1 က Bob အတွက် Alice ရဲ့ message ကို လက်ခံတယ်။ Bob ကို ဘယ်လို ရှာလဲ?",
+      },
+      choices: [
+        { en: "It emails Bob", my: "Bob ကို email ပို့" },
+        { en: "It asks every gateway", my: "Gateway တိုင်းကို မေး" },
+        { en: "Bob polls every gateway", my: "Bob က gateway တိုင်းကို poll" },
+        {
+          en: "It looks Bob up in a session registry that maps users to gateways",
+          my: "User ကို gateway နဲ့ တွဲမှတ်ထားတဲ့ session registry ထဲမှာ Bob ကို ရှာ",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Each gateway registers its connected users with an expiry refreshed by heartbeats; senders look recipients up there.",
+        my: "Gateway တစ်ခုချင်းက ချိတ်ထားတဲ့ user တွေကို heartbeat နဲ့ သက်တမ်းတိုးတဲ့ expiry နဲ့ register လုပ်တယ်၊ ပို့သူတွေက လက်ခံသူကို အဲ့မှာ ရှာတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Phone and server clocks disagree. What keeps messages in order within a chat?",
+        my: "ဖုန်းနဲ့ server နာရီတွေ မတူကြဘူး။ Chat တစ်ခုအတွင်း message တွေကို ဘာက အစဉ်တကျ ထားလဲ?",
+      },
+      choices: [
+        { en: "Message length", my: "Message အရှည်" },
+        { en: "The phone's timestamp", my: "ဖုန်းရဲ့ timestamp" },
+        { en: "Alphabetical order", my: "အက္ခရာစဉ်" },
+        {
+          en: "A sequence number per chat, assigned by the server",
+          my: "Server ပေးတဲ့ chat တစ်ခုချင်းရဲ့ sequence number",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "One increasing sequence per chat gives a single order, and lets clients fetch everything after the last one they saw.",
+        my: "Chat တစ်ခုကို တက်သွားတဲ့ sequence တစ်ခုက အစဉ် တစ်ခုတည်း ပေးပြီး client တွေကို မြင်ခဲ့တဲ့ နောက်ဆုံးဟာ နောက်က အားလုံးကို ယူနိုင်စေတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Bob's phone is off. How does Alice's message still reach him?",
+        my: "Bob ရဲ့ ဖုန်း ပိတ်ထားတယ်။ Alice ရဲ့ message က သူ့ဆီ ဘယ်လို ရောက်မလဲ?",
+      },
+      choices: [
+        { en: "Alice must resend later", my: "Alice က နောက်မှ ပြန်ပို့ရမယ်" },
+        { en: "It's lost", my: "ပျောက်သွားတယ်" },
+        {
+          en: "It's stored first; a push notification hints, and Bob's app syncs on reconnect",
+          my: "အရင် သိမ်းထားတယ်၊ push notification က hint ပေးပြီး Bob ရဲ့ app က ပြန်ချိတ်ရင် sync",
+        },
+        {
+          en: "The gateway holds it in memory for a week",
+          my: "Gateway က memory ထဲ တစ်ပတ် ကိုင်ထား",
+        },
+      ],
+      answer: 2,
+      why: {
+        en: "Storage is the source of truth; the notification only tells Bob there's something to fetch.",
+        my: "Storage က အမှန်တရား source ပဲ၊ notification က ယူစရာ ရှိတယ် ဆိုတာကိုပဲ Bob ကို ပြောတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

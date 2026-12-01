@@ -503,4 +503,69 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Why use 302 rather than 301 for short-link redirects?",
+        my: "Short link redirect အတွက် 301 မဟုတ်ဘဲ 302 ဘာလို့ သုံးလဲ?",
+      },
+      choices: [
+        { en: "302 is faster", my: "302 က ပိုမြန်လို့" },
+        {
+          en: "Browsers don't cache 302s, so every click reaches you for counting",
+          my: "Browser တွေ 302 ကို cache မလုပ်တော့ click တိုင်း ရေတွက်ဖို့ ကိုယ့်ဆီ ရောက်လို့",
+        },
+        { en: "301 is deprecated", my: "301 က deprecated ဖြစ်လို့" },
+        { en: "302 hides the target URL", my: "302 က target URL ကို ဝှက်လို့" },
+      ],
+      answer: 1,
+      why: {
+        en: "301 lets browsers skip you on repeat visits: cheaper, but you lose counts and the ability to change the target.",
+        my: "301 ဆိုရင် ထပ်လာတဲ့ visit တွေမှာ browser က ကိုယ့်ကို ကျော်တယ် — ဈေးပေါ်ပေမဲ့ count နဲ့ target ပြောင်းနိုင်စွမ်း ဆုံးရှုံးတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "How do many servers create unique short codes without asking a central counter for every link?",
+        my: "Server အများကြီးက link တိုင်းအတွက် central counter ကို မမေးဘဲ unique short code ဘယ်လို ထုတ်လဲ?",
+      },
+      choices: [
+        { en: "The current timestamp", my: "လက်ရှိ timestamp" },
+        { en: "Random 3-letter codes", my: "Random စာလုံး 3 လုံး code" },
+        {
+          en: "The long URL's first 7 characters",
+          my: "URL အရှည်ရဲ့ ရှေ့ စာလုံး 7 လုံး",
+        },
+        {
+          en: "Each takes a block of IDs from a range service and encodes them in base62",
+          my: "တစ်ခုချင်း range service ကနေ ID block ယူပြီး base62 နဲ့ encode",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "One network call per block of 10,000 IDs. Unique numbers give unique codes with no collision checks.",
+        my: "ID 10,000 block တစ်ခုကို network call တစ်ခါ။ Unique number တွေက ထပ်မထပ် စစ်စရာ မလိုဘဲ unique code ပေးတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why send click events through a queue instead of updating a counter during the redirect?",
+        my: "Redirect လုပ်တုန်း counter ကို update မလုပ်ဘဲ click event တွေကို queue ကနေ ဘာလို့ ပို့လဲ?",
+      },
+      choices: [
+        { en: "Queues are free", my: "Queue တွေ အလကား" },
+        {
+          en: "It keeps the redirect fast; analytics can lag without hurting users",
+          my: "Redirect ကို မြန်နေစေတယ်၊ analytics နောက်ကျလည်း user တွေ မထိခိုက်",
+        },
+        { en: "Counters can't count", my: "Counter တွေ ရေတွက် မနိုင်" },
+        { en: "It's required for 302", my: "302 အတွက် လိုအပ်လို့" },
+      ],
+      answer: 1,
+      why: {
+        en: "Ten thousand counter writes a second inside redirects would load the database on the hot path.",
+        my: "Redirect ထဲမှာ တစ်စက္ကန့် counter write တစ်သောင်းက hot path ပေါ်မှာ database ကို ဝန်ပိစေမယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

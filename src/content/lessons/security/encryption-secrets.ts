@@ -422,4 +422,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Traffic between your own services stays inside the data centre. Should it be encrypted?",
+        my: "ကိုယ့် service တွေကြား traffic က data centre အတွင်းမှာပဲ ရှိတယ်။ Encrypt လုပ်သင့်လား?",
+      },
+      choices: [
+        { en: "Only on weekends", my: "စနေ တနင်္ဂနွေမှပဲ" },
+        { en: "No, inside is safe", my: "မလုပ်ပါနဲ့၊ အတွင်းက လုံခြုံတယ်" },
+        {
+          en: "Yes, with mutual TLS: no plain hop inside",
+          my: "လုပ်သင့်တယ်၊ mutual TLS နဲ့ — အတွင်းမှာ plain hop မရှိ",
+        },
+        { en: "Only for images", my: "ဓာတ်ပုံအတွက်ပဲ" },
+      ],
+      answer: 2,
+      why: {
+        en: "Attackers who get inside read plain traffic easily. mTLS encrypts it and proves which service is calling.",
+        my: "အတွင်း ရောက်လာတဲ့ attacker တွေက plain traffic ကို လွယ်လွယ် ဖတ်တယ်။ mTLS က encrypt လုပ်ပြီး ဘယ် service ခေါ်နေလဲ သက်သေပြတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "What is envelope encryption?",
+        my: "Envelope encryption ဆိုတာ ဘာလဲ?",
+      },
+      choices: [
+        {
+          en: "Data is encrypted with a data key, which is itself encrypted by a master key in a KMS",
+          my: "Data ကို data key နဲ့ encrypt၊ အဲ့ data key ကို KMS ထဲက master key က encrypt",
+        },
+        { en: "Emailing keys in envelopes", my: "Key တွေကို စာအိတ်ထဲ email ပို့" },
+        {
+          en: "Encrypting twice with the same key",
+          my: "Key တူတူနဲ့ နှစ်ခါ encrypt",
+        },
+        { en: "Zipping files", my: "File တွေ zip" },
+      ],
+      answer: 0,
+      why: {
+        en: "The master key never leaves the KMS, and rotating it means re-wrapping small data keys, not re-encrypting all data.",
+        my: "Master key က KMS ကနေ ဘယ်တော့မှ မထွက်ဘူး၊ rotate လုပ်တာက data အားလုံး ပြန် encrypt မဟုတ်ဘဲ data key သေးသေးတွေကို ပြန်ထုပ်ရုံပဲ။",
+      },
+    },
+    {
+      prompt: {
+        en: "A database password was committed to a public repo. What's the first thing to do?",
+        my: "Database password တစ်ခု public repo ထဲ commit ဖြစ်သွားတယ်။ ပထမဆုံး ဘာလုပ်မလဲ?",
+      },
+      choices: [
+        { en: "Nothing", my: "ဘာမှ" },
+        { en: "Delete the commit and hope", my: "Commit ဖျက်ပြီး မျှော်လင့်" },
+        { en: "Make the repo private", my: "Repo ကို private လုပ်" },
+        { en: "Rotate the secret immediately", my: "Secret ကို ချက်ချင်း rotate" },
+      ],
+      answer: 3,
+      why: {
+        en: "Assume it's already been copied. Rotate it, then clean history and add secret scanning to stop the next one.",
+        my: "Copy ကူးပြီးသားလို့ ယူဆပါ။ Rotate လုပ်၊ ပြီးရင် history ရှင်းပြီး နောက်တစ်ခါ မဖြစ်အောင် secret scanning ထည့်ပါ။",
+      },
+    },
+  ],
 } satisfies LessonInput;

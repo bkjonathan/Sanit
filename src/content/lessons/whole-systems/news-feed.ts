@@ -480,4 +480,75 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "What is fan-out on write?",
+        my: "Fan-out on write ဆိုတာ ဘာလဲ?",
+      },
+      choices: [
+        {
+          en: "Building each feed when it's opened",
+          my: "Feed ဖွင့်တဲ့အခါမှ တည်ဆောက်",
+        },
+        {
+          en: "When someone posts, push the post's id into each follower's cached feed",
+          my: "တစ်ယောက်ယောက် post တင်ရင် follower တစ်ယောက်ချင်းရဲ့ cache ထဲက feed ထဲ post id ကို ထည့်",
+        },
+        {
+          en: "Writing posts to many databases",
+          my: "Post တွေကို database အများကြီးဆီ ရေး",
+        },
+        { en: "Sending emails to followers", my: "Follower တွေဆီ email ပို့" },
+      ],
+      answer: 1,
+      why: {
+        en: "The work moves to the background at write time, so reading a feed becomes one cache read.",
+        my: "အလုပ်က write အချိန်မှာ နောက်ကွယ်ကို ရွှေ့သွားတော့ feed ဖတ်တာ cache read တစ်ခါ ဖြစ်သွားတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "A user with 50 million followers posts. Why is pure fan-out on write a problem?",
+        my: "Follower သန်း ၅၀ ရှိတဲ့ user တစ်ယောက် post တင်တယ်။ Fan-out on write သက်သက်က ဘာလို့ ပြဿနာလဲ?",
+      },
+      choices: [
+        {
+          en: "It means 50 million writes for one post, taking minutes",
+          my: "Post တစ်ခုအတွက် write သန်း ၅၀၊ မိနစ်ချီ ကြာ",
+        },
+        { en: "Celebrities can't post", my: "Celebrity တွေ post မတင်နိုင်" },
+        { en: "Followers can't read", my: "Follower တွေ မဖတ်နိုင်" },
+        { en: "It isn't a problem", my: "ပြဿနာ မဟုတ်" },
+      ],
+      answer: 0,
+      why: {
+        en: "The hybrid skips fan-out for huge accounts and merges their recent posts in at read time.",
+        my: "Hybrid က account ကြီးတွေအတွက် fan-out ကို ကျော်ပြီး သူတို့ post အသစ်တွေကို read အချိန်မှာ ပေါင်းထည့်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why use cursor pagination rather than page numbers for a feed?",
+        my: "Feed အတွက် page number မဟုတ်ဘဲ cursor pagination ဘာလို့ သုံးလဲ?",
+      },
+      choices: [
+        {
+          en: "Page numbers are deprecated",
+          my: "Page number က deprecated ဖြစ်လို့",
+        },
+        { en: "Cursors are shorter", my: "Cursor က ပိုတိုလို့" },
+        {
+          en: "New posts at the top don't shift or repeat what you've already seen",
+          my: "ထိပ်မှာ post အသစ်တွေ ရောက်လာလည်း ကြည့်ပြီးသားတွေ ရွှေ့မသွား၊ ထပ်မလာ",
+        },
+        { en: "It hides old posts", my: "Post ဟောင်းတွေကို ဝှက်လို့" },
+      ],
+      answer: 2,
+      why: {
+        en: "The cursor marks the last item seen, so the next page starts exactly after it, whatever arrived since.",
+        my: "Cursor က မြင်ခဲ့တဲ့ နောက်ဆုံး item ကို မှတ်ထားတော့ နောက် page က ဘာရောက်လာလာ အဲ့နောက်ကနေ အတိအကျ စတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

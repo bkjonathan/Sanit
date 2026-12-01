@@ -485,4 +485,69 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "How should passwords be stored?",
+        my: "Password တွေကို ဘယ်လို သိမ်းသင့်လဲ?",
+      },
+      choices: [
+        { en: "As SHA-256 hashes", my: "SHA-256 hash" },
+        { en: "Encrypted with one key", my: "Key တစ်ခုနဲ့ encrypt" },
+        {
+          en: "As slow, salted hashes such as argon2id or bcrypt",
+          my: "argon2id ဒါမှမဟုတ် bcrypt လို နှေးပြီး salt ပါ hash",
+        },
+        {
+          en: "In plain text, in a safe database",
+          my: "လုံခြုံတဲ့ database ထဲ plain text",
+        },
+      ],
+      answer: 2,
+      why: {
+        en: "Slow hashes make guessing leaked hashes expensive; salts stop one guess cracking every matching password.",
+        my: "နှေးတဲ့ hash တွေက ပေါက်ကြားတဲ့ hash တွေကို ခန့်မှန်းတာကို ဈေးကြီးစေတယ်၊ salt က ခန့်မှန်းချက် တစ်ခုက တူတဲ့ password အားလုံးကို မဖောက်နိုင်အောင် တားတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Attackers try leaked email/password pairs from other sites. What helps most?",
+        my: "Attacker တွေက တခြား site တွေက ပေါက်ကြားတဲ့ email/password တွဲတွေကို စမ်းတယ်။ ဘာက အများဆုံး ကူညီလဲ?",
+      },
+      choices: [
+        { en: "Hiding the login page", my: "Login page ကို ဝှက်" },
+        { en: "Longer session cookies", my: "Session cookie ပိုရှည်" },
+        {
+          en: "MFA, plus rate limits and breached-password checks",
+          my: "MFA နဲ့ rate limit၊ ပေါက်ကြားပြီးသား password စစ်ဆေးမှု",
+        },
+        { en: "Changing the font", my: "Font ပြောင်း" },
+      ],
+      answer: 2,
+      why: {
+        en: "Credential stuffing uses correct passwords, so a second factor is what stops it; limits and breach checks slow it down.",
+        my: "Credential stuffing က password မှန်တွေ သုံးတော့ ဒုတိယ factor က တားတာ၊ limit နဲ့ breach check က နှေးစေတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why are passkeys stronger than passwords?",
+        my: "Passkey တွေက password ထက် ဘာလို့ ပိုခိုင်လဲ?",
+      },
+      choices: [
+        { en: "They expire every day", my: "နေ့တိုင်း expire ဖြစ်လို့" },
+        { en: "They're longer passwords", my: "Password ပိုရှည်လို့" },
+        { en: "They're stored on the server", my: "Server ပေါ်မှာ သိမ်းလို့" },
+        {
+          en: "The private key never leaves the device and is bound to the real site",
+          my: "Private key က device ကနေ ဘယ်တော့မှ မထွက်ဘဲ site အစစ်နဲ့ ချည်ထားလို့",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "The server only holds a public key, so there's nothing to leak, and a fake site can't get a valid signature.",
+        my: "Server မှာ public key ပဲ ရှိတော့ ပေါက်ကြားစရာ မရှိဘူး၊ site အတုက မှန်ကန်တဲ့ signature မရနိုင်ဘူး။",
+      },
+    },
+  ],
 } satisfies LessonInput;

@@ -435,4 +435,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "What shape should a healthy test suite have?",
+        my: "ကျန်းမာတဲ့ test suite က ဘယ်လို ပုံစံ ရှိသင့်လဲ?",
+      },
+      choices: [
+        { en: "Only end-to-end tests", my: "End-to-end test ပဲ" },
+        {
+          en: "Many unit tests, fewer integration tests, a handful of end-to-end tests",
+          my: "Unit test အများကြီး၊ integration test နည်းနည်း၊ end-to-end test လက်တစ်ဆုပ်",
+        },
+        { en: "Equal numbers of each", my: "အမျိုးအစားတိုင်း အရေအတွက် တူ" },
+        {
+          en: "No tests; test in production",
+          my: "Test မရှိ၊ production မှာ test",
+        },
+      ],
+      answer: 1,
+      why: {
+        en: "Fast, precise tests at the bottom; slow, broad ones at the top, few enough to stay reliable.",
+        my: "အောက်ခြေမှာ မြန်ပြီး တိကျတဲ့ test တွေ၊ ထိပ်မှာ နှေးပြီး ကျယ်တဲ့ test တွေ၊ စိတ်ချရလောက်အောင် နည်းနည်းပဲ။",
+      },
+    },
+    {
+      prompt: {
+        en: "Your service calls a payment provider. How should integration tests handle it?",
+        my: "Service က payment provider ကို ခေါ်တယ်။ Integration test တွေက ဘယ်လို ကိုင်သင့်လဲ?",
+      },
+      choices: [
+        { en: "Test only in production", my: "Production မှာပဲ test" },
+        { en: "Charge real cards", my: "Card အစစ် ဖြတ်" },
+        { en: "Skip the payment code", my: "Payment code ကို ကျော်" },
+        {
+          en: "Use a fake, kept honest by contract tests",
+          my: "Contract test နဲ့ ရိုးသားအောင် ထိန်းထားတဲ့ fake သုံး",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Use real dependencies you own, and fake ones you don't; contract tests catch the fake drifting from reality.",
+        my: "ကိုယ်ပိုင်တဲ့ dependency အစစ်တွေ သုံးပြီး မပိုင်တာတွေကို fake လုပ်ပါ၊ contract test က fake အစစ်နဲ့ ကွဲလာတာကို ဖမ်းတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "A test fails one run in twenty for no clear reason. What should you do?",
+        my: "Test တစ်ခုက ထင်ရှားတဲ့ အကြောင်းမရှိဘဲ run နှစ်ဆယ်မှာ တစ်ခါ fail တယ်။ ဘာလုပ်သင့်လဲ?",
+      },
+      choices: [
+        { en: "Fix it or delete it", my: "ပြင် ဒါမှမဟုတ် ဖျက်" },
+        { en: "Retry it until it passes", my: "Pass မချင်း retry" },
+        { en: "Ignore it", my: "လျစ်လျူရှု" },
+        { en: "Add more like it", my: "အဲ့လိုမျိုး ထပ်ထည့်" },
+      ],
+      answer: 0,
+      why: {
+        en: "Flaky tests teach people to ignore red builds, which hides the real failures.",
+        my: "Flaky test တွေက build နီတာကို လျစ်လျူရှုဖို့ လူတွေကို သင်ပေးတယ်၊ ဒါက တကယ့် failure တွေကို ဖုံးတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

@@ -49,6 +49,14 @@ describe("lesson files", () => {
     expect(() => listLessons()).not.toThrow();
     expect(listLessons().map((l) => l.slug)).toContain("caching");
   });
+
+  it("each have practice questions", () => {
+    for (const lesson of listLessons()) {
+      expect(lesson.practice?.length ?? 0, lesson.slug).toBeGreaterThanOrEqual(
+        3,
+      );
+    }
+  });
 });
 
 describe("course map", () => {

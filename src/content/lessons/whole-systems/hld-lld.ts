@@ -485,4 +485,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "In a design review, what should come before drawing any boxes?",
+        my: "Design review မှာ box တစ်ခုမှ မဆွဲခင် ဘာလာသင့်လဲ?",
+      },
+      choices: [
+        { en: "Picking a cloud provider", my: "Cloud provider ရွေး" },
+        { en: "Choosing Kafka", my: "Kafka ရွေး" },
+        {
+          en: "Requirements, estimates, the API and the data model",
+          my: "Requirement၊ estimate၊ API နဲ့ data model",
+        },
+        { en: "Naming the microservices", my: "Microservice တွေ နာမည်ပေး" },
+      ],
+      answer: 2,
+      why: {
+        en: "Boxes should answer requirements and numbers. Without them, every box is a guess.",
+        my: "Box တွေက requirement နဲ့ ကိန်းဂဏန်းတွေကို ဖြေရမယ်။ အဲ့တွေ မရှိရင် box တိုင်းက ခန့်မှန်းချက်ပဲ။",
+      },
+    },
+    {
+      prompt: {
+        en: "Which is a non-functional requirement?",
+        my: "ဘယ်ဟာက non-functional requirement လဲ?",
+      },
+      choices: [
+        { en: "Restaurants can edit menus", my: "ဆိုင်တွေ menu ပြင်နိုင်" },
+        { en: "Users can place an order", my: "User တွေ order တင်နိုင်" },
+        { en: "Users can track the courier", my: "User တွေ courier ကို track နိုင်" },
+        { en: "Menus load in under 200 ms", my: "Menu တွေ 200 ms အောက် load" },
+      ],
+      answer: 3,
+      why: {
+        en: "Functional requirements say what users can do; non-functional ones say how well: latency, durability, availability.",
+        my: "Functional requirement က user တွေ ဘာလုပ်နိုင်လဲ ပြောတယ်၊ non-functional က ဘယ်လောက် ကောင်းကောင်းလဲ — latency၊ durability၊ availability။",
+      },
+    },
+    {
+      prompt: {
+        en: "What does an architecture decision record (ADR) capture?",
+        my: "Architecture decision record (ADR) က ဘာကို မှတ်တမ်းတင်လဲ?",
+      },
+      choices: [
+        { en: "Server passwords", my: "Server password" },
+        {
+          en: "The context, the decision, rejected alternatives and when to revisit",
+          my: "Context၊ ဆုံးဖြတ်ချက်၊ ငြင်းခဲ့တဲ့ အခြားနည်းတွေ နဲ့ ဘယ်အချိန် ပြန်စဉ်းစားမလဲ",
+        },
+        { en: "Meeting attendance", my: "အစည်းအဝေး တက်ရောက်မှု" },
+        { en: "Every line of code", my: "Code line တိုင်း" },
+      ],
+      answer: 1,
+      why: {
+        en: "People forget why things are the way they are. A short ADR next to the code keeps the reasoning.",
+        my: "ဘာကြောင့် ဒီလို ဖြစ်နေလဲ ဆိုတာ လူတွေ မေ့တယ်။ Code ဘေးက ADR တိုတိုလေးက အကြောင်းပြချက်ကို ထိန်းထားတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

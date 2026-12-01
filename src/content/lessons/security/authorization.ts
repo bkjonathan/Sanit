@@ -455,4 +455,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "GET /invoices/1042 returns someone else's invoice if you change the number. What's the bug?",
+        my: "Number ပြောင်းလိုက်ရင် GET /invoices/1042 က တခြားသူ invoice ကို ပြန်ပေးတယ်။ Bug က ဘာလဲ?",
+      },
+      choices: [
+        {
+          en: "An insecure direct object reference: the query isn't scoped to the caller",
+          my: "Insecure direct object reference — query ကို caller နဲ့ ကန့်သတ်မထား",
+        },
+        { en: "Slow database", my: "Database နှေး" },
+        { en: "Missing HTTPS", my: "HTTPS မပါ" },
+        { en: "Too many invoices", my: "Invoice များလွန်း" },
+      ],
+      answer: 0,
+      why: {
+        en: "Look records up within what the caller owns, and return 404 for anything else so IDs reveal nothing.",
+        my: "Caller ပိုင်တာထဲမှာပဲ record တွေ ရှာပြီး တခြားဟာ မှန်သမျှ 404 ပြန်ပါ၊ ID တွေက ဘာမှ မဖော်ပြအောင်။",
+      },
+    },
+    {
+      prompt: {
+        en: "The Delete button is hidden for non-admins. Is the endpoint safe?",
+        my: "Admin မဟုတ်သူတွေအတွက် Delete button ကို ဝှက်ထားတယ်။ Endpoint က လုံခြုံလား?",
+      },
+      choices: [
+        { en: "Yes, hidden is enough", my: "လုံခြုံတယ်၊ ဝှက်ထားရင် လုံလောက်" },
+        {
+          en: "No: the server must check on every request",
+          my: "မလုံခြုံဘူး — server က request တိုင်းမှာ စစ်ရမယ်",
+        },
+        { en: "Only on mobile", my: "Mobile မှာပဲ" },
+        { en: "Only with HTTPS", my: "HTTPS နဲ့မှ" },
+      ],
+      answer: 1,
+      why: {
+        en: "Anyone can call the API directly. Authorization belongs on the server, denying by default.",
+        my: "ဘယ်သူမဆို API ကို တိုက်ရိုက် ခေါ်နိုင်တယ်။ Authorization က server ပေါ်မှာ ရှိရမယ်၊ default က ငြင်း။",
+      },
+    },
+    {
+      prompt: {
+        en: '"Editors may edit documents in their own team." Roles alone can\'t express this. What fits?',
+        my: '"Editor တွေက ကိုယ့် team ထဲက document တွေကို ပြင်နိုင်တယ်။" Role သက်သက်နဲ့ မဖော်ပြနိုင်ဘူး။ ဘာကိုက်လဲ?',
+      },
+      choices: [
+        { en: "No checks", my: "စစ်ဆေးမှု မရှိ" },
+        { en: "More roles, one per document", my: "Document တစ်ခုကို role တစ်ခု" },
+        { en: "Hard-coded user IDs", my: "Hard-code လုပ်ထားတဲ့ user ID" },
+        {
+          en: "Attributes or relationships (ABAC / ReBAC), evaluated by a policy engine",
+          my: "Policy engine က စစ်တဲ့ attribute ဒါမှမဟုတ် relationship (ABAC / ReBAC)",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "When rules depend on the data, check attributes or relationships, with the rules kept in one policy engine.",
+        my: "စည်းမျဉ်းတွေ data ပေါ် မူတည်ရင် attribute ဒါမှမဟုတ် relationship ကို စစ်ပါ၊ စည်းမျဉ်းတွေကို policy engine တစ်ခုထဲ ထားပါ။",
+      },
+    },
+  ],
 } satisfies LessonInput;
