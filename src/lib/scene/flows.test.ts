@@ -103,6 +103,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["ring", "app", "db", "shard", "replica", "shard2", "shard3"],
   ],
   [
+    ["autoinc", "dupids", "localid", "idblocks"],
+    ["users", "lb", "app", "app2", "app3", "db", "shard", "shard2"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -684,5 +688,27 @@ describe("consistent hashing", () => {
 
   it("passes a failed server's keys to the next one clockwise", () => {
     expect(ownerOf("ringwalk", 0.3, ["shard2"])).toBe("shard3");
+  });
+});
+
+describe("unique ids", () => {
+  const legs = (mode: FlowMode, i = 0) =>
+    (programs[mode][i]?.emit(ctx()) ?? []).flatMap(legsOf);
+
+  it("asks the one database for every ID with auto-increment", () => {
+    expect(legs("autoinc").some((l) => l.to.node === "db")).toBe(true);
+  });
+
+  it("makes IDs on the server without asking anyone", () => {
+    const write = legs("localid");
+    expect(write.some((l) => l.to.node === "db")).toBe(false);
+    expect(
+      write.some((l) => l.shape === "ring" && l.from.node.startsWith("app")),
+    ).toBe(true);
+  });
+
+  it("fetches a block of IDs only now and then", () => {
+    expect(legs("idblocks").some((l) => l.to.node === "db")).toBe(false);
+    expect(legs("idblocks", 1).some((l) => l.to.node === "db")).toBe(true);
   });
 });

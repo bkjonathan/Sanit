@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGeometry, toPercent } from "./geometry";
+import { createGeometry, defaultEdges, toPercent } from "./geometry";
 
 describe("createGeometry", () => {
   it("resolves ports, tags and captions for the Caching nodes", () => {
@@ -41,5 +41,10 @@ describe("createGeometry", () => {
 
   it("converts stage points to overlay percentages", () => {
     expect(toPercent({ x: 320, y: 210 })).toEqual({ left: "50%", top: "50%" });
+  });
+
+  it("lists each link once", () => {
+    const keys = defaultEdges.map(([a, b]) => [a, b].sort().join("|"));
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

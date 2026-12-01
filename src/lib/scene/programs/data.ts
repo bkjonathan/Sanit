@@ -5,6 +5,7 @@ import {
   dbLegMs,
   type Emitter,
   every,
+  type Flow,
   type FlowContext,
   type FlowLeg,
   flow,
@@ -55,6 +56,11 @@ export const dataModes = [
   "ringadd",
   "vnodes",
   "ringreplicas",
+  // unique ids
+  "autoinc",
+  "dupids",
+  "localid",
+  "idblocks",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -497,6 +503,78 @@ const ringReplicas = (ctx: FlowContext) => {
   ]);
 };
 
+// ---- unique ids ----------------------------------------------------------------
+//
+// Three app servers behind a balancer create orders. IDs come from one
+// database (db), or are made on the servers; rows go to two shards.
+
+const makers: NodeId[] = ["app", "app2", "app3"];
+const idShards: NodeId[] = ["shard", "shard2"];
+
+/** users → balancer → a server, the legs on that server, and back. */
+function create(server: NodeId, legs: FlowLeg[]): Flow {
+  return flow([
+    link("users", "lb", "fill", 420, { shape: "square" }),
+    link("lb", server, "fill", 300, { shape: "square" }),
+    ...legs,
+    link(server, "lb", "response", 300),
+    link("lb", "users", "response", 420),
+  ]);
+}
+
+/** The server makes an ID itself (a quick ring), then writes the row to a shard. */
+const localLegs = (server: NodeId, shard: NodeId): FlowLeg[] => [
+  ring({ node: server, dy: -10 }, "handshake", 220),
+  link(server, shard, "fill", 360, { shape: "square" }),
+  link(shard, server, "response", 320),
+];
+
+/** Every insert goes to the one database, which hands out the next number. */
+const autoInc = (ctx: FlowContext) => {
+  const server = pick(makers, ctx.random());
+  return create(server, [
+    link(server, "db", "fill", 360, { shape: "square" }),
+    link("db", server, "response", dbLegMs(ctx.dbLoad) * 0.4),
+  ]);
+};
+
+/** Two shards each count from 1: a report that reads both finds the same ID twice. */
+const dupIds = (ctx: FlowContext) => {
+  const server = pick(makers, ctx.random());
+  const shard = pick(idShards, ctx.random());
+  return create(server, [
+    link(server, shard, "fill", 360, { shape: "square" }),
+    link(shard, server, "response", 320),
+  ]);
+};
+
+const duplicateFound = () =>
+  flow([
+    link("app", "shard", "request", 360, {
+      fork: flow([
+        link("app", "shard2", "request", 360),
+        link("shard2", "app", "response", 320),
+      ]),
+    }),
+    link("shard", "app", "response", 320),
+    ring({ node: "app", dy: -10 }, "error", 500),
+  ]);
+
+/** IDs made on each server, no coordination: UUIDs or Snowflake-style. */
+const localId = (ctx: FlowContext) => {
+  const server = pick(makers, ctx.random());
+  return create(server, localLegs(server, pick(idShards, ctx.random())));
+};
+
+/** Servers fetch a block of 1,000 IDs now and then, and hand them out locally. */
+const fetchBlock = (ctx: FlowContext) => {
+  const server = pick(makers, ctx.random());
+  return flow([
+    link(server, "db", "handshake", 360),
+    link("db", server, "handshake", 320),
+  ]);
+};
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -544,4 +622,14 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
   ],
   vnodes: [every(200, (ctx) => [virtualNodes(ctx)])],
   ringreplicas: [every(320, (ctx) => [ringReplicas(ctx)])],
+  autoinc: [every(110, (ctx) => [autoInc(ctx)])],
+  dupids: [
+    every(130, (ctx) => [dupIds(ctx)]),
+    every(1600, () => [duplicateFound()]),
+  ],
+  localid: [every(110, (ctx) => [localId(ctx)])],
+  idblocks: [
+    every(110, (ctx) => [localId(ctx)]),
+    every(1500, (ctx) => [fetchBlock(ctx)]),
+  ],
 };

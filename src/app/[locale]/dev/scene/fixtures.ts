@@ -160,6 +160,19 @@ export const stages = {
       shard3: { x: 185, y: 198 },
     },
   },
+  ids: {
+    nodes: ["users", "lb", "app", "app2", "app3", "db", "shard", "shard2"],
+    layout: {
+      users: { x: 100, y: 322 },
+      lb: { x: 190, y: 190 },
+      app: { x: 330, y: 80 },
+      app2: { x: 330, y: 190 },
+      app3: { x: 330, y: 300 },
+      db: { x: 525, y: 95 },
+      shard: { x: 540, y: 210 },
+      shard2: { x: 540, y: 320 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -763,6 +776,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...replicaPresets(),
   ...shardPresets(),
   ...ringPresets(),
+  ...idPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1099,5 +1113,38 @@ function ringPresets(): Record<
     ringadd: at("ringadd", [...three, "replica"], tiles(19, 33)),
     vnodes: at("vnodes", three, tiles(0, 35), { vnodes: true }),
     ringreplicas: at("ringreplicas", three, tiles(0, 50)),
+  };
+}
+
+/** Unique IDs: from one database, clashing across shards, made locally, or in blocks. */
+function idPresets(): Record<
+  "autoinc" | "dupids" | "localid" | "idblocks",
+  Preset
+> {
+  const tiles = (wait: number, bytes: number, dups: number): MetricValue[] => [
+    { id: "idWait", value: wait, unit: "ms" },
+    { id: "idBytes", value: bytes, unit: "B" },
+    { id: "duplicates", value: dups },
+  ];
+  const fleet: NodeId[] = ["users", "lb", "app", "app2", "app3"];
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "ids",
+    state: { visible, mode },
+    metrics,
+    names: { db: { en: "ID source", my: "ID source" } },
+  });
+  return {
+    autoinc: at("autoinc", [...fleet, "db"], tiles(4, 8, 0)),
+    dupids: at("dupids", [...fleet, "shard", "shard2"], tiles(0, 8, 1200)),
+    localid: at("localid", [...fleet, "shard", "shard2"], tiles(0, 8, 0)),
+    idblocks: at(
+      "idblocks",
+      [...fleet, "db", "shard", "shard2"],
+      tiles(0, 8, 0),
+    ),
   };
 }
