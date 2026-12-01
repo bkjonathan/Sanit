@@ -508,4 +508,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Analysts run heavy reports on the production database and checkout slows down. What's the fix?",
+        my: "Analyst တွေ production database ပေါ်မှာ report လေးလေးတွေ run တော့ checkout နှေးသွားတယ်။ ဘယ်လို ပြင်မလဲ?",
+      },
+      choices: [
+        { en: "Add an index for every report", my: "Report တိုင်းအတွက် index ထည့်" },
+        { en: "Run reports at lunch", my: "နေ့လည်စာ အချိန် report run" },
+        {
+          en: "Land data in a data lake and run analytics there",
+          my: "Data ကို data lake ထဲ ချပြီး analytics ကို အဲ့မှာ run",
+        },
+        { en: "Ban reports", my: "Report တွေ ပိတ်" },
+      ],
+      answer: 2,
+      why: {
+        en: "Keep analytics off the production database so it can serve users; process copies of the events elsewhere.",
+        my: "User တွေကို ဆက်ဆောင်ရွက်နိုင်အောင် analytics ကို production database ပေါ်က ဖယ်ပါ၊ event copy တွေကို တခြားမှာ process လုပ်ပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "Fraud must be flagged within seconds of a payment. Batch or stream?",
+        my: "Payment ဖြစ်ပြီး စက္ကန့်ပိုင်းအတွင်း fraud ကို flag လုပ်ရမယ်။ Batch လား stream လား?",
+      },
+      choices: [
+        { en: "Weekly batch", my: "အပတ်စဉ် batch" },
+        { en: "Nightly batch", my: "ညတိုင်း batch" },
+        { en: "Stream", my: "Stream" },
+        { en: "Neither", my: "ဘယ်ဟာမှ" },
+      ],
+      answer: 2,
+      why: {
+        en: "Streams process events as they arrive. Batch is simpler and easy to re-run, but answers come hours later.",
+        my: "Stream က event တွေ ရောက်လာတာနဲ့ process လုပ်တယ်။ Batch က ပိုရိုးရှင်းပြီး ပြန် run ရ လွယ်ပေမဲ့ အဖြေ နာရီချီ နောက်ကျတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Events from phones arrive late and out of order. How does a stream job count clicks per minute correctly?",
+        my: "ဖုန်းတွေက event တွေ နောက်ကျပြီး အစဉ်မကျ ရောက်တယ်။ Stream job က တစ်မိနစ်စာ click ကို ဘယ်လို မှန်မှန် ရေတွက်လဲ?",
+      },
+      choices: [
+        { en: "By arrival time only", my: "ရောက်တဲ့ အချိန်နဲ့ပဲ" },
+        {
+          en: "Windows by event time, with watermarks for late arrivals",
+          my: "Event time နဲ့ window၊ နောက်ကျတာအတွက် watermark",
+        },
+        { en: "It can't", my: "မရေတွက်နိုင်" },
+        {
+          en: "By sorting the whole history each time",
+          my: "အကြိမ်တိုင်း history တစ်ခုလုံး စီ",
+        },
+      ],
+      answer: 1,
+      why: {
+        en: "Event time puts each click in the minute it happened; a watermark says when a window is complete enough to emit.",
+        my: "Event time က click တစ်ခုချင်းကို ဖြစ်တဲ့ မိနစ်ထဲ ထည့်တယ်၊ watermark က window ကို ထုတ်ဖို့ လုံလောက်ပြီလား ပြောတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

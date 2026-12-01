@@ -504,4 +504,60 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A request passes through three parts in a chain, each 99.9% available. Roughly what's the total?",
+        my: "Request တစ်ခုက chain ထဲက အစိတ်အပိုင်း သုံးခုကို ဖြတ်တယ်၊ တစ်ခုချင်း 99.9% available။ စုစုပေါင်း ဘယ်လောက်လဲ?",
+      },
+      choices: [
+        { en: "99.9%", my: "99.9%" },
+        { en: "About 99.7%", my: "99.7% လောက်" },
+        { en: "99.99%", my: "99.99%" },
+        { en: "100%", my: "100%" },
+      ],
+      answer: 1,
+      why: {
+        en: "Availabilities in a chain multiply: 0.999³ ≈ 0.997. Each added dependency lowers the total.",
+        my: "Chain ထဲက availability တွေ မြှောက်တယ် — 0.999³ ≈ 0.997။ Dependency တစ်ခု ထပ်တိုင်း စုစုပေါင်း ကျတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why put replicas in separate availability zones rather than the same rack?",
+        my: "Replica တွေကို rack တူတူမှာ မဟုတ်ဘဲ availability zone သီးခြားတွေမှာ ဘာလို့ ထားလဲ?",
+      },
+      choices: [
+        { en: "It makes writes faster", my: "Write ပိုမြန်လို့" },
+        { en: "Zones are cheaper", my: "Zone တွေ ပိုဈေးပေါ်လို့" },
+        {
+          en: "So they fail independently: one power or network fault can't take all of them",
+          my: "သီးခြား fail ဖြစ်အောင် — ဓာတ်အား ဒါမှမဟုတ် network ချို့ယွင်းမှု တစ်ခုက အားလုံးကို မချနိုင်အောင်",
+        },
+        { en: "For better logging", my: "Logging ပိုကောင်းဖို့" },
+      ],
+      answer: 2,
+      why: {
+        en: "Redundancy only helps if copies don't share a failure. Zones have separate power, cooling and networking.",
+        my: "Copy တွေ failure တူတူ မမျှမှပဲ redundancy က အကျိုးရှိတယ်။ Zone တွေမှာ ဓာတ်အား၊ အအေးပေးစနစ်နဲ့ network သီးခြား ရှိတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "The business says: at most 5 minutes of lost data, back within 30 minutes. Which is which?",
+        my: "Business က ပြောတယ် — data အများဆုံး 5 မိနစ်စာ ပျောက်ရမယ်၊ 30 မိနစ်အတွင်း ပြန်လာရမယ်။ ဘယ်ဟာ ဘာလဲ?",
+      },
+      choices: [
+        { en: "RTO 5 min, RPO 30 min", my: "RTO 5 မိနစ်၊ RPO 30 မိနစ်" },
+        { en: "RPO 5 min, RTO 30 min", my: "RPO 5 မိနစ်၊ RTO 30 မိနစ်" },
+        { en: "Both are SLOs", my: "နှစ်ခုလုံး SLO" },
+        { en: "Neither", my: "ဘယ်ဟာမှ" },
+      ],
+      answer: 1,
+      why: {
+        en: "RPO is how much data you can lose; RTO is how long recovery may take. Both shape the failover design.",
+        my: "RPO က data ဘယ်လောက် ပျောက်ခံနိုင်လဲ၊ RTO က recovery ဘယ်လောက်ကြာနိုင်လဲ။ နှစ်ခုလုံး failover design ကို ပုံဖော်တယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

@@ -475,4 +475,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A fixed window allows 100 requests per minute. How can a client send 200 in two seconds?",
+        my: "Fixed window က တစ်မိနစ် request 100 ခွင့်ပြုတယ်။ Client က နှစ်စက္ကန့်အတွင်း 200 ဘယ်လို ပို့နိုင်လဲ?",
+      },
+      choices: [
+        { en: "By using two browsers", my: "Browser နှစ်ခု သုံး" },
+        { en: "It can't", my: "မပို့နိုင်" },
+        {
+          en: "100 just before the minute ends, 100 just after",
+          my: "မိနစ် မကုန်ခင် 100၊ ကုန်ပြီးချက်ချင်း 100",
+        },
+        { en: "By sending slowly", my: "ဖြည်းဖြည်း ပို့" },
+      ],
+      answer: 2,
+      why: {
+        en: "Fixed windows burst at the boundary. A token bucket allows a controlled burst and a steady average.",
+        my: "Fixed window တွေ နယ်စပ်မှာ burst ဖြစ်တယ်။ Token bucket က ထိန်းထားတဲ့ burst နဲ့ တည်ငြိမ်တဲ့ ပျမ်းမျှကို ခွင့်ပြုတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Ten gateways each keep their own count. A client's limit is 100/min. What goes wrong?",
+        my: "Gateway ဆယ်ခု တစ်ခုချင်း ကိုယ့် count ကိုယ် ထားတယ်။ Client ရဲ့ limit က 100/min။ ဘာမှားမလဲ?",
+      },
+      choices: [
+        { en: "Every request is refused", my: "Request တိုင်း ငြင်းခံရ" },
+        { en: "Nothing", my: "ဘာမှ" },
+        {
+          en: "The client can get up to 1,000/min",
+          my: "Client က 1,000/min အထိ ရနိုင်",
+        },
+        { en: "Counts become negative", my: "Count တွေ အနုတ် ဖြစ်" },
+      ],
+      answer: 2,
+      why: {
+        en: "Separate counts don't add up. A shared store with atomic increments lets all gateways agree.",
+        my: "သီးခြား count တွေ ပေါင်းမမှတ်ဘူး။ Atomic increment ပါ shared store က gateway အားလုံးကို သဘောတူစေတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "What should a 429 response include so well-behaved clients slow down correctly?",
+        my: "စည်းကမ်းရှိတဲ့ client တွေ မှန်မှန် နှေးအောင် 429 response မှာ ဘာပါသင့်လဲ?",
+      },
+      choices: [
+        { en: "A redirect", my: "Redirect" },
+        { en: "A Retry-After header", my: "Retry-After header" },
+        { en: "A bigger body", my: "Body ပိုကြီး" },
+        { en: "Nothing", my: "ဘာမှ" },
+      ],
+      answer: 1,
+      why: {
+        en: "Retry-After tells clients when to try again, so they back off instead of hammering the limiter.",
+        my: "Retry-After က ဘယ်အချိန် ပြန်စမ်းရမလဲ client ကို ပြောတော့ limiter ကို ထုမနေဘဲ နောက်ဆုတ်တယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

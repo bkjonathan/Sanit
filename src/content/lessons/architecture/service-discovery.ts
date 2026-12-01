@@ -415,4 +415,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Why can't service addresses live in a config file?",
+        my: "Service address တွေ config file ထဲ ဘာလို့ မနေနိုင်လဲ?",
+      },
+      choices: [
+        { en: "Config files are too small", my: "Config file တွေ အရမ်းသေးလို့" },
+        {
+          en: "Instances come and go with deploys, scaling and failures",
+          my: "Deploy၊ scaling နဲ့ failure တွေနဲ့ instance တွေ လာလိုက် သွားလိုက်",
+        },
+        { en: "Addresses are secret", my: "Address တွေ secret ဖြစ်လို့" },
+        { en: "They can, always", my: "နေနိုင်တယ်၊ အမြဲ" },
+      ],
+      answer: 1,
+      why: {
+        en: "Addresses change constantly, so callers need a live source of truth: DNS, a registry, or a balancer.",
+        my: "Address တွေ အမြဲ ပြောင်းနေတော့ caller တွေမှာ live ဖြစ်တဲ့ အမှန်တရား source လိုတယ် — DNS၊ registry ဒါမှမဟုတ် balancer။",
+      },
+    },
+    {
+      prompt: {
+        en: "A pod is running but still warming its cache. Which check keeps traffic away from it?",
+        my: "Pod က run နေပေမဲ့ cache ကို warm လုပ်နေဆဲ။ ဘယ် check က traffic ကို အဲ့ဆီ မရောက်အောင် ထားလဲ?",
+      },
+      choices: [
+        { en: "Liveness", my: "Liveness" },
+        { en: "Readiness", my: "Readiness" },
+        { en: "DNS TTL", my: "DNS TTL" },
+        { en: "Billing", my: "Billing" },
+      ],
+      answer: 1,
+      why: {
+        en: 'Readiness says "send me traffic"; liveness says "I\'m not stuck". Mixing them restarts healthy pods or floods cold ones.',
+        my: 'Readiness က "traffic ပို့လို့ရပြီ"၊ liveness က "ငါ မပိတ်မိဘူး" ပြောတယ်။ ရောရင် ကျန်းမာတဲ့ pod ကို restart လုပ်မိ ဒါမှမဟုတ် အေးနေတဲ့ pod ကို traffic လွှမ်းမိ။',
+      },
+    },
+    {
+      prompt: {
+        en: "Why must shutdown be graceful?",
+        my: "Shutdown က ဘာလို့ graceful ဖြစ်ရလဲ?",
+      },
+      choices: [
+        {
+          en: "To deregister, stop taking new requests and finish in-flight ones",
+          my: "Deregister လုပ်၊ request အသစ် မယူတော့ဘဲ in-flight တွေ ပြီးအောင်",
+        },
+        { en: "To save electricity", my: "လျှပ်စစ် ချွေတာဖို့" },
+        { en: "It doesn't matter", my: "အရေးမကြီး" },
+        { en: "To clear the database", my: "Database ရှင်းဖို့" },
+      ],
+      answer: 0,
+      why: {
+        en: "Killing an instance abruptly drops requests in flight while callers still think it's there.",
+        my: "Instance ကို ရုတ်တရက် သတ်ရင် caller တွေ ရှိသေးတယ် ထင်နေတုန်း in-flight request တွေ ကျသွားတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

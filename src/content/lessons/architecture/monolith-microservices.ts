@@ -483,4 +483,75 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A new product with one team of five. What's the sensible starting architecture?",
+        my: "Team ငါးယောက် တစ်ဖွဲ့နဲ့ product အသစ်။ သင့်တော်တဲ့ စတင် architecture ဘာလဲ?",
+      },
+      choices: [
+        {
+          en: "A well-structured monolith",
+          my: "ကောင်းကောင်း ဖွဲ့စည်းထားတဲ့ monolith",
+        },
+        { en: "Twenty microservices", my: "Microservice နှစ်ဆယ်" },
+        {
+          en: "A service per database table",
+          my: "Database table တစ်ခုကို service တစ်ခု",
+        },
+        {
+          en: "Serverless functions for every line",
+          my: "Line တိုင်းအတွက် serverless function",
+        },
+      ],
+      answer: 0,
+      why: {
+        en: "One deploy, in-process calls and real transactions. Split later along boundaries you've actually learned.",
+        my: "Deploy တစ်ခု၊ in-process call နဲ့ တကယ့် transaction။ တကယ် သင်ယူခဲ့ရတဲ့ နယ်နိမိတ်တွေ အတိုင်း နောက်မှ ခွဲပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "In microservices, who should read and write the Orders data?",
+        my: "Microservice တွေမှာ Orders data ကို ဘယ်သူ ဖတ်၊ ရေးသင့်လဲ?",
+      },
+      choices: [
+        {
+          en: "Any service, directly in the database",
+          my: "ဘယ် service မဆို database ထဲ တိုက်ရိုက်",
+        },
+        {
+          en: "Only the Orders service; others ask it or listen to its events",
+          my: "Orders service ပဲ၊ တခြားတွေက သူ့ကို မေး ဒါမှမဟုတ် သူ့ event ကို နားထောင်",
+        },
+        { en: "Only the front end", my: "Front end ပဲ" },
+        { en: "Nobody", my: "ဘယ်သူမှ" },
+      ],
+      answer: 1,
+      why: {
+        en: "Each service owns its data. Shared tables couple services so tightly they can't deploy independently.",
+        my: "Service တစ်ခုချင်းက ကိုယ့် data ကို ပိုင်တယ်။ Shared table တွေက service တွေကို သီးခြား deploy မလုပ်နိုင်လောက်အောင် တင်းတင်း ချည်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "How do you move off a large monolith without a risky big-bang rewrite?",
+        my: "Monolith ကြီးကနေ အန္တရာယ်များတဲ့ big-bang rewrite မလုပ်ဘဲ ဘယ်လို ပြောင်းမလဲ?",
+      },
+      choices: [
+        { en: "Freeze features for a year", my: "Feature တွေ တစ်နှစ် ရပ်" },
+        {
+          en: "The strangler pattern: route one feature at a time to new code",
+          my: "Strangler pattern — feature တစ်ခုချင်းကို code အသစ်ဆီ route",
+        },
+        { en: "Copy the database nightly", my: "Database ကို ညတိုင်း copy" },
+        { en: "Rename the monolith", my: "Monolith နာမည် ပြောင်း" },
+      ],
+      answer: 1,
+      why: {
+        en: "A routing layer sends one path at a time to the new service, so the old system shrinks while everything keeps working.",
+        my: "Routing layer က path တစ်ခုချင်းကို service အသစ်ဆီ ပို့တော့ အားလုံး ဆက်အလုပ်လုပ်နေတုန်း system ဟောင်း ကျုံ့သွားတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

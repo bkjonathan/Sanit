@@ -495,4 +495,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Checkout is slow for some users. Which tool shows which service the time goes to?",
+        my: "User တချို့အတွက် checkout နှေးနေတယ်။ အချိန် ဘယ် service မှာ ကုန်လဲ ဘယ် tool က ပြလဲ?",
+      },
+      choices: [
+        { en: "A user survey", my: "User survey" },
+        { en: "A CPU graph", my: "CPU graph" },
+        { en: "The error log only", my: "Error log သက်သက်" },
+        { en: "A distributed trace", my: "Distributed trace" },
+      ],
+      answer: 3,
+      why: {
+        en: "A trace follows one request across services, with a timed span for each hop.",
+        my: "Trace က request တစ်ခုကို service တွေ ဖြတ်ပြီး လိုက်တယ်၊ ခုန်ကူးတိုင်းအတွက် အချိန်မှတ်ထားတဲ့ span ပါတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "What should wake someone up at night?",
+        my: "ညဘက် ဘာက လူကို နှိုးသင့်လဲ?",
+      },
+      choices: [
+        {
+          en: "An SLO burning too fast: a symptom users feel",
+          my: "SLO အရမ်းမြန်မြန် လောင်နေ — user ခံစားရတဲ့ လက္ခဏာ",
+        },
+        { en: "CPU above 80% on one host", my: "Host တစ်ခုမှာ CPU 80% ကျော်" },
+        { en: "Any log line with WARN", my: "WARN ပါတဲ့ log line တိုင်း" },
+        { en: "A deploy finishing", my: "Deploy ပြီးတာ" },
+      ],
+      answer: 0,
+      why: {
+        en: "Alert on what users experience. Causes like CPU belong on dashboards, used during diagnosis.",
+        my: "User တွေ ခံစားရတာပေါ် alert လုပ်ပါ။ CPU လို အကြောင်းရင်းတွေက dashboard ပေါ်မှာ၊ diagnose လုပ်တုန်း သုံးဖို့။",
+      },
+    },
+    {
+      prompt: {
+        en: "Your metrics bill explodes after adding a user_id label. Why?",
+        my: "user_id label ထည့်ပြီးနောက် metrics bill ပေါက်ကွဲသွားတယ်။ ဘာကြောင့်လဲ?",
+      },
+      choices: [
+        { en: "Metrics can't have labels", my: "Metric တွေ label မရှိနိုင်လို့" },
+        { en: "Labels are charged by length", my: "Label တွေကို အရှည်နဲ့ ငွေတောင်းလို့" },
+        { en: "user_id is a secret", my: "user_id က secret ဖြစ်လို့" },
+        {
+          en: "High cardinality: one time series per user",
+          my: "High cardinality — user တစ်ယောက် time series တစ်ခု",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Every distinct label value creates a new series. Keep per-user detail in logs and traces, which can be sampled.",
+        my: "Label value မတူတိုင်း series အသစ် ဖြစ်တယ်။ User အလိုက် အသေးစိတ်ကို sample လုပ်နိုင်တဲ့ log နဲ့ trace ထဲ ထားပါ။",
+      },
+    },
+  ],
 } satisfies LessonInput;

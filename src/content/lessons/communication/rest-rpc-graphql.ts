@@ -484,4 +484,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A mobile screen makes eight REST calls to render. What's a good first step before changing protocol?",
+        my: "Mobile screen တစ်ခု render ဖို့ REST call ရှစ်ခါ ခေါ်တယ်။ Protocol မပြောင်းခင် ပထမ လုပ်သင့်တာ ဘာလဲ?",
+      },
+      choices: [
+        {
+          en: "Shape the endpoints: fields, expand, or a backend-for-frontend",
+          my: "Endpoint ကို ပုံဖော် — field၊ expand ဒါမှမဟုတ် backend-for-frontend",
+        },
+        { en: "Switch to gRPC in the browser", my: "Browser မှာ gRPC ပြောင်း" },
+        { en: "Add more app servers", my: "App server ထပ်ထည့်" },
+        { en: "Remove HTTPS", my: "HTTPS ဖယ်" },
+      ],
+      answer: 0,
+      why: {
+        en: "Most chattiness is an endpoint design problem. Shape what the screen needs before reaching for a new protocol.",
+        my: "Call များတာ အများစုက endpoint design ပြဿနာ။ Protocol အသစ် မယူခင် screen လိုတာကို ပုံဖော်ပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "A GraphQL query for 50 posts triggers 50 separate author lookups. What's this, and the usual fix?",
+        my: "Post 50 အတွက် GraphQL query က author lookup 50 ခါ သီးခြား ဖြစ်စေတယ်။ ဒါ ဘာလဲ၊ ပုံမှန် ဖြေရှင်းနည်းက?",
+      },
+      choices: [
+        {
+          en: "N+1; batch the lookups with a loader",
+          my: "N+1 — loader နဲ့ lookup တွေကို batch လုပ်",
+        },
+        { en: "A deadlock; add locks", my: "Deadlock — lock ထည့်" },
+        { en: "Normal; nothing to fix", my: "ပုံမှန်ပဲ၊ ပြင်စရာ မရှိ" },
+        { en: "Replication lag", my: "Replication lag" },
+      ],
+      answer: 0,
+      why: {
+        en: "Each resolver fetching on its own makes N+1 queries. A data loader collects them into one batched call.",
+        my: "Resolver တစ်ခုချင်း ကိုယ့်ဘာသာ ယူရင် query N+1 ဖြစ်တယ်။ Data loader က အဲ့တွေကို batch call တစ်ခါ စုပေးတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "A client retries POST /payments after a timeout. What stops a double charge?",
+        my: "Timeout ပြီးနောက် client က POST /payments ကို retry လုပ်တယ်။ နှစ်ခါ ဖြတ်မိတာကို ဘာက တားလဲ?",
+      },
+      choices: [
+        { en: "Using PUT instead of GET", my: "GET အစား PUT" },
+        { en: "A longer timeout", my: "Timeout ပိုရှည်" },
+        {
+          en: "An idempotency key the server remembers",
+          my: "Server မှတ်ထားတဲ့ idempotency key",
+        },
+        { en: "gRPC", my: "gRPC" },
+      ],
+      answer: 2,
+      why: {
+        en: "The server stores the result under the key; a retry with the same key gets the stored result instead of a new charge.",
+        my: "Server က key အောက်မှာ ရလဒ်ကို သိမ်းတယ်၊ key တူတူနဲ့ retry ဆိုရင် ငွေအသစ် မဖြတ်ဘဲ သိမ်းထားတဲ့ ရလဒ်ကို ရတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

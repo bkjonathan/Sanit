@@ -481,4 +481,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A worker crashes halfway through a message. What happens to that message?",
+        my: "Worker က message တစ်ခုကို တစ်ဝက်လောက်မှာ crash ဖြစ်တယ်။ အဲ့ message ဘာဖြစ်မလဲ?",
+      },
+      choices: [
+        {
+          en: "It's redelivered, because it was never acked",
+          my: "Ack မလုပ်ရသေးလို့ ပြန်ပို့တယ်",
+        },
+        { en: "It's lost", my: "ပျောက်သွားတယ်" },
+        { en: "It's marked done", my: "ပြီးပြီလို့ မှတ်တယ်" },
+        { en: "The queue stops", my: "Queue ရပ်သွားတယ်" },
+      ],
+      answer: 0,
+      why: {
+        en: "Messages are deleted only on ack, so another worker gets it again. That's why consumers must be idempotent.",
+        my: "Message တွေကို ack မှပဲ ဖျက်တော့ တခြား worker က ပြန်ရတယ်။ ဒါကြောင့် consumer တွေ idempotent ဖြစ်ရမယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "One malformed message fails every time and keeps being retried. What should happen to it?",
+        my: "ပုံမမှန်တဲ့ message တစ်ခု အမြဲ fail ပြီး retry လုပ်နေတယ်။ အဲ့ဒါကို ဘာလုပ်သင့်လဲ?",
+      },
+      choices: [
+        { en: "Retry forever", my: "အမြဲ retry" },
+        { en: "Delete the whole queue", my: "Queue တစ်ခုလုံး ဖျက်" },
+        {
+          en: "Move it to a dead-letter queue after a few tries",
+          my: "အကြိမ်အနည်းငယ်ပြီးရင် dead-letter queue ဆီ ရွှေ့",
+        },
+        { en: "Restart the producer", my: "Producer ကို restart" },
+      ],
+      answer: 2,
+      why: {
+        en: "A poison message blocks progress and wastes work. Park it where someone can inspect and replay it.",
+        my: "Poison message က တိုးတက်မှုကို ပိတ်ပြီး အလုပ် ဖြုန်းတယ်။ တစ်ယောက်ယောက် စစ်ပြီး replay လုပ်နိုင်တဲ့ နေရာမှာ ထားပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "Which metric best tells you a queue's consumers are falling behind?",
+        my: "Queue ရဲ့ consumer တွေ နောက်ကျနေတာကို ဘယ် metric က အကောင်းဆုံး ပြောလဲ?",
+      },
+      choices: [
+        { en: "CPU of the producer", my: "Producer CPU" },
+        { en: "The number of producers", my: "Producer အရေအတွက်" },
+        { en: "Message size", my: "Message size" },
+        { en: "The age of the oldest message", my: "အဟောင်းဆုံး message ရဲ့ အသက်" },
+      ],
+      answer: 3,
+      why: {
+        en: "Depth alone can mislead; the oldest message's age says how late the work really is. Alert on it.",
+        my: "Depth တစ်ခုတည်းက လွဲစေနိုင်တယ်၊ အဟောင်းဆုံး message ရဲ့ အသက်က အလုပ် တကယ် ဘယ်လောက် နောက်ကျလဲ ပြောတယ်။ အဲ့ဒါပေါ် alert လုပ်ပါ။",
+      },
+    },
+  ],
 } satisfies LessonInput;

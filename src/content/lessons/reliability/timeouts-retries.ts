@@ -489,4 +489,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "How should you pick a timeout for a call to a dependency?",
+        my: "Dependency ကို call တစ်ခုအတွက် timeout ကို ဘယ်လို ရွေးသင့်လဲ?",
+      },
+      choices: [
+        { en: "1 ms", my: "1 ms" },
+        { en: "Always 60 seconds", my: "အမြဲ 60 စက္ကန့်" },
+        { en: "No timeout is safest", my: "Timeout မရှိတာ အလုံခြုံဆုံး" },
+        {
+          en: "From its p99 latency, within the request's overall deadline",
+          my: "သူ့ p99 latency ကနေ၊ request ရဲ့ စုစုပေါင်း deadline အတွင်း",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Just above normal slow responses catches real hangs without cutting healthy calls, and leaves time for the rest of the request.",
+        my: "ပုံမှန် နှေးတဲ့ response ထက် နည်းနည်း ပိုမြင့်ရင် ကျန်းမာတဲ့ call တွေ မဖြတ်ဘဲ တကယ့် hang တွေကို ဖမ်းပြီး request ရဲ့ ကျန်တာအတွက် အချိန် ချန်ထားတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Three layers each retry 3 times. A deep dependency fails. How many calls can reach it per user request?",
+        my: "Layer သုံးခု တစ်ခုချင်း 3 ခါ retry လုပ်တယ်။ အောက်ဆုံး dependency fail ဖြစ်တယ်။ User request တစ်ခုကို call ဘယ်နှခါ ရောက်နိုင်လဲ?",
+      },
+      choices: [
+        { en: "3", my: "3" },
+        { en: "9", my: "9" },
+        { en: "1", my: "1" },
+        { en: "27", my: "27" },
+      ],
+      answer: 3,
+      why: {
+        en: "Retries multiply across layers: 3 × 3 × 3 = 27. Retry at one layer only, with backoff and a budget.",
+        my: "Retry တွေ layer တွေ ဖြတ်ပြီး မြှောက်တယ် — 3 × 3 × 3 = 27။ Layer တစ်ခုမှာပဲ backoff နဲ့ budget ပါ retry လုပ်ပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "A dependency is down. What does a circuit breaker do?",
+        my: "Dependency တစ်ခု ကျနေတယ်။ Circuit breaker က ဘာလုပ်လဲ?",
+      },
+      choices: [
+        { en: "Turns off logging", my: "Logging ပိတ်" },
+        { en: "Retries harder", my: "ပိုပြင်းပြင်း retry" },
+        { en: "Restarts the dependency", my: "Dependency ကို restart" },
+        {
+          en: "Fails calls fast while it's open, then probes for recovery",
+          my: "ဖွင့်နေတုန်း call တွေကို မြန်မြန် fail စေပြီး recovery ကို စမ်းကြည့်",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Callers stop waiting on timeouts and stop piling load on a struggling service; a few trial calls check when it's back.",
+        my: "Caller တွေ timeout စောင့်တာ ရပ်ပြီး ရုန်းကန်နေတဲ့ service ပေါ် load မပုံတော့ဘူး၊ စမ်းသပ် call အနည်းငယ်က ပြန်လာပြီလား စစ်တယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

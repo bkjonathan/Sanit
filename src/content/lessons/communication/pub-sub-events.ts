@@ -457,4 +457,69 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "Five teams want to react to OrderPlaced. With a topic, what changes in the Orders service when team six joins?",
+        my: "အဖွဲ့ ငါးခုက OrderPlaced ကို တုံ့ပြန်ချင်တယ်။ Topic သုံးရင် ခြောက်ခုမြောက် အဖွဲ့ ဝင်လာတဲ့အခါ Orders service မှာ ဘာပြောင်းလဲ?",
+      },
+      choices: [
+        { en: "A new database", my: "Database အသစ်" },
+        { en: "A new API call", my: "API call အသစ်" },
+        {
+          en: "Nothing; the new team just subscribes",
+          my: "ဘာမှ မပြောင်း၊ အဖွဲ့အသစ်က subscribe ရုံပဲ",
+        },
+        { en: "A redeploy of every service", my: "Service တိုင်း redeploy" },
+      ],
+      answer: 2,
+      why: {
+        en: "Every subscriber gets its own copy; the producer doesn't know or care who's listening.",
+        my: "Subscriber တိုင်း ကိုယ်ပိုင် copy ရတယ်၊ producer က ဘယ်သူ နားထောင်လဲ မသိ၊ ဂရုမစိုက်ဘူး။",
+      },
+    },
+    {
+      prompt: {
+        en: "The service saves an order, then crashes before publishing the event. What pattern prevents this?",
+        my: "Service က order ကို သိမ်းပြီးမှ event မ publish ခင် crash ဖြစ်တယ်။ ဘယ် pattern က ကာကွယ်လဲ?",
+      },
+      choices: [
+        {
+          en: "The outbox: write the event in the same transaction, publish it after",
+          my: "Outbox — event ကို transaction တူတူထဲ ရေး၊ နောက်မှ publish",
+        },
+        { en: "Publishing twice", my: "နှစ်ခါ publish" },
+        { en: "A bigger topic", my: "Topic ပိုကြီး" },
+        {
+          en: "Polling the database every minute",
+          my: "Database ကို မိနစ်တိုင်း poll",
+        },
+      ],
+      answer: 0,
+      why: {
+        en: "Saving and publishing are two systems; the outbox makes them one database write, relayed reliably afterwards.",
+        my: "သိမ်းတာနဲ့ publish တာ system နှစ်ခု၊ outbox က database write တစ်ခု ဖြစ်အောင်လုပ်ပြီး နောက်မှ စိတ်ချရအောင် လွှဲပေးတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "What's the difference between a queue and a topic?",
+        my: "Queue နဲ့ topic ဘာကွာလဲ?",
+      },
+      choices: [
+        {
+          en: "A queue shares work among workers; a topic gives every subscriber a copy",
+          my: "Queue က worker တွေကြား အလုပ်ခွဲ၊ topic က subscriber တိုင်းကို copy ပေး",
+        },
+        { en: "None", my: "မကွာဘူး" },
+        { en: "Topics are slower", my: "Topic က ပိုနှေး" },
+        { en: "Queues can't scale", my: "Queue က scale မလုပ်နိုင်" },
+      ],
+      answer: 0,
+      why: {
+        en: "Most systems combine both: a topic fans out, and each subscribing service reads its copy through a queue.",
+        my: "System အများစုက နှစ်ခုလုံး ပေါင်းသုံးတယ် — topic က fan out လုပ်ပြီး subscribe လုပ်တဲ့ service တစ်ခုချင်းက သူ့ copy ကို queue ကနေ ဖတ်တယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

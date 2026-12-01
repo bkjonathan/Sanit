@@ -487,4 +487,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "In a booking saga, the hotel step fails after the flight was booked. What happens?",
+        my: "Booking saga မှာ flight book ပြီးမှ hotel အဆင့် fail ဖြစ်တယ်။ ဘာဖြစ်မလဲ?",
+      },
+      choices: [
+        {
+          en: "A database rollback undoes everything",
+          my: "Database rollback က အားလုံး ပြန်ဖျက်",
+        },
+        {
+          en: "The flight's compensation runs: cancel the flight",
+          my: "Flight ရဲ့ compensation run — flight ကို cancel",
+        },
+        { en: "Nothing; the flight stays", my: "ဘာမှ မဖြစ်၊ flight ကျန်နေ" },
+        { en: "The saga retries forever", my: "Saga က အမြဲ retry" },
+      ],
+      answer: 1,
+      why: {
+        en: "There's no shared rollback across services; each completed step is undone by its own compensating action.",
+        my: "Service တွေ ဖြတ်ပြီး shared rollback မရှိဘူး၊ ပြီးသွားတဲ့ အဆင့်တိုင်းကို သူ့ compensation က ပြန်ဖြေတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Where should the irreversible step, like charging a card or shipping, go?",
+        my: "Card ဖြတ်တာ ဒါမှမဟုတ် ship လုပ်တာလို ပြန်မပြင်နိုင်တဲ့ အဆင့်ကို ဘယ်မှာ ထားသင့်လဲ?",
+      },
+      choices: [
+        { en: "Last, as the pivot", my: "နောက်ဆုံး၊ pivot အဖြစ်" },
+        { en: "First", my: "ပထမ" },
+        { en: "In the middle", my: "အလယ်မှာ" },
+        { en: "Outside the saga", my: "Saga ပြင်ပ" },
+      ],
+      answer: 0,
+      why: {
+        en: "Do the steps that can be undone first; once the pivot succeeds, everything after it should only move forward.",
+        my: "ပြန်ဖြေလို့ရတဲ့ အဆင့်တွေကို အရင်လုပ်ပါ၊ pivot အောင်မြင်ပြီးရင် နောက်က အရာအားလုံး ရှေ့ပဲ တိုးသင့်တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "Why must saga steps and compensations be idempotent?",
+        my: "Saga အဆင့်တွေနဲ့ compensation တွေ ဘာလို့ idempotent ဖြစ်ရလဲ?",
+      },
+      choices: [
+        { en: "It makes them faster", my: "ပိုမြန်စေလို့" },
+        {
+          en: "Retries and redeliveries mean they may run more than once",
+          my: "Retry နဲ့ redelivery ကြောင့် တစ်ခါထက် ပိုပြီး run နိုင်လို့",
+        },
+        { en: "Idempotent code is shorter", my: "Idempotent code က ပိုတိုလို့" },
+        { en: "They don't need to be", my: "မလိုဘူး" },
+      ],
+      answer: 1,
+      why: {
+        en: "After a crash or timeout, the orchestrator can't tell if a step ran, so it runs it again. That must be safe.",
+        my: "Crash ဒါမှမဟုတ် timeout ပြီးနောက် orchestrator က အဆင့် run ပြီးလား မသိတော့ ပြန် run တယ်။ အဲ့ဒါ လုံခြုံရမယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;

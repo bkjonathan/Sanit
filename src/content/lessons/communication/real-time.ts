@@ -456,4 +456,63 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A live scoreboard only needs updates from server to browser. What's the simplest good choice?",
+        my: "Live scoreboard က server ကနေ browser ဆီ update ပဲ လိုတယ်။ အရိုးရှင်းဆုံး ရွေးချယ်မှု ကောင်း ဘာလဲ?",
+      },
+      choices: [
+        { en: "A WebSocket per score", my: "Score တစ်ခုကို WebSocket တစ်ခု" },
+        { en: "Polling every 100 ms", my: "100 ms တိုင်း polling" },
+        { en: "Email", my: "Email" },
+        { en: "Server-sent events", my: "Server-sent events" },
+      ],
+      answer: 3,
+      why: {
+        en: "SSE streams one way over plain HTTP, with built-in reconnect. Save WebSockets for two-way traffic.",
+        my: "SSE က သာမန် HTTP ပေါ်မှာ တစ်လမ်းသွား stream လုပ်ပြီး reconnect ပါပြီးသား။ WebSocket ကို နှစ်လမ်းသွား traffic အတွက် ချန်ထားပါ။",
+      },
+    },
+    {
+      prompt: {
+        en: "Alice is connected to server A and Bob to server B. How does Alice's message reach Bob?",
+        my: "Alice က server A မှာ၊ Bob က server B မှာ ချိတ်ထားတယ်။ Alice ရဲ့ message က Bob ဆီ ဘယ်လို ရောက်လဲ?",
+      },
+      choices: [
+        { en: "Via DNS", my: "DNS ကနေ" },
+        { en: "It can't", my: "မရောက်နိုင်" },
+        { en: "Bob polls server A", my: "Bob က server A ကို poll" },
+        {
+          en: "Through a pub/sub backplane that every server listens to",
+          my: "Server တိုင်း နားထောင်တဲ့ pub/sub backplane ကနေ",
+        },
+      ],
+      answer: 3,
+      why: {
+        en: "Connections pin clients to servers, so servers share messages through a backplane and deliver locally.",
+        my: "Connection တွေက client ကို server နဲ့ ချည်ထားတော့ server တွေက backplane ကနေ message မျှပြီး ကိုယ့်ဆီမှာ ပို့တယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "A server restarts and 50,000 clients reconnect. How do you avoid a stampede and missed messages?",
+        my: "Server restart ဖြစ်ပြီး client 50,000 ပြန်ချိတ်တယ်။ Stampede နဲ့ message လွတ်တာကို ဘယ်လို ရှောင်မလဲ?",
+      },
+      choices: [
+        { en: "Reconnect all at once", my: "အားလုံး တစ်ပြိုင်နက် ပြန်ချိတ်" },
+        {
+          en: "Reconnect with jitter and resume from the last event ID",
+          my: "Jitter နဲ့ ပြန်ချိတ်ပြီး နောက်ဆုံး event ID ကနေ ဆက်",
+        },
+        { en: "Never reconnect", my: "ဘယ်တော့မှ မချိတ်" },
+        { en: "Reload the page", my: "Page ကို reload" },
+      ],
+      answer: 1,
+      why: {
+        en: "Random delays spread the reconnects; the last event ID lets the server send what each client missed.",
+        my: "Random delay တွေက ပြန်ချိတ်တာကို ဖြန့်ပေးတယ်၊ နောက်ဆုံး event ID က client တစ်ခုချင်း လွတ်သွားတာကို server က ပို့နိုင်စေတယ်။",
+      },
+    },
+  ],
 } satisfies LessonInput;
