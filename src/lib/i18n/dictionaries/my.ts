@@ -231,6 +231,7 @@ export const my: Dictionary = {
       diagnose: "အကြောင်းရင်း ရှာချိန်",
       deploys: "တစ်ရက် deploy",
       blast: "Deploy မှားတစ်ခုရဲ့ ထိခိုက်မှု",
+      instances: "အလုပ်လုပ်နေတဲ့ instance",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

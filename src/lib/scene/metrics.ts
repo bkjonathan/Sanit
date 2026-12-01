@@ -65,6 +65,7 @@ export const metricIds = [
   "diagnose",
   "deploys",
   "blast",
+  "instances",
   "capacity",
   "cost",
   "uptime",

@@ -193,6 +193,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ],
   ],
   [
+    ["hardcoded", "dnsdiscovery", "registry", "clientside", "serverside"],
+    ["svc", "dns", "lb", "app", "app2", "app3"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1148,5 +1152,39 @@ describe("monolith and microservices", () => {
   it("sends part of the traffic to the new service during a migration", () => {
     expect(legs("strangler", 0.1).some((l) => l.to.node === "svc")).toBe(true);
     expect(legs("strangler", 0.9).some((l) => l.to.node === "app")).toBe(true);
+  });
+});
+
+describe("service discovery", () => {
+  const legs = (mode: FlowMode, r: number, down: NodeId[] = [], i = 0) =>
+    (
+      programs[mode][i]?.emit(ctx({ random: () => r, down: new Set(down) })) ??
+      []
+    ).flatMap(legsOf);
+  const called = (mode: FlowMode, down: NodeId[] = []) =>
+    new Set(
+      [0.1, 0.5, 0.9].flatMap((r) =>
+        legs(mode, r, down)
+          .filter((l) => l.packet === "request" && l.to.node.startsWith("app"))
+          .map((l) => l.to.node),
+      ),
+    );
+
+  it("looks the name up in the registry before calling", () => {
+    expect(legs("registry", 0.5)[0]?.to.node).toBe("dns");
+  });
+
+  it("never calls an instance the registry has dropped", () => {
+    expect(called("registry", ["app2"])).toEqual(new Set(["app", "app3"]));
+  });
+
+  it("only renews registrations for live instances", () => {
+    const beats =
+      programs.registry[1]?.emit(ctx({ down: new Set(["app2"]) })) ?? [];
+    expect(beats).toHaveLength(2);
+  });
+
+  it("goes through the load balancer for server-side discovery", () => {
+    expect(legs("serverside", 0.5)[0]?.to.node).toBe("lb");
   });
 });

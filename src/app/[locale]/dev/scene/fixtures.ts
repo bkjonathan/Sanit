@@ -332,6 +332,17 @@ export const stages = {
       shard3: { x: 475, y: 70 },
     },
   },
+  discovery: {
+    nodes: ["svc", "dns", "lb", "app", "app2", "app3"],
+    layout: {
+      svc: { x: 130, y: 215 },
+      dns: { x: 300, y: 75 },
+      lb: { x: 310, y: 300 },
+      app: { x: 500, y: 100 },
+      app2: { x: 530, y: 215 },
+      app3: { x: 500, y: 330 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -949,6 +960,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...retryPresets(),
   ...telemetryPresets(),
   ...servicePresets(),
+  ...discoveryPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1820,5 +1832,42 @@ function servicePresets(): Record<
     microservices: at("microservices", split, tiles(30, 15)),
     chatty: at("chatty", split, tiles(30, 15)),
     strangler: at("strangler", [...mono, "svc", "shard"], tiles(4, 60)),
+  };
+}
+
+/** Service discovery: Orders finding live Payments instances. */
+function discoveryPresets(): Record<
+  "hardcoded" | "dnsdiscovery" | "registry" | "clientside" | "serverside",
+  Preset
+> {
+  const tiles = (live: number, errors: number): MetricValue[] => [
+    { id: "instances", value: live },
+    { id: "errors", value: errors, unit: "%" },
+  ];
+  const pay: NodeId[] = ["svc", "app", "app2", "app3"];
+  const names = {
+    svc: { en: "Orders", my: "Orders" },
+    dns: { en: "Registry", my: "Registry" },
+    app: { en: "Payments 1", my: "Payments 1" },
+    app2: { en: "Payments 2", my: "Payments 2" },
+    app3: { en: "Payments 3", my: "Payments 3" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+    down?: NodeId[],
+  ): Preset => ({
+    stage: "discovery",
+    state: { visible, mode, down },
+    metrics,
+    names,
+  });
+  return {
+    hardcoded: at("hardcoded", pay, tiles(2, 100), ["app"]),
+    dnsdiscovery: at("dnsdiscovery", [...pay, "dns"], tiles(3, 0)),
+    registry: at("registry", [...pay, "dns"], tiles(2, 0), ["app2"]),
+    clientside: at("clientside", [...pay, "dns"], tiles(3, 0)),
+    serverside: at("serverside", [...pay, "lb"], tiles(3, 0)),
   };
 }
