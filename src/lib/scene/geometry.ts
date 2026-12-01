@@ -174,6 +174,14 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     tag: p(0, -52),
     radius: 40,
   },
+  // A background worker: takes jobs from a queue.
+  worker: {
+    at: p(560, 230),
+    ports: {},
+    tag: p(0, -54),
+    badge: p(0, 62),
+    radius: 44,
+  },
   // The hash ring: a track on the ground that servers sit on.
   ring: { at: p(330, 215), ports: {}, tag: p(0, 0), radius: 150 },
   // Data stores drawn as labelled cylinders. Lessons place them.
@@ -278,6 +286,11 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["shard2", "replica2"],
   ["shard3", "replica"],
   ["shard3", "replica2"],
+  ["users", "blob"],
+  ["blob", "queue"],
+  ["queue", "worker"],
+  ["worker", "blob"],
+  ["worker", "db"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

@@ -212,6 +212,7 @@ export const my: Dictionary = {
       oversold: "ပိုရောင်းမိတဲ့ ticket",
       lockWait: "Lock စောင့်ချိန်",
       retries: "Retry လုပ်ရတဲ့ transaction",
+      uploadTime: "Upload ကြာချိန်",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

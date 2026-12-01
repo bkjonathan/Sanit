@@ -127,6 +127,17 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["app", "app2", "db", "shard", "shard2"],
   ],
   [
+    [
+      "uploadthrough",
+      "presigned",
+      "chunked",
+      "processing",
+      "servecdn",
+      "segments",
+    ],
+    ["users", "app", "db", "cdn", "blob", "queue", "worker"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -816,5 +827,38 @@ describe("transactions", () => {
       .filter((l) => l.packet === "handshake")
       .map((l) => l.to.node);
     expect(new Set(prepares)).toEqual(new Set(["shard", "shard2"]));
+  });
+});
+
+describe("files and media", () => {
+  const legs = (mode: FlowMode, i = 0) =>
+    (programs[mode][i]?.emit(ctx()) ?? []).flatMap(legsOf);
+
+  it("sends the file through the app, or straight to storage with a signed URL", () => {
+    expect(
+      legs("uploadthrough").some(
+        (l) => l.from.node === "app" && l.to.node === "blob",
+      ),
+    ).toBe(true);
+    const direct = legs("presigned");
+    expect(
+      direct.some((l) => l.from.node === "users" && l.to.node === "blob"),
+    ).toBe(true);
+    expect(direct.some((l) => l.to.node === "app" && l.packet === "fill")).toBe(
+      false,
+    );
+  });
+
+  it("resends only the part that failed", () => {
+    const parts = legs("chunked").filter((l) => l.packet === "fill");
+    expect(parts).toHaveLength(5);
+  });
+
+  it("processes a new file on a worker and records it in the database", () => {
+    const work = legs("processing", 1);
+    expect(work.some((l) => l.to.node === "worker")).toBe(true);
+    expect(
+      work.some((l) => l.from.node === "worker" && l.to.node === "db"),
+    ).toBe(true);
   });
 });

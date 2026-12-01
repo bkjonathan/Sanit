@@ -80,6 +80,13 @@ export const dataModes = [
   "snapshot",
   "serialabort",
   "twophase",
+  // files and media
+  "uploadthrough",
+  "presigned",
+  "chunked",
+  "processing",
+  "servecdn",
+  "segments",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -865,6 +872,88 @@ const twoPhase = () =>
     link("shard", "app", "response", 380),
   ]);
 
+// ---- files and media ----------------------------------------------------------------
+//
+// Users upload photos and videos; object storage (blob) keeps them; a queue
+// and a worker process them; a CDN serves them.
+
+/** The whole file streams through the app server, which sits busy the whole time. */
+const uploadThrough = () =>
+  flow([
+    link("users", "app", "fill", 1600, sq),
+    link("app", "blob", "fill", 1200, sq),
+    link("blob", "app", "response", 300),
+    link("app", "users", "response", 400),
+  ]);
+
+/** Ask the app for a signed URL (small), then upload straight to storage (big). */
+const presignedUpload = () =>
+  flow([
+    link("users", "app", "request", 400),
+    link("app", "users", "response", 400),
+    link("users", "blob", "fill", 1400, sq),
+    link("blob", "users", "response", 400),
+  ]);
+
+/** Upload in parts; one part fails and only that part is sent again. */
+const chunkedUpload = (ctx: FlowContext) => {
+  const failing = Math.floor(ctx.random() * 4);
+  return flow(
+    Array.from({ length: 4 }, (_, i) =>
+      i === failing
+        ? [
+            link("users", "blob", "fill", 500, sq),
+            ring({ node: "blob", facing: "users" }, "error", 300),
+            link("users", "blob", "fill", 500, sq),
+          ]
+        : [link("users", "blob", "fill", 500, sq)],
+    ).flat(),
+  );
+};
+
+/** Storage announces the new file; a worker makes the smaller versions and marks it ready. */
+const processFile = () =>
+  flow([
+    link("blob", "queue", "request", 500),
+    {
+      from: { node: "queue", facing: "blob" },
+      to: { node: "queue", facing: "worker" },
+      packet: "request",
+      durationMs: 400,
+    },
+    link("queue", "worker", "request", 400),
+    link("worker", "blob", "request", 450),
+    link("blob", "worker", "response", 450),
+    ring({ node: "worker", dy: -10 }, "fill", 500),
+    link("worker", "blob", "fill", 450, {
+      ...sq,
+      fork: flow([link("worker", "db", "fill", 600)]),
+    }),
+  ]);
+
+/** Views come from the CDN; now and then it fetches from storage. */
+const viewMedia = (ctx: FlowContext) =>
+  ctx.random() < 0.9
+    ? flow([
+        link("users", "cdn", "request", 380),
+        link("cdn", "users", "response", 380),
+      ])
+    : flow([
+        link("users", "cdn", "request", 380),
+        link("cdn", "blob", "miss", 420),
+        link("blob", "cdn", "response", 420),
+        link("cdn", "users", "response", 380),
+      ]);
+
+/** A video plays as a run of short segments, each a small request to the CDN. */
+const segments = () =>
+  flow(
+    Array.from({ length: 5 }, () => [
+      link("users", "cdn", "request", 300),
+      link("cdn", "users", "response", 300, sq),
+    ]).flat(),
+  );
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -966,4 +1055,13 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
   snapshot: [every(2400, snapshotReads)],
   serialabort: [every(3200, serialAbort)],
   twophase: [every(2200, () => [twoPhase()])],
+  uploadthrough: [every(700, () => [uploadThrough()])],
+  presigned: [every(700, () => [presignedUpload()])],
+  chunked: [every(2600, (ctx) => [chunkedUpload(ctx)])],
+  processing: [
+    every(900, () => [presignedUpload()]),
+    every(1800, () => [processFile()]),
+  ],
+  servecdn: [every(120, (ctx) => [viewMedia(ctx)])],
+  segments: [every(900, () => [segments()])],
 };

@@ -727,6 +727,21 @@ export function DownMark() {
   );
 }
 
+/** Worker: a server that takes jobs from a queue, with a gear on top. */
+function Worker({ label }: NodeProps) {
+  const ink = "var(--node-app-ink)";
+  return (
+    <g>
+      <HexPrism rx={44} ry={25} depth={24} palette={tokens("app")} />
+      <g fill="none" stroke={ink} strokeWidth={1.3}>
+        <circle cx={0} cy={-15} r={4} />
+        <path d="M0 -23v3M0 -10v3M-8 -15h3M5 -15h3M-5.7 -20.7l2.1 2.1M3.6 -11.4l2.1 2.1M-5.7 -9.3l2.1 -2.1M3.6 -18.6l2.1 -2.1" />
+      </g>
+      <Label text={label} y={2} fill={ink} size={10} />
+    </g>
+  );
+}
+
 /** Another app server in a fleet: the same prism, never drawn as a stack. */
 function AppCopy({ label }: NodeProps) {
   return <App label={label} />;
@@ -745,6 +760,7 @@ export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
     app: App,
     app2: AppCopy,
     app3: AppCopy,
+    worker: Worker,
     cache: Cache,
     db: Db,
     store: Store,

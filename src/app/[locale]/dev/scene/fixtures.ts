@@ -205,6 +205,18 @@ export const stages = {
       shard2: { x: 480, y: 320 },
     },
   },
+  media: {
+    nodes: ["users", "app", "db", "cdn", "blob", "queue", "worker"],
+    layout: {
+      users: { x: 95, y: 322 },
+      app: { x: 250, y: 165 },
+      db: { x: 120, y: 75 },
+      cdn: { x: 270, y: 340 },
+      blob: { x: 450, y: 330 },
+      queue: { x: 430, y: 195 },
+      worker: { x: 575, y: 240 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -812,6 +824,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...capPresets(),
   ...consensusPresets(),
   ...transactionPresets(),
+  ...mediaPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1317,5 +1330,42 @@ function transactionPresets(): Record<
     snapshot: at("snapshot", tiles(0, 0, 0)),
     serialabort: at("serialabort", tiles(0, 0, 2)),
     twophase: at("twophase", tiles(0, 0, 0), ["app", "shard", "shard2"]),
+  };
+}
+
+/** Files and media: uploads, processing and serving. */
+function mediaPresets(): Record<
+  | "uploadthrough"
+  | "presigned"
+  | "chunked"
+  | "processing"
+  | "servecdn"
+  | "segments",
+  Preset
+> {
+  const tiles = (busy: number, upload: number): MetricValue[] => [
+    { id: "busy", value: busy, unit: "%", health: health.cpu(busy) },
+    { id: "uploadTime", value: upload, unit: "s" },
+  ];
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "media",
+    state: { visible, mode },
+    metrics,
+  });
+  return {
+    uploadthrough: at("uploadthrough", ["users", "app", "blob"], tiles(92, 40)),
+    presigned: at("presigned", ["users", "app", "blob"], tiles(12, 25)),
+    chunked: at("chunked", ["users", "app", "blob"], tiles(12, 27)),
+    processing: at(
+      "processing",
+      ["users", "app", "db", "blob", "queue", "worker"],
+      tiles(12, 25),
+    ),
+    servecdn: at("servecdn", ["users", "cdn", "blob"], tiles(10, 25)),
+    segments: at("segments", ["users", "cdn", "blob"], tiles(10, 25)),
   };
 }

@@ -33,7 +33,7 @@ describe("createGeometry", () => {
   });
 
   it("rejects nodes without a placement and spots off the stage", () => {
-    expect(() => createGeometry(["worker"])).toThrow(/worker/);
+    expect(() => createGeometry(["admin"])).toThrow(/admin/);
     expect(() => createGeometry(["app"]).spot({ node: "db", dx: 0 })).toThrow(
       /db/,
     );

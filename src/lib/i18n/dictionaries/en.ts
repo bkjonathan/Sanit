@@ -232,6 +232,7 @@ export const en = {
       oversold: "Tickets oversold",
       lockWait: "Lock wait",
       retries: "Retried transactions",
+      uploadTime: "Upload time",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

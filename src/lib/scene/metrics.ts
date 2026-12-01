@@ -51,6 +51,7 @@ export const metricIds = [
   "oversold",
   "lockWait",
   "retries",
+  "uploadTime",
   "capacity",
   "cost",
   "uptime",
