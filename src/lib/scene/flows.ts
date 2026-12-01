@@ -103,6 +103,8 @@ export interface SceneState {
     users?: number;
     /** App servers: above 1, the app is drawn as a stack with "× n" on it. */
     servers?: number;
+    /** The hash ring shows many virtual nodes. */
+    vnodes?: boolean;
   };
 }
 

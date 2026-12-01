@@ -271,6 +271,7 @@ export function Stage({
                       label={nodeLabel[id]?.label ?? nameOf(id)}
                       detail={nodeLabel[id]?.detail}
                       full={id === "cache" && state.mode === "evict"}
+                      vnodes={id === "ring" && state.extras?.vnodes === true}
                     />
                   </g>
                   {failed && <DownMark />}

@@ -126,6 +126,7 @@ export const my: Dictionary = {
   scene: {
     diagram: "System ပုံ: {nodes}",
     nodes: {
+      ring: "Hash ring",
       users: "User တွေ",
       client: "Browser",
       dns: "DNS",
@@ -200,6 +201,8 @@ export const my: Dictionary = {
       s1: "Shard 1 ဝန်",
       s2: "Shard 2 ဝန်",
       s3: "Shard 3 ဝန်",
+      keysMoved: "ရွှေ့ရတဲ့ key",
+      maxShare: "အလုပ်အများဆုံး server ရဲ့ ဝေစု",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

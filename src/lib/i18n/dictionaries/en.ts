@@ -144,6 +144,7 @@ export const en = {
     /** Accessible name of the diagram. `{nodes}` is a list of node names. */
     diagram: "System diagram: {nodes}",
     nodes: {
+      ring: "Hash ring",
       users: "Users",
       client: "Browser",
       dns: "DNS",
@@ -220,6 +221,8 @@ export const en = {
       s1: "Shard 1 load",
       s2: "Shard 2 load",
       s3: "Shard 3 load",
+      keysMoved: "Keys moved",
+      maxShare: "Busiest server share",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

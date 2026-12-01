@@ -55,6 +55,7 @@ const sceneState = z.strictObject({
     .strictObject({
       users: z.number().int().nonnegative().optional(),
       servers: z.number().int().positive().optional(),
+      vnodes: z.boolean().optional(),
     })
     .optional(),
 });

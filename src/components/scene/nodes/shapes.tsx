@@ -26,6 +26,7 @@ const paletteNode: Record<string, "app" | "cache" | "db" | "users" | "net"> = {
   shard2: "db",
   shard3: "db",
   users: "users",
+  ring: "users",
   queue: "users",
   blob: "users",
   dns: "net",

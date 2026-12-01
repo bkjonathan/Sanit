@@ -40,6 +40,8 @@ export const metricIds = [
   "s1",
   "s2",
   "s3",
+  "keysMoved",
+  "maxShare",
   "capacity",
   "cost",
   "uptime",

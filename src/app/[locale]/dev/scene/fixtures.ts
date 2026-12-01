@@ -147,6 +147,19 @@ export const stages = {
       shard3: { x: 445, y: 330 },
     },
   },
+  ring: {
+    nodes: ["ring", "app", "db", "shard", "replica", "shard2", "shard3"],
+    // Servers sit on the ring: each cylinder's base on its point.
+    layout: {
+      ring: { x: 330, y: 215 },
+      app: { x: 85, y: 80 },
+      db: { x: 85, y: 335 },
+      shard: { x: 330, y: 95 },
+      replica: { x: 475, y: 156 },
+      shard2: { x: 405, y: 248 },
+      shard3: { x: 185, y: 198 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -749,6 +762,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...enginePresets(),
   ...replicaPresets(),
   ...shardPresets(),
+  ...ringPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1044,5 +1058,46 @@ function shardPresets(): Record<
       [load("s1", 45), load("s2", 46), load("s3", 30)],
       [...two, "shard3"],
     ),
+  };
+}
+
+/** Consistent hashing: cache servers A, B, C on a ring; D joins. */
+function ringPresets(): Record<
+  "modulo" | "modmove" | "ringwalk" | "ringadd" | "vnodes" | "ringreplicas",
+  Preset
+> {
+  const tiles = (moved: number, share: number): MetricValue[] => [
+    { id: "keysMoved", value: moved, unit: "%" },
+    { id: "maxShare", value: share, unit: "%" },
+  ];
+  const three: NodeId[] = ["ring", "app", "shard", "shard2", "shard3"];
+  const names = {
+    shard: { en: "Cache A", my: "Cache A" },
+    shard2: { en: "Cache B", my: "Cache B" },
+    shard3: { en: "Cache C", my: "Cache C" },
+    replica: { en: "Cache D", my: "Cache D" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+    extras?: SceneState["extras"],
+  ): Preset => ({
+    stage: "ring",
+    state: { visible, mode, extras },
+    metrics,
+    names,
+  });
+  return {
+    modulo: at("modulo", ["app", "shard", "shard2", "shard3"], tiles(0, 34)),
+    modmove: at(
+      "modmove",
+      ["app", "db", "shard", "shard2", "shard3", "replica"],
+      tiles(75, 25),
+    ),
+    ringwalk: at("ringwalk", three, tiles(0, 50)),
+    ringadd: at("ringadd", [...three, "replica"], tiles(19, 33)),
+    vnodes: at("vnodes", three, tiles(0, 35), { vnodes: true }),
+    ringreplicas: at("ringreplicas", three, tiles(0, 50)),
   };
 }

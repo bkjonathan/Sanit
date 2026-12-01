@@ -9,6 +9,7 @@
 export const VIEWBOX = { width: 640, height: 420 } as const;
 
 export const nodeIds = [
+  "ring",
   "users",
   "client",
   "dns",
@@ -37,6 +38,18 @@ export type NodeId = (typeof nodeIds)[number];
 export interface Point {
   x: number;
   y: number;
+}
+
+/** The hash ring's half-axes: an isometric circle on the ground. */
+export const RING = { rx: 150, ry: 82 } as const;
+
+/** A point on the hash ring at `deg` degrees (0 = right, 90 = front), as an offset from the ring. */
+export function ringOffset(deg: number): { dx: number; dy: number } {
+  const a = (deg * Math.PI) / 180;
+  return {
+    dx: Math.round(RING.rx * Math.cos(a)),
+    dy: Math.round(RING.ry * Math.sin(a)),
+  };
 }
 
 /**
@@ -161,6 +174,8 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     tag: p(0, -52),
     radius: 40,
   },
+  // The hash ring: a track on the ground that servers sit on.
+  ring: { at: p(330, 215), ports: {}, tag: p(0, 0), radius: 150 },
   // Data stores drawn as labelled cylinders. Lessons place them.
   store: { at: p(480, 120), ports: {}, tag: p(0, -48), radius: 34 },
   replica: {
@@ -251,6 +266,7 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["shard2", "shard3"],
   ["replica", "replica2"],
   ["shard", "shard3"],
+  ["shard2", "replica"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

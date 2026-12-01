@@ -4,7 +4,7 @@
  * stage skips (and the dev route lists) any node without a drawing.
  */
 import type { ComponentType, CSSProperties, ReactNode } from "react";
-import type { NodeId } from "@/lib/scene/geometry";
+import { type NodeId, RING } from "@/lib/scene/geometry";
 import { HexPrism, Label, type Palette, Shadow, tokens } from "./shapes";
 
 export interface NodeProps {
@@ -17,6 +17,8 @@ export interface NodeProps {
   detail?: string;
   /** Cache only: memory is full (shows the fill bar). */
   full?: boolean;
+  /** Hash ring only: draw many virtual nodes around it. */
+  vnodes?: boolean;
 }
 
 const line = "var(--line)";
@@ -639,6 +641,70 @@ function DbCopy({ label }: NodeProps) {
   return <Cylinder label={label} palette={tokens("db")} icon={dbIcon} />;
 }
 
+/** Virtual node marks: 36 points around the ring. */
+const vnodeMarks = Array.from({ length: 36 }, (_, i) => {
+  const a = ((i * 10 + 4) * Math.PI) / 180;
+  return {
+    key: i,
+    x: Math.round(RING.rx * Math.cos(a) * 100) / 100,
+    y: Math.round(RING.ry * Math.sin(a) * 100) / 100,
+  };
+});
+
+/**
+ * Hash ring: a track on the ground. Keys and servers hash to points on it;
+ * a key belongs to the first server clockwise. With `vnodes`, small marks
+ * show each server placed at many points.
+ */
+function Ring({ vnodes }: NodeProps) {
+  return (
+    <g>
+      <ellipse
+        cx={0}
+        cy={0}
+        rx={RING.rx + 9}
+        ry={RING.ry + 5}
+        fill="none"
+        stroke={line}
+        strokeWidth={1.3}
+      />
+      <ellipse
+        cx={0}
+        cy={0}
+        rx={RING.rx - 9}
+        ry={RING.ry - 5}
+        fill="var(--node-users-top)"
+        stroke={line}
+        strokeWidth={1.3}
+      />
+      <ellipse
+        cx={0}
+        cy={0}
+        rx={RING.rx}
+        ry={RING.ry}
+        fill="none"
+        stroke={line}
+        strokeWidth={0.8}
+        strokeDasharray="3 5"
+        opacity={0.6}
+      />
+      <g opacity={vnodes ? 1 : 0} className="transition-opacity duration-500">
+        {vnodeMarks.map((m) => (
+          <circle
+            key={m.key}
+            cx={m.x}
+            cy={m.y}
+            r={3}
+            fill="var(--node-db-front)"
+            stroke={line}
+            strokeWidth={0.8}
+          />
+        ))}
+      </g>
+    </g>
+  );
+}
+
 /** Drawn over a failed node: a red cross in a circle. */
 export function DownMark() {
   return (
@@ -668,6 +734,7 @@ function AppCopy({ label }: NodeProps) {
 
 export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
   {
+    ring: Ring,
     users: Users,
     client: Client,
     dns: Dns,

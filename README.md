@@ -244,7 +244,8 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   (a laptop), `queue` (a tray of slots), `blob` (object storage), and the network gear `dns`,
   `cdn` and `lb` (the `--node-net-*` tokens), `app2`/`app3` (more app servers, for a fleet), and
   labelled cylinders for data: `store` (another kind of database), `replica`/`replica2` and
-  `shard`/`shard2`/`shard3`. A step's `extras.servers` above 1 draws the app server as a stack with "× n" on it.
+  `shard`/`shard2`/`shard3`, and `ring`, a hash ring on the ground that keys walk around
+  (`ringOffset` gives a point on it; `extras.vnodes` marks virtual nodes). A step's `extras.servers` above 1 draws the app server as a stack with "× n" on it.
 - **Load badges** (`LoadBadge.tsx`): a node listed in `loadMetrics` (`metrics.ts`) gets a live
   meter whenever the step has one of its metrics: database CPU on `db`, server busy on `app`, and
   on `app`/`app2`/`app3` their own `busy1`/`busy2`/`busy3`, else the shared `busy`. Above 70 %

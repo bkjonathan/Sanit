@@ -10,10 +10,11 @@ import {
   flow,
   hold,
   link,
+  type PacketType,
   pick,
   ring,
 } from "../flow-kit";
-import type { NodeId } from "../geometry";
+import { type NodeId, ringOffset, type Spot } from "../geometry";
 
 export const dataModes = [
   // sql vs nosql
@@ -47,6 +48,13 @@ export const dataModes = [
   "scatter",
   "crossshard",
   "reshard",
+  // consistent hashing
+  "modulo",
+  "modmove",
+  "ringwalk",
+  "ringadd",
+  "vnodes",
+  "ringreplicas",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -371,6 +379,124 @@ const moveRows = () => [
   flow([link("shard2", "shard3", "fill", 1200, { shape: "square" })], 400),
 ];
 
+// ---- consistent hashing ----------------------------------------------------------
+//
+// Cache servers sit on a hash ring at fixed angles: A (shard) at the back,
+// B (shard2) front right, C (shard3) front left, and D (replica), the server
+// that joins, between A and B. A key lands at its hash and walks clockwise
+// to the first server it meets.
+
+const ringServers: [NodeId, number][] = [
+  ["shard", -90],
+  ["replica", -15],
+  ["shard2", 60],
+  ["shard3", 165],
+];
+const threeServers: NodeId[] = ["shard", "shard2", "shard3"];
+
+const onRing = (deg: number): Spot => ({ node: "ring", ...ringOffset(deg) });
+
+/** The first server clockwise from `deg` among `servers`, and its angle (unwrapped past `deg`). */
+function owner(deg: number, servers: NodeId[]): [NodeId, number] {
+  const candidates = ringServers
+    .filter(([id]) => servers.includes(id))
+    .map(([id, at]) => [id, at < deg ? at + 360 : at] as [NodeId, number])
+    .sort((a, b) => a[1] - b[1]);
+  return candidates[0] ?? ["shard", deg];
+}
+
+/** Legs along the ring from one angle to another, clockwise, in short steps. */
+function walk(from: number, to: number, packet: PacketType): FlowLeg[] {
+  const legs: FlowLeg[] = [];
+  for (let a = from; a < to; a += 12) {
+    const b = Math.min(to, a + 12);
+    legs.push({ from: onRing(a), to: onRing(b), packet, durationMs: 70 });
+  }
+  return legs;
+}
+
+/** A key arrives from the app at its hash, walks to its owner, and is stored there. */
+function keyOnRing(deg: number, servers: NodeId[]): FlowLeg[] {
+  const [server, at] = owner(deg, servers);
+  return [
+    {
+      from: { node: "app", facing: "ring" },
+      to: onRing(deg),
+      packet: "request",
+      durationMs: 600,
+    },
+    ...walk(deg, at, "request"),
+    ring({ node: server, dy: -6 }, "fill", 300),
+  ];
+}
+
+const upServers = (ctx: FlowContext, servers: NodeId[]) =>
+  servers.filter((id) => !ctx.down?.has(id));
+
+/** hash(key) % 3: each key goes straight to its server, and is found there. */
+const modulo = (ctx: FlowContext) => {
+  const server = pick(threeServers, ctx.random());
+  return flow([
+    link("app", server, "request", 420),
+    link(server, "app", "response", 380),
+  ]);
+};
+
+/** hash(key) % 4 after D joins: three keys in four now ask the wrong server, miss, and hit the database. */
+const modMove = (ctx: FlowContext) => {
+  const r = ctx.random();
+  const server = pick<NodeId>([...threeServers, "replica"], r);
+  if (r > 0.75) return modulo(ctx);
+  return flow([
+    link("app", server, "miss", 420),
+    link(server, "app", "miss", 380),
+    link("app", "db", "request", 380),
+    link("db", "app", "response", dbLegMs(ctx.dbLoad) * 0.5),
+    link("app", server, "fill", 420, { shape: "square" }),
+  ]);
+};
+
+const ringWalk = (servers: NodeId[]) => (ctx: FlowContext) =>
+  flow(keyOnRing(Math.floor(ctx.random() * 360) - 90, upServers(ctx, servers)));
+
+/** While D joins, B hands over the keys in D's arc. */
+const handOver = () =>
+  flow([link("shard2", "replica", "fill", 900, { shape: "square" })]);
+
+/** Virtual nodes: every server owns many short arcs, so a key walks only a little. */
+const virtualNodes = (ctx: FlowContext) => {
+  const deg = Math.floor(ctx.random() * 360) - 90;
+  const servers = upServers(ctx, threeServers);
+  const server = pick(servers.length ? servers : threeServers, ctx.random());
+  return flow([
+    {
+      from: { node: "app", facing: "ring" },
+      to: onRing(deg),
+      packet: "request",
+      durationMs: 600,
+    },
+    ...walk(deg, deg + 10, "request"),
+    {
+      from: onRing(deg + 10),
+      to: { node: server, dy: -6 },
+      packet: "request",
+      durationMs: 380,
+    },
+    ring({ node: server, dy: -6 }, "fill", 300),
+  ]);
+};
+
+/** Replication on the ring: the owner stores the key, and so does the next server clockwise. */
+const ringReplicas = (ctx: FlowContext) => {
+  const deg = Math.floor(ctx.random() * 360) - 90;
+  const [server, at] = owner(deg, threeServers);
+  const [next] = owner(at + 1 > 270 ? at + 1 - 360 : at + 1, threeServers);
+  return flow([
+    ...keyOnRing(deg, threeServers),
+    link(server, next, "fill", 700, { shape: "square" }),
+  ]);
+};
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -409,4 +535,13 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
     every(110, (ctx) => [byKey(["shard", "shard2", "shard3"])(ctx)]),
     every(700, moveRows),
   ],
+  modulo: [every(130, (ctx) => [modulo(ctx)])],
+  modmove: [every(130, (ctx) => [modMove(ctx)])],
+  ringwalk: [every(220, (ctx) => [ringWalk(threeServers)(ctx)])],
+  ringadd: [
+    every(220, (ctx) => [ringWalk([...threeServers, "replica"])(ctx)]),
+    every(900, () => [handOver()]),
+  ],
+  vnodes: [every(200, (ctx) => [virtualNodes(ctx)])],
+  ringreplicas: [every(320, (ctx) => [ringReplicas(ctx)])],
 };

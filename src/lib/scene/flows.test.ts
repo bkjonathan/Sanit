@@ -99,6 +99,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "db", "shard", "shard2", "shard3"],
   ],
   [
+    ["modulo", "modmove", "ringwalk", "ringadd", "vnodes", "ringreplicas"],
+    ["ring", "app", "db", "shard", "replica", "shard2", "shard3"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -651,5 +655,34 @@ describe("sharding", () => {
   it("copies rows to a new shard", () => {
     const moves = legs("reshard", 0.5, 1);
     expect(moves.every((l) => l.to.node === "shard3")).toBe(true);
+  });
+});
+
+describe("consistent hashing", () => {
+  const ownerOf = (mode: FlowMode, r: number, down: NodeId[] = []) =>
+    (
+      programs[mode][0]?.emit(ctx({ random: () => r, down: new Set(down) })) ??
+      []
+    )
+      .flatMap(legsOf)
+      .find((l) => l.shape === "ring")?.from.node;
+
+  it("gives a key to the first server clockwise", () => {
+    // r = 0.3 → 18°: clockwise from there, B (60°) comes first.
+    expect(ownerOf("ringwalk", 0.3)).toBe("shard2");
+    // r = 0.5 → 90°: C (165°) comes first.
+    expect(ownerOf("ringwalk", 0.5)).toBe("shard3");
+  });
+
+  it("moves only the keys in the new server's arc when it joins", () => {
+    // -30° lies between A (-90°) and D (-15°): it moves from B to D.
+    expect(ownerOf("ringwalk", 1 / 6)).toBe("shard2");
+    expect(ownerOf("ringadd", 1 / 6)).toBe("replica");
+    // 18° lies past D: it stays on B.
+    expect(ownerOf("ringadd", 0.3)).toBe("shard2");
+  });
+
+  it("passes a failed server's keys to the next one clockwise", () => {
+    expect(ownerOf("ringwalk", 0.3, ["shard2"])).toBe("shard3");
   });
 });
