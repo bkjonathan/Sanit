@@ -33,6 +33,12 @@ export const scalingModes = [
   "tokens",
   "localfile",
   "sharedfiles",
+  // content delivery
+  "farorigin",
+  "edgehit",
+  "purge",
+  "passthrough",
+  "swr",
 ] as const;
 export type ScalingMode = (typeof scalingModes)[number];
 
@@ -271,6 +277,67 @@ const sharedFiles = (ctx: FlowContext) => {
   ]);
 };
 
+// ---- content delivery --------------------------------------------------------
+//
+// Users far from the origin (the app server); a CDN edge close to them.
+// Slower legs stand for longer distances, as in How a Request Travels.
+
+const FAR = 900;
+const NEAR = 300;
+
+/** Every file comes from the far origin. */
+const farOrigin = () =>
+  flow([
+    link("users", "app", "request", FAR),
+    link("app", "users", "response", FAR),
+  ]);
+
+/** The edge answers from its cache, or fetches from the origin once and keeps a copy. */
+const atEdge = (ctx: FlowContext) =>
+  ctx.random() < ctx.hitRate
+    ? flow([
+        link("users", "cdn", "request", NEAR),
+        link("cdn", "users", "response", NEAR),
+      ])
+    : flow([
+        link("users", "cdn", "request", NEAR),
+        link("cdn", "app", "miss", FAR),
+        link("app", "cdn", "response", FAR),
+        ring({ node: "cdn", dy: -24 }, "fill", 360),
+        link("cdn", "users", "response", NEAR),
+      ]);
+
+/** A deploy purges the edge: an invalidation travels out, and the next reads refill it. */
+const purgeEdge = () =>
+  flow([
+    link("app", "cdn", "invalidate", FAR, { shape: "ring" }),
+    ring({ node: "cdn", dy: -24 }, "invalidate", 500),
+  ]);
+
+/** A personal page: the edge can't cache it, but keeps a warm connection to the origin. */
+const passThrough = () =>
+  flow([
+    link("users", "cdn", "request", NEAR),
+    link("cdn", "app", "request", FAR * 0.8),
+    link("app", "db", "request", 260),
+    link("db", "app", "response", 260),
+    link("app", "cdn", "response", FAR * 0.8),
+    link("cdn", "users", "response", NEAR),
+  ]);
+
+/** Stale-while-revalidate: answer from the edge now, refresh from the origin in the background. */
+const revalidate = () =>
+  flow([
+    link("users", "cdn", "request", NEAR),
+    link("cdn", "users", "response", NEAR, {
+      fork: flow([
+        link("cdn", "app", "fill", FAR),
+        link("app", "cdn", "fill", FAR),
+        ring({ node: "cdn", dy: -24 }, "fill", 360),
+      ]),
+    }),
+  ]);
+
 export const scalingPrograms: Record<ScalingMode, Emitter[]> = {
   single: [every(110, (ctx) => [single(ctx)])],
   spread: [every(80, (ctx) => [spread(ctx)])],
@@ -286,4 +353,15 @@ export const scalingPrograms: Record<ScalingMode, Emitter[]> = {
   tokens: [every(150, (ctx) => [tokens(ctx)])],
   localfile: [every(170, (ctx) => [localFile(ctx)])],
   sharedfiles: [every(160, (ctx) => [sharedFiles(ctx)])],
+  farorigin: [every(200, () => [farOrigin()])],
+  edgehit: [every(150, (ctx) => [atEdge(ctx)])],
+  purge: [every(150, (ctx) => [atEdge(ctx)]), every(3200, () => [purgeEdge()])],
+  passthrough: [
+    every(150, (ctx) => [atEdge(ctx)]),
+    every(600, () => [passThrough()]),
+  ],
+  swr: [
+    every(150, (ctx) => [atEdge({ ...ctx, hitRate: 1 })]),
+    every(1800, () => [revalidate()]),
+  ],
 };

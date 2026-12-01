@@ -28,6 +28,7 @@ export const metricIds = [
   "busy2",
   "busy3",
   "errors",
+  "origin",
   "capacity",
   "cost",
   "uptime",

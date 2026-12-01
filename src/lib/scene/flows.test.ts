@@ -68,6 +68,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["lostsession", "sessionstore", "tokens", "localfile", "sharedfiles"],
     ["users", "lb", "app", "app2", "app3", "cache", "blob"],
   ],
+  [
+    ["farorigin", "edgehit", "purge", "passthrough", "swr"],
+    ["users", "cdn", "app", "db"],
+  ],
 ];
 /** The stage each mode is drawn on: the lesson that uses it. */
 const geometryFor = (mode: FlowMode) =>
@@ -478,5 +482,30 @@ describe("stateless services", () => {
     expect(sent("sharedfiles", 0.4).some((l) => l.to.node === "blob")).toBe(
       true,
     );
+  });
+});
+
+describe("content delivery", () => {
+  const sent = (mode: FlowMode, r: number, hitRate = 0.9) =>
+    programs[mode]
+      .flatMap((e) => e.emit(ctx({ random: () => r, hitRate })))
+      .flatMap(legsOf);
+  const toOrigin = (legs: FlowLeg[]) => legs.some((l) => l.to.node === "app");
+
+  it("answers hits at the edge and sends only misses to the origin", () => {
+    expect(toOrigin(sent("edgehit", 0.5))).toBe(false);
+    expect(toOrigin(sent("edgehit", 0.95))).toBe(true);
+  });
+
+  it("purges the edge from the origin", () => {
+    const purge = programs.purge[1]?.emit(ctx()).flatMap(legsOf) ?? [];
+    expect(purge.every((l) => l.packet === "invalidate")).toBe(true);
+  });
+
+  it("answers from the edge at once and refreshes in the background", () => {
+    const [refresh] = programs.swr[1]?.emit(ctx()) ?? [];
+    const legs = refresh?.legs ?? [];
+    expect(legs.map((l) => l.to.node)).toEqual(["cdn", "users"]);
+    expect(legs[1]?.fork?.legs[0]?.to.node).toBe("app");
   });
 });

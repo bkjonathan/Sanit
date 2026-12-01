@@ -204,6 +204,7 @@ export const en = {
       bandwidth: "Peak bandwidth",
       busy1: "Server 1 busy",
       errors: "Errors",
+      origin: "Origin traffic",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

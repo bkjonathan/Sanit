@@ -85,6 +85,15 @@ export const stages = {
       blob: { x: 540, y: 290 },
     },
   },
+  delivery: {
+    nodes: ["users", "cdn", "app", "db"],
+    layout: {
+      users: { x: 120, y: 318 },
+      cdn: { x: 270, y: 255 },
+      app: { x: 470, y: 105 },
+      db: { x: 560, y: 225 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -681,6 +690,7 @@ export const presets: Record<FlowMode, Preset> = {
   },
   ...balancerPresets(),
   ...statelessPresets(),
+  ...deliveryPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -769,5 +779,37 @@ function statelessPresets(): Record<
       metrics: tiles(0, 95),
       names,
     },
+  };
+}
+
+/** Content delivery: an edge near the users, the origin far away. */
+function deliveryPresets(): Record<
+  "farorigin" | "edgehit" | "purge" | "passthrough" | "swr",
+  Preset
+> {
+  const tiles = (page: number, hit: number, origin: number): MetricValue[] => [
+    { id: "pageLoad", value: page, unit: "ms", health: health.p95(page / 5) },
+    { id: "hitRate", value: hit, unit: "%", health: health.hit(hit) },
+    { id: "origin", value: origin, unit: "req/s" },
+  ];
+  const edge: NodeId[] = ["users", "cdn", "app"];
+  const names = { app: { en: "Origin", my: "Origin" } };
+  const at = (
+    mode: FlowMode,
+    hitRate: number,
+    metrics: MetricValue[],
+    visible: NodeId[] = edge,
+  ): Preset => ({
+    stage: "delivery",
+    state: { visible, mode, hitRate },
+    metrics,
+    names,
+  });
+  return {
+    farorigin: at("farorigin", 0, tiles(3100, 0, 12000), ["users", "app"]),
+    edgehit: at("edgehit", 0.9, tiles(900, 90, 1200)),
+    purge: at("purge", 0.6, tiles(1300, 60, 4800)),
+    passthrough: at("passthrough", 0.9, tiles(950, 90, 1500), [...edge, "db"]),
+    swr: at("swr", 1, tiles(850, 99, 200)),
   };
 }
