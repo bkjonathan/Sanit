@@ -8,6 +8,7 @@ import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
 import caching from "./scaling/caching";
 import loadBalancing from "./scaling/load-balancing";
+import statelessServices from "./scaling/stateless-services";
 import verticalHorizontal from "./scaling/vertical-horizontal";
 
 export const lessonFiles: Record<string, unknown> = {
@@ -16,5 +17,6 @@ export const lessonFiles: Record<string, unknown> = {
   "foundations/napkin-math": napkinMath,
   "scaling/vertical-horizontal": verticalHorizontal,
   "scaling/load-balancing": loadBalancing,
+  "scaling/stateless-services": statelessServices,
   "scaling/caching": caching,
 };
