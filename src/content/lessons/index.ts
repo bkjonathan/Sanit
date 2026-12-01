@@ -4,6 +4,7 @@
  * fails if a file in this folder is missing from the list.
  */
 
+import capConsistency from "./data-storage/cap-consistency";
 import consistentHashing from "./data-storage/consistent-hashing";
 import indexes from "./data-storage/indexes";
 import replication from "./data-storage/replication";
@@ -36,4 +37,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/sharding": sharding,
   "data-storage/consistent-hashing": consistentHashing,
   "data-storage/unique-ids": uniqueIds,
+  "data-storage/cap-consistency": capConsistency,
 };
