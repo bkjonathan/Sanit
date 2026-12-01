@@ -22,6 +22,7 @@ import uniqueIds from "./data-storage/unique-ids";
 import latencyThroughput from "./foundations/latency-throughput";
 import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
+import rateLimiting from "./reliability/rate-limiting";
 import redundancyFailover from "./reliability/redundancy-failover";
 import caching from "./scaling/caching";
 import contentDelivery from "./scaling/content-delivery";
@@ -54,4 +55,5 @@ export const lessonFiles: Record<string, unknown> = {
   "communication/pub-sub-events": pubSubEvents,
   "communication/real-time": realTime,
   "reliability/redundancy-failover": redundancyFailover,
+  "reliability/rate-limiting": rateLimiting,
 };
