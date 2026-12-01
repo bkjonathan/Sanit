@@ -22,6 +22,7 @@ import uniqueIds from "./data-storage/unique-ids";
 import latencyThroughput from "./foundations/latency-throughput";
 import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
+import observability from "./reliability/observability";
 import rateLimiting from "./reliability/rate-limiting";
 import redundancyFailover from "./reliability/redundancy-failover";
 import timeoutsRetries from "./reliability/timeouts-retries";
@@ -58,4 +59,5 @@ export const lessonFiles: Record<string, unknown> = {
   "reliability/redundancy-failover": redundancyFailover,
   "reliability/rate-limiting": rateLimiting,
   "reliability/timeouts-retries": timeoutsRetries,
+  "reliability/observability": observability,
 };
