@@ -29,6 +29,8 @@ export const metricIds = [
   "busy3",
   "errors",
   "origin",
+  "queries",
+  "migration",
   "capacity",
   "cost",
   "uptime",

@@ -69,6 +69,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "lb", "app", "app2", "app3", "cache", "blob"],
   ],
   [
+    ["sqlquery", "docread", "kvread", "appjoin", "polyglot"],
+    ["users", "app", "db", "store", "cache"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -507,5 +511,26 @@ describe("content delivery", () => {
     const legs = refresh?.legs ?? [];
     expect(legs.map((l) => l.to.node)).toEqual(["cdn", "users"]);
     expect(legs[1]?.fork?.legs[0]?.to.node).toBe("app");
+  });
+});
+
+describe("sql and nosql", () => {
+  const reads = (mode: FlowMode, r = 0.5) =>
+    (programs[mode][0]?.emit(ctx({ random: () => r })) ?? [])
+      .flatMap(legsOf)
+      .filter((l) => l.from.node === "app" && l.to.node !== "users");
+
+  it("reads a document in one query, and joins in the app in several", () => {
+    expect(reads("docread")).toHaveLength(1);
+    expect(reads("appjoin").length).toBeGreaterThan(2);
+  });
+
+  it("sends each kind of data to its own store", () => {
+    const stores = new Set(
+      [0.1, 0.5, 0.9].flatMap((r) =>
+        reads("polyglot", r).map((l) => l.to.node),
+      ),
+    );
+    expect(stores).toEqual(new Set(["db", "store", "cache"]));
   });
 });

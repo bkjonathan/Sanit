@@ -22,8 +22,12 @@ export const nodeIds = [
   "cdn",
   "queue",
   "worker",
+  "store",
   "replica",
+  "replica2",
   "shard",
+  "shard2",
+  "shard3",
   "crawler",
   "admin",
 ] as const;
@@ -157,6 +161,43 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     tag: p(0, -52),
     radius: 40,
   },
+  // Data stores drawn as labelled cylinders. Lessons place them.
+  store: { at: p(480, 120), ports: {}, tag: p(0, -48), radius: 34 },
+  replica: {
+    at: p(560, 150),
+    ports: {},
+    tag: p(0, -46),
+    badge: p(0, -30),
+    radius: 30,
+  },
+  replica2: {
+    at: p(560, 330),
+    ports: {},
+    tag: p(0, -46),
+    badge: p(0, -30),
+    radius: 30,
+  },
+  shard: {
+    at: p(500, 110),
+    ports: {},
+    tag: p(0, -46),
+    badge: p(0, -30),
+    radius: 30,
+  },
+  shard2: {
+    at: p(530, 225),
+    ports: {},
+    tag: p(0, -46),
+    badge: p(0, -30),
+    radius: 30,
+  },
+  shard3: {
+    at: p(560, 340),
+    ports: {},
+    tag: p(0, -46),
+    badge: p(0, -30),
+    radius: 30,
+  },
   crawler: {
     at: p(62, 246),
     ports: { app: p(14, 4) },
@@ -195,6 +236,14 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["app3", "cache"],
   ["app2", "blob"],
   ["app3", "blob"],
+  ["app", "store"],
+  ["app", "replica"],
+  ["app", "replica2"],
+  ["db", "replica"],
+  ["db", "replica2"],
+  ["app", "shard"],
+  ["app", "shard2"],
+  ["app", "shard3"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

@@ -94,6 +94,16 @@ export const stages = {
       db: { x: 560, y: 225 },
     },
   },
+  stores: {
+    nodes: ["users", "app", "db", "store", "cache"],
+    layout: {
+      users: { x: 115, y: 320 },
+      app: { x: 290, y: 210 },
+      db: { x: 500, y: 300 },
+      store: { x: 500, y: 140 },
+      cache: { x: 300, y: 70 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -691,6 +701,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...balancerPresets(),
   ...statelessPresets(),
   ...deliveryPresets(),
+  ...storePresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -811,5 +822,37 @@ function deliveryPresets(): Record<
     purge: at("purge", 0.6, tiles(1300, 60, 4800)),
     passthrough: at("passthrough", 0.9, tiles(950, 90, 1500), [...edge, "db"]),
     swr: at("swr", 1, tiles(850, 99, 200)),
+  };
+}
+
+/** SQL vs NoSQL: one relational database beside a document store and a key-value store. */
+function storePresets(): Record<
+  "sqlquery" | "docread" | "kvread" | "appjoin" | "polyglot",
+  Preset
+> {
+  const tiles = (p95: number, queries: number): MetricValue[] => [
+    { id: "p95", value: p95, unit: "ms", health: health.p95(p95) },
+    { id: "queries", value: queries },
+  ];
+  const names = {
+    db: { en: "Relational DB", my: "Relational DB" },
+    cache: { en: "Key-value", my: "Key-value" },
+  };
+  const at = (mode: FlowMode, visible: NodeId[], metrics: MetricValue[]) => ({
+    stage: "stores" as const,
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    sqlquery: at("sqlquery", ["users", "app", "db"], tiles(45, 1)),
+    docread: at("docread", ["users", "app", "store"], tiles(12, 1)),
+    kvread: at("kvread", ["users", "app", "cache"], tiles(3, 1)),
+    appjoin: at("appjoin", ["users", "app", "store"], tiles(60, 4)),
+    polyglot: at(
+      "polyglot",
+      ["users", "app", "db", "store", "cache"],
+      tiles(20, 3),
+    ),
   };
 }

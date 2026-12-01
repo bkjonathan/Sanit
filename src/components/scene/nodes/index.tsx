@@ -3,9 +3,9 @@
  * coloured only by theme tokens. Nodes are added as lessons need them; the
  * stage skips (and the dev route lists) any node without a drawing.
  */
-import type { ComponentType } from "react";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 import type { NodeId } from "@/lib/scene/geometry";
-import { HexPrism, Label, Shadow, tokens } from "./shapes";
+import { HexPrism, Label, type Palette, Shadow, tokens } from "./shapes";
 
 export interface NodeProps {
   /** Name drawn on the node. */
@@ -554,6 +554,91 @@ function Blob({ label }: NodeProps) {
   );
 }
 
+/**
+ * A labelled data store: a cylinder in a palette, an icon on its top, the
+ * name underneath. Replicas, shards and other stores. Like the database,
+ * it turns hot under `data-hot`.
+ */
+function Cylinder({
+  label,
+  palette,
+  icon,
+}: {
+  label: string;
+  palette: Palette;
+  icon: ReactNode;
+}) {
+  const heat = "transition-[fill] duration-500";
+  return (
+    <g>
+      <Shadow cy={46} rx={31} ry={9} />
+      <path
+        d="M-28 0 L-28 36 A28 11 0 0 0 28 36 L28 0 Z"
+        stroke={line}
+        strokeWidth={1.3}
+        style={{ "--cyl-side": palette("left") } as CSSProperties}
+        className={`fill-(--cyl-side) group-data-hot:fill-[color-mix(in_oklab,var(--cyl-side),var(--bad)_55%)] ${heat}`}
+      />
+      <path
+        d="M-28 18 A28 11 0 0 0 28 18"
+        fill="none"
+        stroke={line}
+        strokeWidth={1}
+        opacity={0.5}
+      />
+      <ellipse
+        cx={0}
+        cy={0}
+        rx={28}
+        ry={11}
+        stroke={line}
+        strokeWidth={1.3}
+        style={{ "--cyl-top": palette("top") } as CSSProperties}
+        className={`fill-(--cyl-top) group-data-hot:fill-[color-mix(in_oklab,var(--cyl-top),var(--bad)_40%)] ${heat}`}
+      />
+      {icon}
+      <text
+        x={0}
+        y={63}
+        fill="var(--ink)"
+        fontSize={10}
+        fontWeight={700}
+        textAnchor="middle"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
+const dbIcon = (
+  <g fill="none" stroke="var(--node-db-ink)" strokeWidth={1.2}>
+    <ellipse cx={0} cy={-1} rx={6} ry={2.6} />
+    <path d="M-6 -1v5a6 2.6 0 0 0 12 0v-5" />
+  </g>
+);
+
+/** Another store (document, key-value…): green, with a page icon. */
+function Store({ label }: NodeProps) {
+  return (
+    <Cylinder
+      label={label}
+      palette={tokens("cache")}
+      icon={
+        <g fill="none" stroke="var(--node-cache-ink)" strokeWidth={1.2}>
+          <path d="M-5 -6h7l3 3v8h-10z" />
+          <path d="M-3 -1h6M-3 2h6" />
+        </g>
+      }
+    />
+  );
+}
+
+/** A copy or a slice of the database: purple like it, with its name. */
+function DbCopy({ label }: NodeProps) {
+  return <Cylinder label={label} palette={tokens("db")} icon={dbIcon} />;
+}
+
 /** Drawn over a failed node: a red cross in a circle. */
 export function DownMark() {
   return (
@@ -595,5 +680,11 @@ export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
     app3: AppCopy,
     cache: Cache,
     db: Db,
+    store: Store,
+    replica: DbCopy,
+    replica2: DbCopy,
+    shard: DbCopy,
+    shard2: DbCopy,
+    shard3: DbCopy,
     crawler: Crawler,
   };

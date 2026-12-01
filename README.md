@@ -220,7 +220,7 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   (`queueSlot`) and creeps forward. Napkin Math uses `browse`, `crowd`, `upload`, `views` and
   `photoapp`: API calls along the top (users → app → database), photos along the bottom
   (users → CDN → object storage). Later sections keep their programs in
-  `src/lib/scene/programs/<section>.ts`, built from the helpers in `flow-kit.ts` (`trip` for a
+  `src/lib/scene/programs/<section>.ts` (`scaling.ts`, `data.ts`, …), built from the helpers in `flow-kit.ts` (`trip` for a
   request out along a path and back, `failLegs`, `pick`, `up`); each file lists its modes at the
   top, grouped by lesson, and each mode has a preset on the dev route.
   A step's `down` nodes are drawn greyed with a red cross; flows route around them (or fail on
@@ -242,8 +242,9 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   values.
 - **Nodes** (`src/components/scene/nodes/`): `users`, `app`, `cache`, `db`, `crawler`, `client`
   (a laptop), `queue` (a tray of slots), `blob` (object storage), and the network gear `dns`,
-  `cdn` and `lb` (the `--node-net-*` tokens), and `app2`/`app3` (more app servers, for a fleet)
-  so far. A step's `extras.servers` above 1 draws the app server as a stack with "× n" on it.
+  `cdn` and `lb` (the `--node-net-*` tokens), `app2`/`app3` (more app servers, for a fleet), and
+  labelled cylinders for data: `store` (another kind of database), `replica`/`replica2` and
+  `shard`/`shard2`/`shard3`. A step's `extras.servers` above 1 draws the app server as a stack with "× n" on it.
 - **Load badges** (`LoadBadge.tsx`): a node listed in `loadMetrics` (`metrics.ts`) gets a live
   meter whenever the step has one of its metrics: database CPU on `db`, server busy on `app`, and
   on `app`/`app2`/`app3` their own `busy1`/`busy2`/`busy3`, else the shared `busy`. Above 70 %

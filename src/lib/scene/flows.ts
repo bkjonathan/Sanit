@@ -24,6 +24,7 @@ import {
   ring,
 } from "./flow-kit";
 import type { NodeId, Spot } from "./geometry";
+import { dataModes, dataPrograms } from "./programs/data";
 import { scalingModes, scalingPrograms } from "./programs/scaling";
 
 export {
@@ -73,9 +74,16 @@ const coreModes = [
 
 type CoreMode = (typeof coreModes)[number];
 
-export type FlowMode = CoreMode | (typeof scalingModes)[number];
+export type FlowMode =
+  | CoreMode
+  | (typeof scalingModes)[number]
+  | (typeof dataModes)[number];
 
-export const flowModes: readonly FlowMode[] = [...coreModes, ...scalingModes];
+export const flowModes: readonly FlowMode[] = [
+  ...coreModes,
+  ...scalingModes,
+  ...dataModes,
+];
 
 /** What a lesson step asks the stage to show. */
 export interface SceneState {
@@ -617,6 +625,7 @@ const reads = every(230, (ctx) => [read(ctx)]);
 /** What each mode keeps launching. */
 export const programs: Record<FlowMode, Emitter[]> = {
   ...scalingPrograms,
+  ...dataPrograms,
   nocache: [every(300, (ctx) => [direct(ctx)])],
   cache: [reads],
   stale: [every(230, () => [hit()]), every(5200, () => [write(false)])],
