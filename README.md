@@ -208,10 +208,15 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   ports (where packets leave toward a neighbour), and where tags, captions and badges attach, all
   as offsets from the node. A lesson moves nodes with `scene.layout`; the rest follows.
 - **Flows** (`src/lib/scene/flows.ts`): packet flows as data. A flow is a list of legs
-  (from → to, packet type, duration) with optional fork, ring, hold and fade. Each mode
-  (`nocache`, `cache`, `stale`, `invalidate`, `evict`, `stampede`, `coalesce`, `crawl`, `bloom`) is
-  a small program of emitters: "every N ms, launch these flows". Database legs slow down as the
-  animated database CPU rises.
+  (from → to, packet type, duration) with optional fork, ring, hold and fade. Each mode is a small
+  program of emitters: "every N ms, launch these flows". Caching uses `nocache`, `cache`, `stale`,
+  `invalidate`, `evict`, `stampede`, `coalesce`, `crawl` and `bloom`; database legs slow down as the
+  animated database CPU rises. How a Request Travels uses `journey`, `dns`, `tcp`, `tls`, `http`,
+  `assets`, `reuse`, `edge` and `production`, where slower legs stand for longer distances.
+- **Links and legend:** a dashed link is drawn only while both ends are visible and the step's mode
+  sends packets over it (`linksUsed`); the candidate pairs are `defaultEdges` in `geometry.ts`. The
+  legend lists the packet types the lesson's steps use (`packetsUsed`), so it stays put between
+  steps.
 - **Engine** (`src/lib/scene/engine.ts` + the DOM-free `simulation.ts`): a requestAnimationFrame
   loop outside React. Packets are drawn into an SVG group from a pool of reused elements, at most
   160 at a time. Metrics ease from the previous step's values to the current targets and are
@@ -223,10 +228,11 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
 - **Reduced motion:** no moving packets. Every leg the mode can send is drawn once as a static
   arrow in its packet colour, and metrics show their final values.
 - **Nodes** (`src/components/scene/nodes/`): `users`, `app`, `cache`, `db` (CPU badge, turns hot
-  above 70 %) and `crawler` so far. To add one: draw it there (theme tokens only), give it a
+  above 70 %), `crawler`, `client` (a laptop), and the network gear `dns`, `cdn` and `lb` (the
+  `--node-net-*` tokens) so far. To add one: draw it there (theme tokens only), give it a
   placement in `geometry.ts`, and add its name to `scene.nodes` in both dictionaries.
-- `/en/dev/scene` (dev server only) runs every mode, with the hit rate and reduced motion
-  overridable. Switch theme and language in the header to check colours and Burmese tags.
+- `/en/dev/scene` (dev server only) runs every mode on its lesson's stage, with the hit rate and
+  reduced motion overridable. Switch theme and language in the header to check colours and Burmese tags.
 
 ## Routing
 

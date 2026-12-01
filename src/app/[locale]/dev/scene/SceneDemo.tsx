@@ -5,8 +5,8 @@ import { MetricTiles } from "@/components/lesson/MetricTiles";
 import { type SceneLabels, Stage } from "@/components/scene/Stage";
 import { useScene } from "@/components/scene/useScene";
 import type { Locale } from "@/lib/i18n/config";
-import { type FlowMode, flowModes } from "@/lib/scene/flows";
-import { demoNodes, presets } from "./fixtures";
+import { type FlowMode, flowModes, packetsUsed } from "@/lib/scene/flows";
+import { presets, stages } from "./fixtures";
 
 /**
  * Dev-only playground: every flow mode, switchable from a dropdown, with the
@@ -34,7 +34,11 @@ export function SceneDemo({
     {
       state,
       metrics: preset.metrics,
-      from: previous ? presets[previous].metrics : undefined,
+      // Metrics animate between presets on the same stage only.
+      from:
+        previous && presets[previous].stage === preset.stage
+          ? presets[previous].metrics
+          : undefined,
     },
     { forceReducedMotion },
   );
@@ -96,7 +100,8 @@ export function SceneDemo({
       />
       <Stage
         scene={scene}
-        nodes={demoNodes}
+        {...stages[preset.stage]}
+        packets={packetsUsed([state])}
         state={state}
         labels={labels}
         locale={locale}

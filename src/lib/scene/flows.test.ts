@@ -4,14 +4,31 @@ import {
   type Flow,
   type FlowContext,
   type FlowLeg,
+  type FlowMode,
   flowModes,
+  linksUsed,
+  packetsUsed,
   programs,
   staticLegs,
 } from "./flows";
 import { createGeometry, type NodeId } from "./geometry";
 
 const cachingNodes: NodeId[] = ["users", "app", "cache", "db", "crawler"];
-const geometry = createGeometry(cachingNodes);
+const journeyNodes: NodeId[] = ["client", "dns", "cdn", "lb", "app", "db"];
+const journeyModes: FlowMode[] = [
+  "journey",
+  "dns",
+  "tcp",
+  "tls",
+  "http",
+  "assets",
+  "reuse",
+  "edge",
+  "production",
+];
+/** The stage each mode is drawn on: the lesson that uses it. */
+const geometryFor = (mode: FlowMode) =>
+  createGeometry(journeyModes.includes(mode) ? journeyNodes : cachingNodes);
 
 const ctx = (over: Partial<FlowContext> = {}): FlowContext => ({
   hitRate: 0.5,
@@ -30,7 +47,8 @@ function legsOf(flow: Flow): FlowLeg[] {
 describe("flow programs", () => {
   it.each(
     flowModes,
-  )("%s emits flows whose every spot is on the Caching stage", (mode) => {
+  )("%s emits flows whose every spot is on its lesson's stage", (mode) => {
+    const geometry = geometryFor(mode);
     const emitters = programs[mode];
     expect(emitters.length).toBeGreaterThan(0);
     for (const emitter of emitters) {
@@ -100,5 +118,82 @@ describe("staticLegs", () => {
   it("shows no miss path when every read hits", () => {
     const packets = new Set(staticLegs("cache", 1).map((l) => l.packet));
     expect(packets.has("miss")).toBe(false);
+  });
+});
+
+describe("request journey", () => {
+  const legs = (mode: FlowMode) =>
+    (programs[mode][0]?.emit(ctx()) ?? []).flatMap(legsOf);
+  const order = (mode: FlowMode) => legs(mode).map((l) => l.packet);
+
+  it("looks up the address, shakes hands, then sends the request", () => {
+    const packets = order("journey");
+    const first = (p: string) => packets.indexOf(p as never);
+    expect(first("lookup")).toBe(0);
+    expect(first("handshake")).toBeGreaterThan(packets.lastIndexOf("lookup"));
+    expect(first("request")).toBeGreaterThan(packets.lastIndexOf("handshake"));
+    expect(packets.at(-1)).toBe("response");
+    // TCP and TLS: two round trips to the server before the request.
+    const handshakeTrips = legs("journey").filter(
+      (l) =>
+        l.packet === "handshake" &&
+        l.from.node === "client" &&
+        l.to.node === "app",
+    );
+    expect(handshakeTrips).toHaveLength(2);
+  });
+
+  it("opens six connections on HTTP/1.1, and one on keep-alive + HTTP/2", () => {
+    const flows = programs.assets[0]?.emit(ctx()) ?? [];
+    expect(flows).toHaveLength(6);
+    for (const f of flows) {
+      expect(legsOf(f).some((l) => l.packet === "handshake")).toBe(true);
+    }
+    // One connection: TCP and TLS once, then the page and every file on it.
+    const setup = legs("reuse").filter(
+      (l) =>
+        l.packet === "handshake" &&
+        l.from.node === "client" &&
+        l.to.node === "app",
+    );
+    expect(setup).toHaveLength(2);
+    expect(
+      order("reuse").filter((p) => p === "request").length,
+    ).toBeGreaterThan(6);
+  });
+
+  it("keeps handshakes at the edge; only the page goes to the far server", () => {
+    const handshakes = legs("edge").filter((l) => l.packet === "handshake");
+    expect(handshakes.length).toBeGreaterThan(0);
+    for (const leg of handshakes) {
+      expect([leg.from.node, leg.to.node]).not.toContain("app");
+    }
+    expect(linksUsed("edge").has("app|cdn")).toBe(true);
+    expect(linksUsed("edge").has("app|client")).toBe(false);
+  });
+
+  it("routes production traffic through the load balancer", () => {
+    const links = linksUsed("production");
+    expect(links).toEqual(
+      new Set(["cdn|client", "cdn|lb", "app|lb", "app|db", "client|dns"]),
+    );
+  });
+});
+
+describe("links and legend", () => {
+  it("links only the nodes a mode sends packets between", () => {
+    expect(linksUsed("nocache")).toEqual(new Set(["app|users", "app|db"]));
+    expect(linksUsed("crawl").has("app|crawler")).toBe(true);
+    expect(linksUsed("dns")).toEqual(new Set(["client|dns"]));
+  });
+
+  it("lists the packet types a lesson's steps use, in legend order", () => {
+    expect(packetsUsed([{ mode: "nocache" }])).toEqual(["request", "response"]);
+    expect(packetsUsed([{ mode: "journey" }, { mode: "edge" }])).toEqual([
+      "request",
+      "response",
+      "lookup",
+      "handshake",
+    ]);
   });
 });

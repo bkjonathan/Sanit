@@ -3,8 +3,9 @@ import { getDictionary, hasLocale } from "@/lib/i18n";
 import { SceneDemo } from "./SceneDemo";
 
 /**
- * Dev-only scene playground: every flow mode on the Caching stage. Switch
- * themes and languages in the header to check colours and Burmese tags.
+ * Dev-only scene playground: every flow mode, on the stage of the lesson that
+ * uses it (Caching or How a Request Travels). Switch themes and languages in
+ * the header to check colours and Burmese tags.
  */
 export default async function SceneDevPage({
   params,

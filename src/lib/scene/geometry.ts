@@ -11,6 +11,7 @@ export const VIEWBOX = { width: 640, height: 420 } as const;
 export const nodeIds = [
   "users",
   "client",
+  "dns",
   "app",
   "cache",
   "db",
@@ -88,6 +89,34 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     badge: p(0, -33),
     radius: 34,
   },
+  // Request journey: the browser at the bottom left, the origin far away at
+  // the top right. The edge and the load balancer sit on the straight path
+  // between them, so "closer" on the stage reads as "closer" on the map.
+  client: {
+    at: p(75, 340),
+    ports: {},
+    tag: p(0, -72),
+    radius: 36,
+  },
+  dns: {
+    at: p(100, 150),
+    ports: {},
+    tag: p(0, -50),
+    radius: 34,
+  },
+  cdn: {
+    at: p(175, 290),
+    ports: {},
+    tag: p(0, -50),
+    radius: 40,
+  },
+  lb: {
+    at: p(345, 225),
+    ports: {},
+    // Below: above it, a tag would cover the app server's label.
+    tag: p(0, 52),
+    radius: 40,
+  },
   crawler: {
     at: p(62, 246),
     ports: { app: p(14, 4) },
@@ -96,11 +125,22 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
   },
 };
 
-/** Pairs of nodes joined by a dashed link when both are on the stage. */
+/**
+ * Pairs of nodes that can be joined by a dashed link. The stage draws a link
+ * only while both ends are visible and the step's flow mode sends traffic
+ * over it (so a crawler's requests don't draw a link, and the direct
+ * browser-to-server link disappears once an edge sits in between).
+ */
 export const defaultEdges: [NodeId, NodeId][] = [
   ["users", "app"],
   ["app", "cache"],
   ["app", "db"],
+  ["client", "dns"],
+  ["client", "app"],
+  ["client", "cdn"],
+  ["cdn", "app"],
+  ["cdn", "lb"],
+  ["lb", "app"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

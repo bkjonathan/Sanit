@@ -1,11 +1,11 @@
 /**
  * Demo data for the dev scene route: one preset per flow mode, taken from the
- * Caching prototype's steps. Shaped like lesson content (bilingual text), so
+ * Caching prototype's steps and the request-journey lesson. Shaped like lesson content (bilingual text), so
  * the route exercises the same props the lesson player will pass.
  */
 import type { Locale } from "@/lib/i18n/config";
 import type { FlowMode, SceneState } from "@/lib/scene/flows";
-import type { NodeId } from "@/lib/scene/geometry";
+import type { Layout, NodeId } from "@/lib/scene/geometry";
 import type { Health, MetricValue } from "@/lib/scene/metrics";
 
 type Bilingual = Record<Locale, string>;
@@ -22,14 +22,27 @@ export interface DemoPanel {
   lines: { en: string; my?: string; highlight?: boolean }[];
 }
 
+/** A set of nodes on the stage, and where they sit. */
+export interface DemoStage {
+  nodes: NodeId[];
+  layout?: Layout;
+}
+
+export const stages = {
+  caching: { nodes: ["users", "app", "cache", "db", "crawler"] },
+  journey: {
+    nodes: ["client", "dns", "cdn", "lb", "app", "db"],
+    layout: { app: { x: 445, y: 175 }, db: { x: 500, y: 290 } },
+  },
+} satisfies Record<string, DemoStage>;
+
 export interface Preset {
+  stage: keyof typeof stages;
   state: SceneState;
   metrics: MetricValue[];
   tags?: DemoTag[];
   panel?: DemoPanel;
 }
-
-export const demoNodes: NodeId[] = ["users", "app", "cache", "db", "crawler"];
 
 const health = {
   p95: (v: number): Health => (v < 100 ? "ok" : v < 400 ? "warn" : "bad"),
@@ -51,15 +64,36 @@ function metrics(
   ];
 }
 
+/** First byte, page ready, long round trips, round-trip time. */
+function latency(
+  ttfb: number,
+  page: number,
+  trips: number,
+  rtt: number,
+): MetricValue[] {
+  const ms = (v: number, ok: number, bad: number): Health =>
+    v <= ok ? "ok" : v < bad ? "warn" : "bad";
+  return [
+    { id: "ttfb", value: ttfb, unit: "ms", health: ms(ttfb, 350, 800) },
+    { id: "pageLoad", value: page, unit: "ms", health: ms(page, 1000, 2000) },
+    { id: "longTrips", value: trips, health: trips <= 1 ? "ok" : "warn" },
+    { id: "rtt", value: rtt, unit: "ms", health: ms(rtt, 60, 150) },
+  ];
+}
+
 const withCache: NodeId[] = ["users", "app", "cache", "db"];
+const direct: NodeId[] = ["client", "dns", "app", "db"];
+const firstVisit = latency(900, 2400, 3, 240);
 const users = { users: 20000 };
 
 export const presets: Record<FlowMode, Preset> = {
   nocache: {
+    stage: "caching",
     state: { visible: ["users", "app", "db"], mode: "nocache", extras: users },
     metrics: metrics(450, 0, 92, "fresh"),
   },
   cache: {
+    stage: "caching",
     state: { visible: withCache, mode: "cache", hitRate: 0.8, extras: users },
     metrics: metrics(60, 80, 25, "fresh"),
     panel: {
@@ -73,6 +107,7 @@ export const presets: Record<FlowMode, Preset> = {
     },
   },
   stale: {
+    stage: "caching",
     state: { visible: withCache, mode: "stale", hitRate: 1, extras: users },
     metrics: metrics(25, 95, 8, "stale"),
     tags: [
@@ -94,6 +129,7 @@ export const presets: Record<FlowMode, Preset> = {
     ],
   },
   invalidate: {
+    stage: "caching",
     state: {
       visible: withCache,
       mode: "invalidate",
@@ -120,6 +156,7 @@ export const presets: Record<FlowMode, Preset> = {
     ],
   },
   evict: {
+    stage: "caching",
     state: { visible: withCache, mode: "evict", hitRate: 0.92, extras: users },
     metrics: metrics(30, 92, 12, "fresh"),
     tags: [
@@ -144,6 +181,7 @@ export const presets: Record<FlowMode, Preset> = {
     },
   },
   stampede: {
+    stage: "caching",
     state: {
       visible: withCache,
       mode: "stampede",
@@ -170,6 +208,7 @@ export const presets: Record<FlowMode, Preset> = {
     ],
   },
   coalesce: {
+    stage: "caching",
     state: {
       visible: withCache,
       mode: "coalesce",
@@ -199,6 +238,7 @@ export const presets: Record<FlowMode, Preset> = {
     ],
   },
   crawl: {
+    stage: "caching",
     state: {
       visible: withCache,
       mode: "crawl",
@@ -229,6 +269,7 @@ export const presets: Record<FlowMode, Preset> = {
     ],
   },
   bloom: {
+    stage: "caching",
     state: {
       visible: withCache,
       mode: "bloom",
@@ -277,5 +318,137 @@ export const presets: Record<FlowMode, Preset> = {
         { en: "never wrong about a “no”", my: "“မရှိ” လို့ပြောရင် ဘယ်တော့မှ မမှား" },
       ],
     },
+  },
+  journey: {
+    stage: "journey",
+    state: { visible: direct, mode: "journey" },
+    metrics: firstVisit,
+    tags: [
+      {
+        anchor: "client",
+        tone: "bad",
+        text: { en: "blank for 900 ms", my: "900 ms ကြာ ဘာမှမပေါ်" },
+      },
+      {
+        anchor: "app",
+        tone: "good",
+        text: { en: "server work: 80 ms", my: "server အလုပ်: 80 ms" },
+      },
+    ],
+  },
+  dns: {
+    stage: "journey",
+    state: { visible: direct, mode: "dns" },
+    metrics: firstVisit,
+    tags: [
+      {
+        anchor: "dns",
+        tone: "note",
+        text: { en: "≈100 ms, first time", my: "ပထမအကြိမ် ≈100 ms" },
+      },
+    ],
+    panel: {
+      title: { en: "DNS LOOKUP", my: "DNS LOOKUP" },
+      lines: [
+        { en: "shop.example  →  ?" },
+        { en: "203.0.113.10 · TTL 300 s", highlight: true },
+      ],
+    },
+  },
+  tcp: {
+    stage: "journey",
+    state: { visible: direct, mode: "tcp" },
+    metrics: firstVisit,
+    panel: {
+      title: { en: "TCP HANDSHAKE", my: "TCP HANDSHAKE" },
+      lines: [
+        { en: "→ SYN" },
+        { en: "← SYN-ACK" },
+        { en: "→ ACK (+ first data)" },
+        { en: "cost: 1 round trip = 240 ms", highlight: true },
+      ],
+    },
+  },
+  tls: {
+    stage: "journey",
+    state: { visible: direct, mode: "tls" },
+    metrics: firstVisit,
+    tags: [
+      {
+        anchor: "app",
+        tone: "note",
+        text: { en: "certificate", my: "certificate" },
+      },
+    ],
+  },
+  http: {
+    stage: "journey",
+    state: { visible: direct, mode: "http" },
+    metrics: firstVisit,
+    panel: {
+      title: { en: "THE REQUEST", my: "REQUEST" },
+      lines: [
+        { en: "GET /products/42 HTTP/2" },
+        { en: "Host: shop.example" },
+        { en: "← 200 OK · text/html · 38 KB", highlight: true },
+      ],
+    },
+  },
+  assets: {
+    stage: "journey",
+    state: { visible: direct, mode: "assets" },
+    metrics: firstVisit,
+    tags: [
+      {
+        anchor: "client",
+        tone: "bad",
+        text: {
+          en: "6 connections, 6 handshakes",
+          my: "connection ၆ ခု၊ handshake ၆ ခါ",
+        },
+      },
+    ],
+  },
+  reuse: {
+    stage: "journey",
+    state: { visible: direct, mode: "reuse" },
+    metrics: latency(900, 1400, 3, 240),
+    tags: [
+      {
+        anchor: "client",
+        tone: "good",
+        text: {
+          en: "1 connection · next click 320 ms",
+          my: "connection ၁ ခု · နောက် click 320 ms",
+        },
+      },
+    ],
+  },
+  edge: {
+    stage: "journey",
+    state: { visible: ["client", "dns", "cdn", "app", "db"], mode: "edge" },
+    metrics: latency(470, 900, 1, 40),
+    tags: [
+      {
+        anchor: "cdn",
+        tone: "good",
+        text: { en: "edge · Singapore", my: "edge · စင်ကာပူ" },
+      },
+    ],
+  },
+  production: {
+    stage: "journey",
+    state: {
+      visible: ["client", "dns", "cdn", "lb", "app", "db"],
+      mode: "production",
+    },
+    metrics: latency(470, 900, 1, 40),
+    tags: [
+      {
+        anchor: "lb",
+        tone: "note",
+        text: { en: "+1 ms", my: "+1 ms" },
+      },
+    ],
   },
 };

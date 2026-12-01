@@ -6,7 +6,12 @@ import type { Locale } from "@/lib/i18n/config";
 import { formatMetric } from "@/lib/i18n/digits";
 import { interpolate } from "@/lib/i18n/format";
 import { visibleNodes } from "@/lib/scene/engine";
-import type { SceneState } from "@/lib/scene/flows";
+import {
+  linkKey,
+  linksUsed,
+  type PacketType,
+  type SceneState,
+} from "@/lib/scene/flows";
 import {
   createGeometry,
   type Layout,
@@ -46,6 +51,8 @@ export interface StageProps {
   panel?: StagePanel;
   labels: SceneLabels;
   locale: Locale;
+  /** Packet types in the legend: those the lesson uses. Defaults to all. */
+  packets?: readonly PacketType[];
 }
 
 /** CPU at which the database turns hot. */
@@ -68,6 +75,7 @@ export function Stage({
   panel,
   labels,
   locale,
+  packets,
 }: StageProps) {
   const { engine, reducedMotion } = scene;
   const uid = useId();
@@ -89,6 +97,8 @@ export function Stage({
   }, [engine, geometry]);
 
   const visible = visibleNodes(state);
+  // Links show where this step's traffic actually goes.
+  const links = linksUsed(state.mode, state.hitRate);
   const shown = geometry.nodes.filter((id) => visible.has(id));
   const tagPoint = (tag: StageTag): Point | null => {
     if (tag.at) return { x: tag.at[0], y: tag.at[1] };
@@ -227,7 +237,8 @@ export function Stage({
               {geometry.edges.map(([a, b]) => {
                 const from = geometry.port(a, b);
                 const to = geometry.port(b, a);
-                const on = visible.has(a) && visible.has(b);
+                const on =
+                  visible.has(a) && visible.has(b) && links.has(linkKey(a, b));
                 return (
                   <line
                     key={`${a}-${b}`}
@@ -330,7 +341,7 @@ export function Stage({
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <Legend labels={labels.legend} />
+        <Legend labels={labels.legend} packets={packets} />
         <div className="ml-auto flex gap-1.5">
           <button
             type="button"

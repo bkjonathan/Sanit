@@ -127,7 +127,8 @@ export const my: Dictionary = {
     diagram: "System ပုံ: {nodes}",
     nodes: {
       users: "User တွေ",
-      client: "Client",
+      client: "Browser",
+      dns: "DNS",
       app: "App Server",
       cache: "Cache",
       db: "Database",
@@ -152,6 +153,8 @@ export const my: Dictionary = {
       fill: "cache ဖြည့် / write",
       invalidate: "ဖျက် (invalidate)",
       notfound: "မတွေ့ (not found)",
+      lookup: "DNS ရှာ (lookup)",
+      handshake: "handshake",
     },
     controls: {
       replay: "ပြန်ကြည့်",
@@ -162,6 +165,10 @@ export const my: Dictionary = {
       hitRate: "Cache hit rate",
       dbCpu: "Database CPU",
       data: "ပြနေတဲ့ data",
+      ttfb: "ပထမ byte ရောက်ချိန်",
+      pageLoad: "Page အဆင်သင့်ဖြစ်ချိန်",
+      longTrips: "အဝေးခရီး round trip",
+      rtt: "အသွားအပြန် ကြာချိန်",
     },
     metricWords: {
       fresh: "အသစ်",

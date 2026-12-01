@@ -7,7 +7,16 @@ import { formatMetric } from "@/lib/i18n/digits";
 import type { NodeId } from "./geometry";
 
 /** Metric ids. Each needs a label in the dictionaries (`scene.metrics`). */
-export const metricIds = ["p95", "hitRate", "dbCpu", "data"] as const;
+export const metricIds = [
+  "p95",
+  "hitRate",
+  "dbCpu",
+  "data",
+  "ttfb",
+  "pageLoad",
+  "longTrips",
+  "rtt",
+] as const;
 export type MetricId = (typeof metricIds)[number];
 
 /** Word values (shown instead of a number). Each needs a dictionary label (`scene.metricWords`). */

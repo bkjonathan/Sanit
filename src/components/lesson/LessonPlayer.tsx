@@ -11,6 +11,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { formatNumber } from "@/lib/i18n/digits";
 import { interpolate } from "@/lib/i18n/format";
 import { markLessonComplete, rememberStep } from "@/lib/progress/storage";
+import { packetsUsed } from "@/lib/scene/flows";
 import { LearnList } from "./LearnList";
 import { MetricTiles } from "./MetricTiles";
 import { StepCard } from "./StepCard";
@@ -90,6 +91,9 @@ export function LessonPlayer({
     router.push(href(target), { scroll: false });
   }
 
+  // The legend lists every packet the lesson shows, so it stays put between steps.
+  const packets = packetsUsed(lesson.steps.map((s) => s.sceneState));
+
   const scene = useScene({
     state: step.sceneState,
     metrics: step.metrics,
@@ -166,6 +170,7 @@ export function LessonPlayer({
             panel={step.panel}
             labels={labels.scene}
             locale={locale}
+            packets={packets}
           />
         </section>
 

@@ -8,7 +8,7 @@ export type Palette = (face: Face) => string;
 
 /** The node's --node-<id>-<face> tokens. */
 export const tokens =
-  (node: "app" | "cache" | "db" | "users"): Palette =>
+  (node: "app" | "cache" | "db" | "users" | "net"): Palette =>
   (face) =>
     `var(--node-${node}-${face})`;
 

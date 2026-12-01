@@ -61,6 +61,7 @@ const textPairs: [string, string][] = [
   ["node-cache-ink", "node-cache-top"],
   ["node-db-ink", "node-db-top"],
   ["node-users-ink", "node-users-top"],
+  ["node-net-ink", "node-net-top"],
 ];
 
 /** Non-text UI pairs: outlines and focus rings (WCAG 1.4.11, 3:1). */

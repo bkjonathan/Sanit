@@ -28,10 +28,12 @@ const groups: Record<string, string[]> = {
     "pk-fill",
     "pk-invalidate",
     "pk-notfound",
+    "pk-lookup",
+    "pk-handshake",
   ],
 };
 
-const nodes = ["app", "cache", "db", "users"] as const;
+const nodes = ["app", "cache", "db", "users", "net"] as const;
 
 export default async function ThemeTokensPage({
   params,
@@ -69,7 +71,7 @@ export default async function ThemeTokensPage({
 
       <div className="flex flex-col gap-3">
         <h2 className="font-mono text-sm text-mute">nodes</h2>
-        <div className="grid grid-cols-2 gap-3 rounded-card border-2 border-line bg-card p-4 shadow-card sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 rounded-card border-2 border-line bg-card p-4 shadow-card sm:grid-cols-5">
           {nodes.map((node) => (
             <svg
               key={node}

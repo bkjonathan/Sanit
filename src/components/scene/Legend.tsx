@@ -8,20 +8,27 @@ const swatch: Record<PacketType, string> = {
   fill: "rounded-[2px]",
   invalidate: "rounded-full border-2",
   notfound: "rounded-full",
+  lookup: "rounded-full",
+  handshake: "rounded-full",
 };
 
-/** Packet colour key. Hidden on small screens, like the prototype. */
+/**
+ * Packet colour key: the given packet types (by default all of them). Hidden
+ * on small screens, like the prototype.
+ */
 export function Legend({
   labels,
+  packets = packetTypes,
 }: {
   labels: Record<PacketType, string> & { label: string };
+  packets?: readonly PacketType[];
 }) {
   return (
     <ul
       aria-label={labels.label}
       className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11.5px] text-mute max-[600px]:hidden"
     >
-      {packetTypes.map((type) => (
+      {packets.map((type) => (
         <li key={type} className="inline-flex items-center gap-1.5">
           <span
             aria-hidden="true"

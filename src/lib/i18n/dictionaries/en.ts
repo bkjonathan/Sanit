@@ -1,5 +1,6 @@
 import type { SectionId } from "@/content/course";
 import type { Level, StepKind } from "@/lib/content/schema";
+import type { PacketType } from "@/lib/scene/flows";
 import type { NodeId } from "@/lib/scene/geometry";
 import type { MetricId, MetricWord } from "@/lib/scene/metrics";
 
@@ -144,7 +145,8 @@ export const en = {
     diagram: "System diagram: {nodes}",
     nodes: {
       users: "Users",
-      client: "Client",
+      client: "Browser",
+      dns: "DNS",
       app: "App Server",
       cache: "Cache",
       db: "Database",
@@ -170,7 +172,9 @@ export const en = {
       fill: "cache fill / write",
       invalidate: "invalidate",
       notfound: "not found",
-    },
+      lookup: "DNS lookup",
+      handshake: "handshake",
+    } satisfies Record<PacketType, string> & { label: string },
     controls: {
       replay: "Replay",
       pause: "Pause",
@@ -180,6 +184,10 @@ export const en = {
       hitRate: "Cache hit rate",
       dbCpu: "Database CPU",
       data: "Data shown",
+      ttfb: "First byte",
+      pageLoad: "Page ready",
+      longTrips: "Long round trips",
+      rtt: "Round-trip time",
     } satisfies Record<MetricId, string>,
     metricWords: {
       fresh: "fresh",

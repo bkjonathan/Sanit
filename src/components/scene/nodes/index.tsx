@@ -233,9 +233,179 @@ function Crawler({ label }: NodeProps) {
   );
 }
 
+/**
+ * Browser: a laptop. The screen stands on the base's back-left edge and
+ * faces the viewer; its contents are drawn in a unit square mapped onto it.
+ */
+function Client({ label }: NodeProps) {
+  const users = tokens("users");
+  const thin = {
+    stroke: line,
+    strokeWidth: 1,
+    vectorEffect: "non-scaling-stroke",
+  } as const;
+  return (
+    <g>
+      <Shadow cy={36} rx={46} ry={11} />
+      <polygon
+        points="-42,9 0,30 0,35 -42,14"
+        fill={users("left")}
+        stroke={line}
+        strokeWidth={1.3}
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="0,30 42,9 42,14 0,35"
+        fill={users("right")}
+        stroke={line}
+        strokeWidth={1.3}
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="-42,9 0,-12 42,9 0,30"
+        fill={users("top")}
+        stroke={line}
+        strokeWidth={1.3}
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="-22,11 6,-3 18,3 -10,17"
+        fill={users("front")}
+        stroke={line}
+        strokeWidth={0.8}
+        opacity={0.8}
+      />
+      <polygon
+        points="-40,8 -2,-11 -2,-53 -40,-34"
+        fill={users("front")}
+        stroke={line}
+        strokeWidth={1.3}
+        strokeLinejoin="round"
+      />
+      <g transform="matrix(38 -19 0 42 -40 -34)">
+        <rect
+          x={0.07}
+          y={0.08}
+          width={0.86}
+          height={0.82}
+          fill="var(--card)"
+          {...thin}
+        />
+        <rect
+          x={0.12}
+          y={0.15}
+          width={0.76}
+          height={0.11}
+          fill={users("top")}
+          {...thin}
+        />
+        <rect
+          x={0.12}
+          y={0.36}
+          width={0.5}
+          height={0.14}
+          fill="var(--node-app-top)"
+          {...thin}
+        />
+        <rect
+          x={0.12}
+          y={0.58}
+          width={0.76}
+          height={0.06}
+          fill={users("left")}
+        />
+        <rect x={0.12} y={0.7} width={0.6} height={0.06} fill={users("left")} />
+      </g>
+      <text
+        x={0}
+        y={50}
+        fill="var(--ink)"
+        fontSize={10}
+        fontWeight={700}
+        textAnchor="middle"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
+/** DNS resolver: a small prism with an address-book icon. */
+function Dns({ label }: NodeProps) {
+  const ink = "var(--node-net-ink)";
+  return (
+    <g>
+      <HexPrism rx={34} ry={19} depth={18} palette={tokens("net")} />
+      <g fill="none" stroke={ink} strokeWidth={1.2}>
+        <rect x={-7} y={-18} width={14} height={11} rx={1.5} />
+        <line x1={-3} y1={-14.5} x2={4} y2={-14.5} />
+        <line x1={-3} y1={-11} x2={2} y2={-11} />
+      </g>
+      <text
+        x={0}
+        y={5}
+        fill={ink}
+        fontSize={11}
+        fontWeight={700}
+        textAnchor="middle"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
+/** CDN edge: a prism with a globe. */
+function Cdn({ label }: NodeProps) {
+  const ink = "var(--node-net-ink)";
+  return (
+    <g>
+      <HexPrism rx={40} ry={23} depth={22} palette={tokens("net")} />
+      <g fill="none" stroke={ink} strokeWidth={1.2}>
+        <circle cx={0} cy={-13} r={7} />
+        <ellipse cx={0} cy={-13} rx={3} ry={7} />
+        <line x1={-7} y1={-13} x2={7} y2={-13} />
+      </g>
+      <text
+        x={0}
+        y={7}
+        fill={ink}
+        fontSize={11}
+        fontWeight={700}
+        textAnchor="middle"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
+/** Load balancer: a flat slab with one line splitting into three. */
+function Lb({ label }: NodeProps) {
+  const ink = "var(--node-net-ink)";
+  return (
+    <g>
+      <HexPrism rx={44} ry={25} depth={13} palette={tokens("net")} />
+      <path
+        d="M-10 -12h6M-4 -12l9 -5h5M-4 -12h14M-4 -12l9 5h5"
+        fill="none"
+        stroke={ink}
+        strokeWidth={1.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Label text={label} y={0} fill={ink} size={8.5} />
+    </g>
+  );
+}
+
 export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
   {
     users: Users,
+    client: Client,
+    dns: Dns,
+    cdn: Cdn,
+    lb: Lb,
     app: App,
     cache: Cache,
     db: Db,

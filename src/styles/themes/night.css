@@ -44,6 +44,11 @@
   --node-users-front: #1f1e1b;
   --node-users-right: #1b1a18;
   --node-users-ink: #ece7dc;
+  --node-net-top: #2f5c59;
+  --node-net-left: #29504e;
+  --node-net-front: #234644;
+  --node-net-right: #1e3c3a;
+  --node-net-ink: #e8faf7;
 
   --pk-request: #e8a052;
   --pk-response: #7fbf62;
@@ -51,4 +56,6 @@
   --pk-fill: #cfd5e0;
   --pk-invalidate: #ef6a5c;
   --pk-notfound: #8a857b;
+  --pk-lookup: #6fa6ff;
+  --pk-handshake: #c18df0;
 }

@@ -21,7 +21,16 @@ export type FlowMode =
   | "stampede"
   | "coalesce"
   | "crawl"
-  | "bloom";
+  | "bloom"
+  | "journey"
+  | "dns"
+  | "tcp"
+  | "tls"
+  | "http"
+  | "assets"
+  | "reuse"
+  | "edge"
+  | "production";
 
 export const flowModes: readonly FlowMode[] = [
   "nocache",
@@ -33,6 +42,15 @@ export const flowModes: readonly FlowMode[] = [
   "coalesce",
   "crawl",
   "bloom",
+  "journey",
+  "dns",
+  "tcp",
+  "tls",
+  "http",
+  "assets",
+  "reuse",
+  "edge",
+  "production",
 ];
 
 export type PacketType =
@@ -41,7 +59,9 @@ export type PacketType =
   | "miss"
   | "fill"
   | "invalidate"
-  | "notfound";
+  | "notfound"
+  | "lookup"
+  | "handshake";
 
 export const packetTypes: readonly PacketType[] = [
   "request",
@@ -50,6 +70,8 @@ export const packetTypes: readonly PacketType[] = [
   "fill",
   "invalidate",
   "notfound",
+  "lookup",
+  "handshake",
 ];
 
 /** dot: a moving packet. ring: an expanding ring (invalidate, block). square: an entry leaving. */
@@ -273,6 +295,134 @@ const negative = () =>
     link("app", "crawler", "notfound", 900),
   ]);
 
+// ---- request journey ----------------------------------------------------
+//
+// Trip times stand for real ones, slowed down: a round trip to the far server
+// takes 240 ms, to the nearby edge 40 ms. Slower legs read as longer distances.
+
+/** Browser ↔ far server, one way (half a 240 ms round trip). */
+const FAR = 850;
+/** Browser ↔ nearby edge, one way (half a 40 ms round trip). */
+const NEAR = 320;
+/** Between machines in the same data centre. */
+const LOCAL = 300;
+
+/** An expanding ring at one spot: work happening there (asking around, checking keys). */
+function ring(spot: Spot, packet: PacketType, durationMs: number): FlowLeg {
+  return { from: spot, to: spot, packet, durationMs, shape: "ring" };
+}
+
+/** DNS: ask the resolver for an address. The first time, it asks around first. */
+const lookupLegs = (oneWayMs: number, askAround: boolean): FlowLeg[] => [
+  link("client", "dns", "lookup", oneWayMs),
+  ...(askAround ? [ring({ node: "dns", dy: -30 }, "lookup", 500)] : []),
+  link("dns", "client", "lookup", oneWayMs),
+];
+
+/** TCP: SYN out, SYN-ACK back. The final ACK rides on the next message. */
+const tcpLegs = (server: NodeId, oneWayMs: number): FlowLeg[] => [
+  link("client", server, "handshake", oneWayMs),
+  link(server, "client", "handshake", oneWayMs),
+];
+
+/** TLS 1.3: hello out; the server answers with its certificate; the browser checks it. */
+const tlsLegs = (server: NodeId, oneWayMs: number): FlowLeg[] => [
+  link("client", server, "handshake", oneWayMs),
+  ring({ node: server, facing: "client" }, "handshake", 350),
+  link(server, "client", "handshake", oneWayMs),
+  ring({ node: "client", facing: server }, "handshake", 350),
+];
+
+/** The app reads from the database (a dynamic page). */
+const serverWork = (): FlowLeg[] => [
+  link("app", "db", "request", LOCAL),
+  link("db", "app", "response", LOCAL),
+];
+
+/** The page itself: request, server work, response. */
+const pageLegs = (oneWayMs: number): FlowLeg[] => [
+  link("client", "app", "request", oneWayMs),
+  ...serverWork(),
+  link("app", "client", "response", oneWayMs),
+];
+
+/** A first visit straight to the far server: DNS, TCP, TLS, then the page. */
+const firstVisit = () =>
+  flow([
+    ...lookupLegs(380, true),
+    ...tcpLegs("app", FAR),
+    ...tlsLegs("app", FAR),
+    ...pageLegs(FAR),
+  ]);
+
+/** HTTP/1.1: six new connections, each with its own handshakes, three files each. */
+const sixConnections = () =>
+  Array.from({ length: 6 }, (_, i) =>
+    flow(
+      [
+        ...tcpLegs("app", FAR),
+        ...tlsLegs("app", FAR),
+        ...Array.from({ length: 3 }, () => [
+          link("client", "app", "request", FAR),
+          link("app", "client", "response", FAR),
+        ]).flat(),
+      ],
+      i * 90,
+    ),
+  );
+
+/** Keep-alive + HTTP/2: one connection, set up once; then the page, then every file at once. */
+const multiplexed = () => {
+  const setup = [...tcpLegs("app", FAR), ...tlsLegs("app", FAR)];
+  const total = (legs: FlowLeg[]) =>
+    legs.reduce((sum, leg) => sum + leg.durationMs, 0);
+  const filesAt = total(setup) + total(pageLegs(FAR)) + 150;
+  return [
+    flow([...setup, ...pageLegs(FAR)]),
+    ...Array.from({ length: 8 }, (_, i) =>
+      flow(
+        [
+          link("client", "app", "request", FAR),
+          link("app", "client", "response", FAR),
+        ],
+        filesAt + i * 45,
+      ),
+    ),
+  ];
+};
+
+/** First visit through an edge: handshakes stay short; only the page goes the long way. */
+const viaEdge = () =>
+  flow([
+    ...lookupLegs(300, false),
+    ...tcpLegs("cdn", NEAR),
+    ...tlsLegs("cdn", NEAR),
+    link("client", "cdn", "request", NEAR),
+    link("cdn", "app", "request", FAR),
+    ...serverWork(),
+    link("app", "cdn", "response", FAR),
+    link("cdn", "client", "response", NEAR),
+  ]);
+
+/** A file the edge already holds: answered nearby. */
+const fromEdge = () =>
+  flow([
+    link("client", "cdn", "request", NEAR),
+    link("cdn", "client", "response", NEAR),
+  ]);
+
+/** Production: edge, then the long haul to the load balancer, an app server, the database. */
+const throughLb = () =>
+  flow([
+    link("client", "cdn", "request", NEAR),
+    link("cdn", "lb", "request", FAR),
+    link("lb", "app", "request", LOCAL),
+    ...serverWork(),
+    link("app", "lb", "response", LOCAL),
+    link("lb", "cdn", "response", FAR),
+    link("cdn", "client", "response", NEAR),
+  ]);
+
 // ---- programs -----------------------------------------------------------
 
 const every = (everyMs: number, emit: Emitter["emit"]): Emitter => ({
@@ -295,6 +445,23 @@ export const programs: Record<FlowMode, Emitter[]> = {
   bloom: [
     reads,
     every(480, (ctx) => [ctx.random() < 0.8 ? blocked() : negative()]),
+  ],
+  journey: [every(2400, () => [firstVisit()])],
+  dns: [every(1300, () => [flow(lookupLegs(420, true))])],
+  tcp: [
+    every(2000, () => [
+      flow([...tcpLegs("app", FAR), link("client", "app", "handshake", FAR)]),
+    ]),
+  ],
+  tls: [every(2000, () => [flow(tlsLegs("app", FAR))])],
+  http: [every(900, () => [flow(pageLegs(FAR))])],
+  assets: [every(5200, sixConnections)],
+  reuse: [every(4600, multiplexed)],
+  edge: [every(2600, () => [viaEdge()]), every(520, () => [fromEdge()])],
+  production: [
+    every(1100, () => [throughLb()]),
+    every(480, () => [fromEdge()]),
+    every(3300, () => [flow(lookupLegs(300, false))]),
   ],
 };
 
@@ -321,4 +488,34 @@ export function staticLegs(mode: FlowMode, hitRate = 1): FlowLeg[] {
     }
   }
   return [...legs.values()];
+}
+
+/**
+ * Node pairs a mode sends packets between, as "a|b" with the pair sorted:
+ * the links the stage draws.
+ */
+export function linksUsed(mode: FlowMode, hitRate = 1): Set<string> {
+  const links = new Set<string>();
+  for (const leg of staticLegs(mode, hitRate)) {
+    if (leg.from.node !== leg.to.node) {
+      links.add(linkKey(leg.from.node, leg.to.node));
+    }
+  }
+  return links;
+}
+
+export const linkKey = (a: NodeId, b: NodeId) =>
+  a < b ? `${a}|${b}` : `${b}|${a}`;
+
+/** Packet types the given states can show, in legend order. */
+export function packetsUsed(
+  states: readonly Pick<SceneState, "mode" | "hitRate">[],
+): PacketType[] {
+  const used = new Set<PacketType>();
+  for (const state of states) {
+    for (const leg of staticLegs(state.mode, state.hitRate)) {
+      used.add(leg.packet);
+    }
+  }
+  return packetTypes.filter((type) => used.has(type));
 }
