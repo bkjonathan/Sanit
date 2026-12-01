@@ -33,6 +33,7 @@ import {
   communicationPrograms,
 } from "./programs/communication";
 import { dataModes, dataPrograms } from "./programs/data";
+import { labModes, labPrograms } from "./programs/lab";
 import { reliabilityModes, reliabilityPrograms } from "./programs/reliability";
 import { scalingModes, scalingPrograms } from "./programs/scaling";
 import { securityModes, securityPrograms } from "./programs/security";
@@ -95,7 +96,8 @@ export type FlowMode =
   | (typeof architectureModes)[number]
   | (typeof securityModes)[number]
   | (typeof shippingModes)[number]
-  | (typeof systemsModes)[number];
+  | (typeof systemsModes)[number]
+  | (typeof labModes)[number];
 
 export const flowModes: readonly FlowMode[] = [
   ...coreModes,
@@ -107,6 +109,7 @@ export const flowModes: readonly FlowMode[] = [
   ...securityModes,
   ...shippingModes,
   ...systemsModes,
+  ...labModes,
 ];
 
 /** What a lesson step asks the stage to show. */
@@ -660,6 +663,7 @@ export const programs: Record<FlowMode, Emitter[]> = {
   ...securityPrograms,
   ...shippingPrograms,
   ...systemsPrograms,
+  ...labPrograms,
   nocache: [every(300, (ctx) => [direct(ctx)])],
   cache: [reads],
   stale: [every(230, () => [hit()]), every(5200, () => [write(false)])],
@@ -717,6 +721,7 @@ export function staticLegs(
   mode: FlowMode,
   hitRate = 1,
   down: readonly NodeId[] = [],
+  visible?: readonly NodeId[],
 ): FlowLeg[] {
   const legs = new Map<string, FlowLeg>();
   const collect = (f: Flow) => {
@@ -733,6 +738,7 @@ export function staticLegs(
       dbLoad: 0,
       random: () => draw,
       down: downSet,
+      visible: visible && new Set(visible),
     };
     for (const emitter of programs[mode]) {
       // Every flow of a burst: they can differ (a fan-out's queries, a
@@ -751,9 +757,10 @@ export function linksUsed(
   mode: FlowMode,
   hitRate = 1,
   down: readonly NodeId[] = [],
+  visible?: readonly NodeId[],
 ): Set<string> {
   const links = new Set<string>();
-  for (const leg of staticLegs(mode, hitRate, down)) {
+  for (const leg of staticLegs(mode, hitRate, down, visible)) {
     if (leg.from.node !== leg.to.node) {
       links.add(linkKey(leg.from.node, leg.to.node));
     }
@@ -766,11 +773,18 @@ export const linkKey = (a: NodeId, b: NodeId) =>
 
 /** Packet types the given states can show, in legend order. */
 export function packetsUsed(
-  states: readonly Pick<SceneState, "mode" | "hitRate" | "down">[],
+  states: readonly (Pick<SceneState, "mode" | "hitRate" | "down"> & {
+    visible?: readonly NodeId[];
+  })[],
 ): PacketType[] {
   const used = new Set<PacketType>();
   for (const state of states) {
-    for (const leg of staticLegs(state.mode, state.hitRate, state.down)) {
+    for (const leg of staticLegs(
+      state.mode,
+      state.hitRate,
+      state.down,
+      state.visible,
+    )) {
       used.add(leg.packet);
     }
   }

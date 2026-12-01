@@ -4,6 +4,7 @@
  * flows.ts (Foundations and Caching) and programs/<section>.ts.
  */
 import type { NodeId, Spot } from "./geometry";
+import type { MetricId } from "./metrics";
 
 export type PacketType =
   | "request"
@@ -58,6 +59,10 @@ export interface FlowContext {
   random: () => number;
   /** Nodes that are down this step: flows route around them (or fail on them). */
   down?: ReadonlySet<NodeId>;
+  /** Nodes on the stage this step. Unset means every node counts as shown. */
+  visible?: ReadonlySet<NodeId>;
+  /** The live (animated) value of one of the step's metrics. */
+  metric?: (id: MetricId) => number | undefined;
 }
 
 export interface Emitter {

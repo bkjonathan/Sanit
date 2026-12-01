@@ -29,7 +29,9 @@ function arrows(geometry: SceneGeometry, state: SceneState): Arrow[] {
 
   const lanes = new Map<string, number>();
   const out: Arrow[] = [];
-  for (const leg of staticLegs(state.mode, state.hitRate, state.down)) {
+  for (const leg of staticLegs(state.mode, state.hitRate, state.down, [
+    ...visible,
+  ])) {
     if (!onStage(leg)) continue;
     const a = geometry.spot(leg.from);
     const b = geometry.spot(leg.to);

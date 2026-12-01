@@ -104,7 +104,7 @@ export function Stage({
 
   const visible = visibleNodes(state);
   // Links show where this step's traffic actually goes.
-  const links = linksUsed(state.mode, state.hitRate, state.down);
+  const links = linksUsed(state.mode, state.hitRate, state.down, [...visible]);
   const down = new Set(state.down);
   const big = new Set(state.big);
   const nameOf = (id: NodeId) => names[id] ?? labels.nodes[id];

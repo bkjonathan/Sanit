@@ -13,6 +13,7 @@ import {
   staticLegs,
 } from "./flows";
 import { createGeometry, type NodeId } from "./geometry";
+import { labRequest } from "./programs/lab";
 
 const cachingNodes: NodeId[] = ["users", "app", "cache", "db", "crawler"];
 const journeyNodes: NodeId[] = ["client", "dns", "cdn", "lb", "app", "db"];
@@ -252,6 +253,22 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ],
   ],
   [["hld"], ["users", "cdn", "lb", "app", "cache", "db", "queue", "worker"]],
+  [
+    ["lab"],
+    [
+      "users",
+      "cdn",
+      "lb",
+      "app",
+      "app2",
+      "app3",
+      "cache",
+      "db",
+      "replica",
+      "queue",
+      "worker",
+    ],
+  ],
   [
     [
       "chatpoll",
@@ -1519,5 +1536,45 @@ describe("chat system", () => {
     expect(
       group.some((l) => l.from.node === "app2" && l.to.node === "lb"),
     ).toBe(true);
+  });
+});
+
+describe("design lab", () => {
+  const legs = (
+    visible: NodeId[],
+    r: number,
+    values: Record<string, number> = {},
+  ) =>
+    labRequest(
+      ctx({
+        random: () => r,
+        hitRate: 0.9,
+        visible: new Set(visible),
+        metric: (id) => values[id],
+      }),
+    ).legs.flatMap((l) => [l, ...(l.fork ? l.fork.legs : [])]);
+  const touches = (ls: FlowLeg[], node: NodeId) =>
+    ls.some((l) => l.from.node === node || l.to.node === node);
+
+  it("routes only through the parts on the stage", () => {
+    const bare = legs(["users", "app", "db"], 0.95);
+    expect(touches(bare, "lb")).toBe(false);
+    expect(bare[0]?.to.node).toBe("app");
+    const full = legs(["users", "lb", "app", "app2", "cache", "db"], 0.95);
+    expect(full[0]?.to.node).toBe("lb");
+    expect(touches(full, "cache")).toBe(true);
+  });
+
+  it("sends writes' side work to the queue when there is one", () => {
+    expect(
+      touches(legs(["users", "app", "db", "queue", "worker"], 0.05), "worker"),
+    ).toBe(true);
+    expect(touches(legs(["users", "app", "db"], 0.05), "queue")).toBe(false);
+  });
+
+  it("turns requests away at an overloaded part", () => {
+    const failed = legs(["users", "app", "db"], 0.5, { busy1: 400 });
+    expect(failed.some((l) => l.packet === "error")).toBe(true);
+    expect(touches(failed, "db")).toBe(false);
   });
 });

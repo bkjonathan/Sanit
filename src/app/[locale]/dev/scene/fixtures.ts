@@ -4,6 +4,7 @@
  * the route exercises the same props the lesson player will pass.
  */
 import type { Locale } from "@/lib/i18n/config";
+import { labLayout, labNodes } from "@/lib/lab/layout";
 import type { FlowMode, SceneState } from "@/lib/scene/flows";
 import type { Layout, NodeId } from "@/lib/scene/geometry";
 import type { Health, MetricValue } from "@/lib/scene/metrics";
@@ -509,6 +510,7 @@ export const stages = {
       worker: { x: 590, y: 300 },
     },
   },
+  lab: { nodes: [...labNodes], layout: labLayout },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1137,6 +1139,16 @@ export const presets: Record<FlowMode, Preset> = {
   ...shortenerPresets(),
   ...feedPresets(),
   ...chatPresets(),
+  lab: {
+    stage: "lab",
+    state: { visible: [...labNodes], mode: "lab", hitRate: 0.9 },
+    metrics: [
+      { id: "busy1", value: 60, unit: "%" },
+      { id: "busy2", value: 120, unit: "%" },
+      { id: "busy3", value: 60, unit: "%" },
+      { id: "dbCpu", value: 130, unit: "%" },
+    ],
+  },
   hld: {
     stage: "design",
     state: {

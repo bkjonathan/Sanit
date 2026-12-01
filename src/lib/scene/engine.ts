@@ -258,6 +258,8 @@ export class SceneEngine {
       dbLoad: loadOf("db", this.values) ?? 0,
       random: Math.random,
       down: this.down,
+      visible: this.visible,
+      metric: (id) => this.values.get(id),
     });
     this.paint(this.sim.draw());
 
