@@ -44,6 +44,15 @@ export interface PlayerLesson {
   /** Packet colour names for this lesson, in the page's language. */
   legend: Partial<Record<PacketType, string>>;
   steps: PlayerStep[];
+  /** "Check yourself" questions; empty when the lesson has none. */
+  practice: PlayerQuestion[];
+}
+
+export interface PlayerQuestion {
+  prompt: string;
+  choices: string[];
+  answer: number;
+  why: string;
 }
 
 /** The lesson after this one in course order, which may not be written yet. */
@@ -112,6 +121,12 @@ export function localizeLesson(lesson: Lesson, locale: Locale): PlayerLesson {
         sign: c.sign,
         text: c[locale],
       })),
+    })),
+    practice: (lesson.practice ?? []).map((q) => ({
+      prompt: q.prompt[locale],
+      choices: q.choices.map((c) => c[locale]),
+      answer: q.answer,
+      why: q.why[locale],
     })),
   };
 }

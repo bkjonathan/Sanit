@@ -14,12 +14,14 @@ import { markLessonComplete, rememberStep } from "@/lib/progress/storage";
 import { packetsUsed } from "@/lib/scene/flows";
 import { LearnList } from "./LearnList";
 import { MetricTiles } from "./MetricTiles";
+import { Practice } from "./Practice";
 import { StepCard } from "./StepCard";
 import { Stepper } from "./Stepper";
 
 export interface PlayerLabels {
   lesson: Dictionary["lesson"];
   course: Dictionary["course"];
+  practice: Dictionary["practice"];
   scene: SceneLabels;
 }
 
@@ -184,6 +186,14 @@ export function LessonPlayer({
           labels={t}
           locale={locale}
         />
+        {index === total - 1 && (
+          <Practice
+            slug={lesson.slug}
+            questions={lesson.practice}
+            labels={labels.practice}
+            locale={locale}
+          />
+        )}
       </div>
 
       <div className="flex min-w-0 flex-col gap-4">

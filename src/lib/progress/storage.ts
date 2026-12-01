@@ -1,12 +1,13 @@
 /**
- * Lesson progress in localStorage: which lessons are complete, and the last
- * step the reader visited. Every access is wrapped in try/catch because
+ * Lesson progress in localStorage: which lessons are complete, the last
+ * step the reader visited, and the best practice score per lesson. Every access is wrapped in try/catch because
  * storage can be unavailable (private mode, quota, SSR). Components read it
  * with `useProgress()` (useSyncExternalStore), which re-renders on changes
  * from this tab and from other tabs.
  */
 const PROGRESS_KEY = "scale-notes:progress:v1";
 const LAST_KEY = "scale-notes:last:v1";
+const PRACTICE_KEY = "scale-notes:practice:v1";
 const CHANGE_EVENT = "scale-notes:progress-change";
 
 export interface Progress {
@@ -14,9 +15,21 @@ export interface Progress {
   completed: Record<string, { completedAt: number }>;
   /** The last lesson step opened. */
   last: { slug: string; step: number } | null;
+  /** Best practice score by lesson slug. */
+  practice: Record<string, PracticeScore>;
 }
 
-export const emptyProgress: Progress = { completed: {}, last: null };
+export interface PracticeScore {
+  best: number;
+  total: number;
+  at: number;
+}
+
+export const emptyProgress: Progress = {
+  completed: {},
+  last: null,
+  practice: {},
+};
 
 function read(key: string): string | null {
   try {
@@ -63,11 +76,13 @@ let cached: { raw: string; value: Progress } | null = null;
 export function readProgress(): Progress {
   const completedRaw = read(PROGRESS_KEY);
   const lastRaw = read(LAST_KEY);
-  const raw = `${completedRaw}\n${lastRaw}`;
+  const practiceRaw = read(PRACTICE_KEY);
+  const raw = `${completedRaw}\n${lastRaw}\n${practiceRaw}`;
   if (cached?.raw === raw) return cached.value;
   const value: Progress = {
     completed: parse(completedRaw, {}, isRecord),
     last: parse(lastRaw, null, isLast),
+    practice: parse(practiceRaw, {}, isRecord),
   };
   cached = { raw, value };
   return value;
@@ -78,7 +93,8 @@ export function subscribeProgress(onChange: () => void): () => void {
     if (
       event.key === null ||
       event.key === PROGRESS_KEY ||
-      event.key === LAST_KEY
+      event.key === LAST_KEY ||
+      event.key === PRACTICE_KEY
     )
       onChange();
   };
@@ -101,4 +117,19 @@ export function rememberStep(slug: string, step: number): void {
   const { last } = readProgress();
   if (last?.slug === slug && last.step === step) return;
   write(LAST_KEY, { slug, step });
+}
+
+/** Record a finished practice round; only a better score replaces the best. */
+export function savePracticeScore(
+  slug: string,
+  correct: number,
+  total: number,
+): void {
+  const { practice } = readProgress();
+  const prior = practice[slug];
+  if (prior && prior.total === total && prior.best >= correct) return;
+  write(PRACTICE_KEY, {
+    ...practice,
+    [slug]: { best: correct, total, at: Date.now() },
+  });
 }

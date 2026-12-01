@@ -1221,4 +1221,66 @@ export default {
       },
     },
   ],
+  practice: [
+    {
+      prompt: {
+        en: "A cache has a 90% hit rate. What share of reads still reach the database?",
+        my: "Cache hit rate 90% ရှိတယ်။ Read ဘယ်နှစ်ရာခိုင်နှုန်း database ဆီ ရောက်နေသေးလဲ?",
+      },
+      choices: [
+        { en: "90%", my: "90%" },
+        { en: "10%", my: "10%" },
+        { en: "None", my: "တစ်ခုမှ မရောက်" },
+        { en: "It depends on the TTL", my: "TTL ပေါ် မူတည်တယ်" },
+      ],
+      answer: 1,
+      why: {
+        en: "Every miss goes to the database: 100% − 90% = 10%. Going from 90% to 99% cuts database reads tenfold, which is why hit rate is everything.",
+        my: "Miss တိုင်း database ဆီ သွားတယ် — 100% − 90% = 10%။ 90% ကနေ 99% ကို တက်ရင် database read ဆယ်ဆ လျော့တယ်၊ ဒါကြောင့် hit rate က အရေးအကြီးဆုံးပဲ။",
+      },
+    },
+    {
+      prompt: {
+        en: "A product's price changes in the database. What stops the cache serving the old price for hours?",
+        my: "Database ထဲမှာ product ဈေးနှုန်း ပြောင်းသွားတယ်။ Cache က ဈေးဟောင်းကို နာရီချီ မပေးအောင် ဘာက တားလဲ?",
+      },
+      choices: [
+        { en: "A bigger cache", my: "Cache ပိုကြီးကြီး" },
+        {
+          en: "Deleting the cache key on write, with a TTL as a safety net",
+          my: "Write လုပ်တဲ့အခါ cache key ကို ဖျက်ပြီး TTL ကို အရန်အဖြစ် ထား",
+        },
+        { en: "Reading from the cache twice", my: "Cache ကနေ နှစ်ခါ ဖတ်" },
+        { en: "Turning the cache off at night", my: "ညဘက် cache ပိတ်" },
+      ],
+      answer: 1,
+      why: {
+        en: "Invalidate on write removes the stale copy at once; the TTL catches anything a missed invalidation leaves behind.",
+        my: "Write မှာ invalidate လုပ်တော့ copy ဟောင်းက ချက်ချင်း ပျောက်တယ်၊ invalidate လွတ်သွားတာ ရှိရင် TTL က နောက်ဆုံးမှာ ဖမ်းပေးတယ်။",
+      },
+    },
+    {
+      prompt: {
+        en: "A hot key expires and 5,000 requests miss at the same moment. What prevents the stampede?",
+        my: "Hot key တစ်ခု expire ဖြစ်ပြီး request 5,000 တစ်ပြိုင်နက် miss ဖြစ်တယ်။ Stampede ကို ဘာက ကာကွယ်လဲ?",
+      },
+      choices: [
+        {
+          en: "Let one request refill the key while the rest wait or get the old value",
+          my: "Request တစ်ခုကပဲ key ကို ပြန်ဖြည့်၊ ကျန်တာတွေ စောင့် ဒါမှမဟုတ် value ဟောင်း ယူ",
+        },
+        { en: "Shorter TTLs", my: "TTL ပိုတို" },
+        { en: "More app servers", my: "App server ပိုများ" },
+        {
+          en: "Write to the cache before the database",
+          my: "Database မတိုင်ခင် cache ကို အရင် ရေး",
+        },
+      ],
+      answer: 0,
+      why: {
+        en: "A lock or single-flight refill means one database query instead of 5,000. Shorter TTLs would make stampedes more frequent, not less.",
+        my: "Lock ဒါမှမဟုတ် single-flight refill ဆိုရင် database query 5,000 မဟုတ်ဘဲ တစ်ခါပဲ။ TTL ပိုတိုရင် stampede ပိုခဏခဏ ဖြစ်မယ်၊ နည်းမလာဘူး။",
+      },
+    },
+  ],
 } satisfies LessonInput;

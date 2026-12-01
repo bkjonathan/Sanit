@@ -122,3 +122,42 @@ test("step through Caching by keyboard, switching theme and language midway", as
   await expectStep(page, "my", total - 1);
   await expect(html).toHaveAttribute("data-theme", "night");
 });
+
+test("answer the practice questions on the last step and keep the best score", async ({
+  page,
+}) => {
+  const questions = caching.practice ?? [];
+  expect(questions.length).toBeGreaterThan(0);
+  await page.goto(`/en/lessons/caching/${total}`);
+  await waitForHydration(page, "en");
+
+  const quiz = page.getByRole("region", { name: en.practice.title });
+  for (const [i, q] of questions.entries()) {
+    const group = quiz.getByRole("group", {
+      name: `${interpolate(en.practice.question, { n: i + 1 }, "en")}: ${q.prompt.en}`,
+    });
+    await group
+      .getByRole("radio", { name: q.choices[q.answer]?.en ?? "" })
+      .check();
+    await expect(group.getByText(q.why.en)).toBeVisible();
+  }
+  const score = interpolate(
+    en.practice.score,
+    { n: questions.length, total: questions.length },
+    "en",
+  );
+  await expect(quiz.getByText(score)).toBeVisible();
+
+  await page.reload();
+  await expect(
+    page
+      .getByRole("region", { name: en.practice.title })
+      .getByText(
+        interpolate(
+          en.practice.best,
+          { n: questions.length, total: questions.length },
+          "en",
+        ),
+      ),
+  ).toBeVisible();
+});

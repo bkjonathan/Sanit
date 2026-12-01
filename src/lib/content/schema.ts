@@ -109,6 +109,16 @@ export const stepSchema = z.strictObject({
     .optional(),
 });
 
+/** A practice question: one right answer among a few choices, and why. */
+const question = z.strictObject({
+  prompt: localized,
+  choices: z.array(localized).min(2).max(4),
+  /** Index of the right choice, from 0. */
+  answer: z.number().int().nonnegative(),
+  why: localized,
+});
+export type Question = z.infer<typeof question>;
+
 export const lessonSchema = z
   .strictObject({
     slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be kebab-case"),
@@ -149,6 +159,8 @@ export const lessonSchema = z
       names: z.partialRecord(nodeId, localized).optional(),
     }),
     steps: z.array(stepSchema).min(1),
+    /** "Check yourself" questions, shown on the last step. */
+    practice: z.array(question).min(1).max(8).optional(),
   })
   .superRefine((lesson, ctx) => {
     const issue = (path: (string | number)[], message: string) =>
@@ -170,6 +182,14 @@ export const lessonSchema = z
         }
       }
     }
+    lesson.practice?.forEach((q, i) => {
+      if (q.answer >= q.choices.length) {
+        issue(
+          ["practice", i, "answer"],
+          `choice ${q.answer} does not exist (the question has ${q.choices.length})`,
+        );
+      }
+    });
     lesson.learn.forEach((item, i) => {
       if (item.unlockAtStep > lesson.steps.length) {
         issue(

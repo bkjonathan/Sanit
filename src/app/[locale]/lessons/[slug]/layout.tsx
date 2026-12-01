@@ -39,7 +39,12 @@ async function Player({ params }: { params: Params }) {
     <LessonPlayer
       lesson={localizeLesson(lesson, locale)}
       nextLesson={nextLesson(slug, locale)}
-      labels={{ lesson: dict.lesson, course: dict.course, scene: dict.scene }}
+      labels={{
+        lesson: dict.lesson,
+        course: dict.course,
+        practice: dict.practice,
+        scene: dict.scene,
+      }}
       locale={locale}
     />
   );

@@ -123,6 +123,16 @@ export const my: Dictionary = {
       space: "Space",
     },
   },
+  practice: {
+    title: "ကိုယ့်ကိုယ်ကို စစ်ကြည့်",
+    intro: "ဒီသင်ခန်းစာအကြောင်း မေးခွန်း {n} ခု။ အဖြေရွေးပြီး ဘာကြောင့်လဲ ကြည့်ပါ။",
+    question: "မေးခွန်း {n}",
+    correct: "မှန်တယ်",
+    wrong: "မမှန်သေးဘူး",
+    score: "{total} ခုထဲက {n} ခု မှန်တယ်",
+    best: "အကောင်းဆုံး: {total} ခုထဲက {n} ခု",
+    retry: "ပြန်ဖြေမယ်",
+  },
   scene: {
     diagram: "System ပုံ: {nodes}",
     nodes: {

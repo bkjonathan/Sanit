@@ -140,6 +140,20 @@ export const en = {
     /** Keyboard hint, shown with the keys. */
     hint: { step: "step", replay: "replay", pause: "pause", space: "Space" },
   },
+  practice: {
+    title: "Check yourself",
+    /** Under the title. `{n}` is the number of questions. */
+    intro: "{n} quick questions on this lesson. Pick an answer to see why.",
+    /** Before each question, for screen readers and the number badge. */
+    question: "Question {n}",
+    correct: "Correct",
+    wrong: "Not quite",
+    /** After the last answer. */
+    score: "You got {n} of {total}",
+    /** The best saved score on this device. */
+    best: "Best: {n} of {total}",
+    retry: "Try again",
+  },
   scene: {
     /** Accessible name of the diagram. `{nodes}` is a list of node names. */
     diagram: "System diagram: {nodes}",

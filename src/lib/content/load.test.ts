@@ -166,6 +166,23 @@ describe("validation errors", () => {
         }),
       ),
     ).toContain(`duplicate metric "p95"`);
+    expect(
+      errorOf(
+        broken((l) => {
+          l.practice = [
+            {
+              prompt: { en: "q", my: "q" },
+              choices: [
+                { en: "a", my: "a" },
+                { en: "b", my: "b" },
+              ],
+              answer: 2,
+              why: { en: "w", my: "w" },
+            },
+          ];
+        }),
+      ),
+    ).toContain("practice[0].answer: choice 2 does not exist");
   });
 
   it("check the lesson against its file and the course map", () => {

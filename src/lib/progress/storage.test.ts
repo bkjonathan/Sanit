@@ -27,7 +27,7 @@ beforeEach(async () => {
 describe("progress storage", () => {
   it("starts empty and keeps the same snapshot while nothing changes", () => {
     const first = progress.readProgress();
-    expect(first).toEqual({ completed: {}, last: null });
+    expect(first).toEqual({ completed: {}, last: null, practice: {} });
     expect(progress.readProgress()).toBe(first);
   });
 
@@ -60,7 +60,11 @@ describe("progress storage", () => {
   it("ignores corrupt or unexpected stored values", () => {
     win.store.set("scale-notes:progress:v1", "{not json");
     win.store.set("scale-notes:last:v1", JSON.stringify({ slug: 4 }));
-    expect(progress.readProgress()).toEqual({ completed: {}, last: null });
+    expect(progress.readProgress()).toEqual({
+      completed: {},
+      last: null,
+      practice: {},
+    });
   });
 
   it("survives storage that throws", () => {
@@ -71,6 +75,29 @@ describe("progress storage", () => {
       throw new Error("denied");
     };
     expect(() => progress.markLessonComplete("caching")).not.toThrow();
-    expect(progress.readProgress()).toEqual({ completed: {}, last: null });
+    expect(progress.readProgress()).toEqual({
+      completed: {},
+      last: null,
+      practice: {},
+    });
+  });
+
+  it("keeps the best practice score, and resets it when the quiz changes size", () => {
+    progress.savePracticeScore("caching", 2, 4);
+    progress.savePracticeScore("caching", 1, 4);
+    expect(progress.readProgress().practice.caching).toMatchObject({
+      best: 2,
+      total: 4,
+    });
+    progress.savePracticeScore("caching", 4, 4);
+    expect(progress.readProgress().practice.caching).toMatchObject({
+      best: 4,
+      total: 4,
+    });
+    progress.savePracticeScore("caching", 3, 5);
+    expect(progress.readProgress().practice.caching).toMatchObject({
+      best: 3,
+      total: 5,
+    });
   });
 });
