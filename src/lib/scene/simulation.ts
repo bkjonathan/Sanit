@@ -73,7 +73,8 @@ export class Simulation {
 
   reset(): void {
     this.packets = [];
-    this.timers = this.emitters.map(() => 0);
+    // Due at once: a slow program (one burst every few seconds) starts with a burst.
+    this.timers = this.emitters.map((e) => e.everyMs);
   }
 
   get size(): number {

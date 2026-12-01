@@ -19,10 +19,12 @@ describe("Simulation", () => {
   it("emits on the program's cadence and retires finished packets", () => {
     const sim = new Simulation(onStage());
     sim.setProgram(programs.nocache);
-    run(sim, 288); // 18 ticks of 16 ms: just short of the 300 ms cadence
-    expect(sim.size).toBe(0);
-    run(sim, 16);
+    run(sim, 16); // the first flow leaves at once
     expect(sim.size).toBe(1);
+    run(sim, 272); // 17 more ticks of 16 ms: just short of the 300 ms cadence
+    expect(sim.size).toBe(1);
+    run(sim, 16);
+    expect(sim.size).toBe(2);
     run(sim, 20_000);
     // Steady state: one flow every 300 ms, each lasting a few seconds.
     expect(sim.size).toBeGreaterThan(5);
