@@ -23,6 +23,7 @@ export const nodeIds = [
   "cdn",
   "queue",
   "worker",
+  "worker2",
   "svc",
   "svc2",
   "svc3",
@@ -185,6 +186,13 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     badge: p(0, 62),
     radius: 44,
   },
+  worker2: {
+    at: p(560, 260),
+    ports: {},
+    tag: p(0, -54),
+    badge: p(0, 62),
+    radius: 44,
+  },
   // Backend services, named per lesson ("Users", "Orders", "Payments").
   svc: {
     at: p(470, 90),
@@ -319,6 +327,11 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["app", "svc"],
   ["app", "svc2"],
   ["app", "svc3"],
+  ["queue", "worker2"],
+  ["worker", "svc"],
+  ["worker2", "svc"],
+  ["worker", "store"],
+  ["worker2", "store"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

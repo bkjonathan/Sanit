@@ -18,6 +18,7 @@ const paletteNode: Record<string, "app" | "cache" | "db" | "users" | "net"> = {
   app2: "app",
   app3: "app",
   worker: "app",
+  worker2: "app",
   svc: "app",
   svc2: "app",
   svc3: "app",

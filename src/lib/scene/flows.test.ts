@@ -142,6 +142,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["client", "app", "svc", "svc2", "svc3"],
   ],
   [
+    ["syncwork", "enqueue", "backlog", "drain", "redeliver", "deadletter"],
+    ["users", "app", "queue", "worker", "worker2", "svc", "store"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -898,5 +902,34 @@ describe("rest, rpc and graphql", () => {
         l.from.node === "svc2" && l.shape === "ring" && l.packet === "fill",
     );
     expect(applied).toHaveLength(1);
+  });
+});
+
+describe("message queues", () => {
+  const flows = (mode: FlowMode, i = 0) => programs[mode][i]?.emit(ctx()) ?? [];
+
+  it("answers the user without waiting for the job", () => {
+    const [signup, job] = flows("enqueue");
+    expect(signup?.legs.some((l) => l.to.node === "svc")).toBe(false);
+    expect(job?.legs.some((l) => l.to.node === "svc")).toBe(true);
+  });
+
+  it("makes the user wait for the email without a queue", () => {
+    const [sync] = flows("syncwork");
+    expect(sync?.legs.some((l) => l.to.node === "svc")).toBe(true);
+  });
+
+  it("hands a crashed worker's job to another worker", () => {
+    const [crash] = flows("redeliver", 1);
+    const nodes = (crash?.legs ?? []).map((l) => l.to.node);
+    expect(nodes).toContain("worker");
+    expect(nodes.at(-1)).toBe("worker2");
+  });
+
+  it("sets a job aside after repeated failures", () => {
+    const [bad] = flows("deadletter", 1);
+    const failures = (bad?.legs ?? []).filter((l) => l.packet === "error");
+    expect(failures).toHaveLength(3);
+    expect(bad?.legs.at(-1)?.to.node).toBe("store");
   });
 });

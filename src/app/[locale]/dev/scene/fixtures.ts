@@ -227,6 +227,18 @@ export const stages = {
       svc3: { x: 470, y: 340 },
     },
   },
+  queues: {
+    nodes: ["users", "app", "queue", "worker", "worker2", "svc", "store"],
+    layout: {
+      users: { x: 85, y: 335 },
+      app: { x: 205, y: 250 },
+      queue: { x: 365, y: 210 },
+      worker: { x: 525, y: 120 },
+      worker2: { x: 560, y: 245 },
+      svc: { x: 330, y: 60 },
+      store: { x: 560, y: 365 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -836,6 +848,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...transactionPresets(),
   ...mediaPresets(),
   ...apiPresets(),
+  ...queuePresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1409,5 +1422,40 @@ function apiPresets(): Record<
     nplusone: at("nplusone", tiles(1, 14)),
     rpc: at("rpc", tiles(1, 14)),
     retrypost: at("retrypost", tiles(2, 2)),
+  };
+}
+
+/** Message queues: jobs from the app, workers taking them, a dead-letter store. */
+function queuePresets(): Record<
+  "syncwork" | "enqueue" | "backlog" | "drain" | "redeliver" | "deadletter",
+  Preset
+> {
+  const tiles = (p95: number, depth: number): MetricValue[] => [
+    { id: "p95", value: p95, unit: "ms", health: health.p95(p95) },
+    { id: "depth", value: depth },
+  ];
+  const one: NodeId[] = ["users", "app", "queue", "worker", "svc"];
+  const two: NodeId[] = [...one, "worker2"];
+  const names = {
+    svc: { en: "Email service", my: "Email service" },
+    store: { en: "Dead letters", my: "Dead letters" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "queues",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    syncwork: at("syncwork", ["users", "app", "svc"], tiles(3100, 0)),
+    enqueue: at("enqueue", one, tiles(80, 2)),
+    backlog: at("backlog", one, tiles(80, 4200)),
+    drain: at("drain", two, tiles(80, 300)),
+    redeliver: at("redeliver", two, tiles(80, 5)),
+    deadletter: at("deadletter", [...two, "store"], tiles(80, 5)),
   };
 }

@@ -779,6 +779,7 @@ export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
     app2: AppCopy,
     app3: AppCopy,
     worker: Worker,
+    worker2: Worker,
     svc: Service,
     svc2: Service,
     svc3: Service,

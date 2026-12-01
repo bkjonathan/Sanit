@@ -53,6 +53,8 @@ export const metricIds = [
   "retries",
   "uploadTime",
   "payload",
+  "depth",
+  "age",
   "capacity",
   "cost",
   "uptime",

@@ -11,7 +11,7 @@ import {
   link,
   ring,
 } from "../flow-kit";
-import type { NodeId } from "../geometry";
+import type { NodeId, Spot } from "../geometry";
 
 export const communicationModes = [
   // rest, rpc and graphql
@@ -20,6 +20,13 @@ export const communicationModes = [
   "nplusone",
   "rpc",
   "retrypost",
+  // message queues
+  "syncwork",
+  "enqueue",
+  "backlog",
+  "drain",
+  "redeliver",
+  "deadletter",
 ] as const;
 export type CommunicationMode = (typeof communicationModes)[number];
 
@@ -100,10 +107,159 @@ const retryPost = () =>
     link("app", "client", "response", MOBILE),
   ]);
 
+// ---- message queues ----------------------------------------------------------------
+//
+// The app puts jobs on the queue tray at its lower-left end; workers take
+// them from the upper-right end and call the email service (svc). Jobs that
+// keep failing go to a dead-letter store.
+
+/** A spot on the tray: 0 is the far (consumer) end, 10 the near (producer) end. */
+function traySpot(k: number): Spot {
+  const f = 0.75 - Math.min(10, Math.max(0, k)) * 0.15;
+  return { node: "queue", dx: Math.round(52 * f), dy: Math.round(-26 * f) };
+}
+const trayIn = traySpot(10);
+const trayOut = traySpot(0);
+
+/** The app puts a job on the tray; it waits `waitMs` there before reaching the end. */
+function put(waitMs: number): FlowLeg[] {
+  return [
+    {
+      from: { node: "app", facing: "queue" },
+      to: trayIn,
+      packet: "fill",
+      durationMs: 380,
+      shape: "square",
+    },
+    {
+      from: trayIn,
+      to: trayOut,
+      packet: "fill",
+      durationMs: 500 + waitMs,
+      shape: "square",
+    },
+  ];
+}
+
+/** A worker takes the job from the tray's end, does it, and acknowledges. */
+function work(worker: NodeId): FlowLeg[] {
+  return [
+    {
+      from: trayOut,
+      to: { node: worker, facing: "queue" },
+      packet: "fill",
+      durationMs: 380,
+      shape: "square",
+    },
+    link(worker, "svc", "request", 420),
+    link("svc", worker, "response", 420),
+    ring({ node: worker, dy: -10 }, "handshake", 300),
+  ];
+}
+
+/** The user signs up; the app answers right away, without waiting for the job. */
+const signUp = () =>
+  flow([
+    link("users", "app", "request", 480),
+    ring({ node: "app", dy: -10 }, "fill", 240),
+    link("app", "users", "response", 480),
+  ]);
+
+/** Without a queue: the app calls the email service itself and the user waits. */
+const syncWork = () =>
+  flow([
+    link("users", "app", "request", 480),
+    link("app", "svc", "request", 520),
+    hold({ node: "svc", dy: -10 }, "request", 1400),
+    link("svc", "app", "response", 520),
+    link("app", "users", "response", 480),
+  ]);
+
+const job = (worker: NodeId, waitMs = 0) =>
+  flow([...put(waitMs), ...work(worker)]);
+
+/** A worker crashes halfway; the unacknowledged job goes back and another worker does it. */
+const redeliver = () =>
+  flow([
+    ...put(0),
+    {
+      from: trayOut,
+      to: { node: "worker", facing: "queue" },
+      packet: "fill",
+      durationMs: 380,
+      shape: "square",
+    },
+    ring({ node: "worker", dy: -10 }, "error", 450),
+    {
+      from: { node: "worker", facing: "queue" },
+      to: trayOut,
+      packet: "fill",
+      durationMs: 380,
+      shape: "square",
+    },
+    hold(trayOut, "fill", 400),
+    ...work("worker2"),
+  ]);
+
+/** A job that always fails: tried, returned, tried again, then set aside. */
+const poison = () => {
+  const attempt: FlowLeg[] = [
+    {
+      from: trayOut,
+      to: { node: "worker", facing: "queue" },
+      packet: "fill",
+      durationMs: 380,
+      shape: "square",
+    },
+    ring({ node: "worker", dy: -10 }, "error", 380),
+    {
+      from: { node: "worker", facing: "queue" },
+      to: trayOut,
+      packet: "fill",
+      durationMs: 380,
+      shape: "square",
+    },
+    hold(trayOut, "fill", 300),
+  ];
+  return flow([
+    ...put(0),
+    ...attempt,
+    ...attempt,
+    {
+      from: trayOut,
+      to: { node: "worker", facing: "queue" },
+      packet: "fill",
+      durationMs: 380,
+      shape: "square",
+    },
+    ring({ node: "worker", dy: -10 }, "error", 380),
+    link("worker", "store", "fill", 600, sq),
+  ]);
+};
+
 export const communicationPrograms: Record<CommunicationMode, Emitter[]> = {
   restmany: [every(4800, () => [restMany()])],
   graphql: [every(2200, () => [graphQl()])],
   nplusone: [every(4200, () => [nPlusOne()])],
   rpc: [every(2200, () => [graphQl()]), every(120, (ctx) => [rpcCalls(ctx)])],
   retrypost: [every(5600, () => [retryPost()])],
+  syncwork: [every(700, () => [syncWork()])],
+  enqueue: [every(700, () => [signUp(), job("worker")])],
+  backlog: [
+    every(160, (ctx) => [signUp(), job("worker", 1500 + ctx.random() * 2200)]),
+  ],
+  drain: [
+    every(160, (ctx) => [
+      signUp(),
+      job(ctx.random() < 0.5 ? "worker" : "worker2", ctx.random() * 600),
+    ]),
+  ],
+  redeliver: [
+    every(700, () => [signUp(), job("worker2")]),
+    every(3400, () => [redeliver()]),
+  ],
+  deadletter: [
+    every(700, () => [signUp(), job("worker2")]),
+    every(5200, () => [poison()]),
+  ],
 };
