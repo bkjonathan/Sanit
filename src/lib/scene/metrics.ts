@@ -70,6 +70,7 @@ export const metricIds = [
   "freshness",
   "takeovers",
   "exposed",
+  "plainHops",
   "capacity",
   "cost",
   "uptime",

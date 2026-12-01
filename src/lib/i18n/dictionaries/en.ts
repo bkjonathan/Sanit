@@ -256,6 +256,7 @@ export const en = {
       freshness: "Results age",
       takeovers: "Accounts taken over / month",
       exposed: "Records exposed",
+      plainHops: "Unencrypted hops",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

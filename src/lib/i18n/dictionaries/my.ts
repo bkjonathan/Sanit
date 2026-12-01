@@ -236,6 +236,7 @@ export const my: Dictionary = {
       freshness: "ရလဒ်ရဲ့ သက်တမ်း",
       takeovers: "တစ်လ ခိုးယူခံရတဲ့ account",
       exposed: "ပေါက်ကြားနိုင်တဲ့ record",
+      plainHops: "Encrypt မလုပ်ထားတဲ့ hop",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

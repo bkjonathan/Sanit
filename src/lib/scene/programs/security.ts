@@ -27,6 +27,14 @@ export const securityModes = [
   "ownercheck",
   "policy",
   "layered",
+  // encryption and secrets
+  "sniff",
+  "tlsedge",
+  "mtls",
+  "atrest",
+  "envelope",
+  "leakedkey",
+  "vault",
 ] as const;
 export type SecurityMode = (typeof securityModes)[number];
 
@@ -187,6 +195,94 @@ const layered = (ctx: FlowContext) => {
   ]);
 };
 
+// ---- encryption and secrets --------------------------------------------------------------
+//
+// A phone (client) talks to the TLS edge (lb), the API (app) and the
+// database (db). A key service / secrets vault (store) holds keys. Someone
+// on the same wifi (crawler) listens, or uses a leaked key.
+
+/** Plain HTTP: whoever shares the network reads a copy of every request. */
+const sniffed = () =>
+  flow([
+    link("client", "lb", "fill", 520, {
+      shape: "square",
+      fork: flow([
+        {
+          from: { node: "client", facing: "lb" },
+          to: { node: "crawler", facing: "client" },
+          packet: "error",
+          durationMs: 600,
+          shape: "square",
+        },
+      ]),
+    }),
+    link("lb", "app", "request", 320),
+    link("app", "lb", "response", 320),
+    link("lb", "client", "response", 520),
+  ]);
+
+/** HTTPS: a TLS handshake once, then encrypted traffic the listener can't read. */
+const tlsEdge = () =>
+  flow([
+    link("client", "lb", "handshake", 520),
+    link("lb", "client", "handshake", 520),
+    link("client", "lb", "request", 520),
+    link("lb", "app", "request", 320),
+    link("app", "lb", "response", 320),
+    link("lb", "client", "response", 520),
+  ]);
+
+/** Inside too: the edge and the API prove their identities to each other (mutual TLS). */
+const mtls = () =>
+  flow([
+    link("client", "lb", "request", 520),
+    link("lb", "app", "handshake", 320),
+    ring({ node: "app", facing: "lb" }, "handshake", 260),
+    link("app", "lb", "handshake", 320),
+    link("lb", "app", "request", 320),
+    link("app", "db", "request", 260),
+    link("db", "app", "response", 260),
+    link("app", "lb", "response", 320),
+    link("lb", "client", "response", 520),
+  ]);
+
+/** The database encrypts what it writes to disk. */
+const atRest = () =>
+  flow([
+    link("app", "db", "fill", 360, { shape: "square" }),
+    ring({ node: "db", dy: -8 }, "handshake", 360),
+    link("db", "app", "response", 300),
+  ]);
+
+/** Envelope encryption: get a data key from the key service, encrypt locally, store both. */
+const envelope = () =>
+  flow([
+    link("app", "store", "lookup", 360),
+    link("store", "app", "lookup", 360),
+    ring({ node: "app", dy: -10 }, "handshake", 300),
+    link("app", "db", "fill", 360, { shape: "square" }),
+    link("db", "app", "response", 300),
+  ]);
+
+/** An API key committed to a public repository: anyone can call the API as you. */
+const leakedKey = () =>
+  flow([
+    link("crawler", "lb", "fill", 520, { shape: "square" }),
+    link("lb", "app", "fill", 320, { shape: "square" }),
+    link("app", "db", "request", 260),
+    link("db", "app", "response", 260),
+    link("app", "lb", "response", 320),
+    link("lb", "crawler", "response", 520),
+  ]);
+
+/** At start-up (and when it rotates), the API fetches short-lived secrets from the vault. */
+const fromVault = () =>
+  flow([
+    link("app", "store", "handshake", 380),
+    link("store", "app", "lookup", 380),
+    ring({ node: "app", dy: -10 }, "lookup", 280),
+  ]);
+
 export const securityPrograms: Record<SecurityMode, Emitter[]> = {
   login: [every(1600, () => [passwordLogin()])],
   sessioncookie: [every(500, () => [withSession()])],
@@ -205,4 +301,11 @@ export const securityPrograms: Record<SecurityMode, Emitter[]> = {
   ownercheck: [every(700, (ctx) => [ownerCheck(ctx)])],
   policy: [every(800, (ctx) => [policy(ctx)])],
   layered: [every(800, (ctx) => [layered(ctx)])],
+  sniff: [every(900, () => [sniffed()])],
+  tlsedge: [every(1200, () => [tlsEdge()])],
+  mtls: [every(1400, () => [mtls()])],
+  atrest: [every(700, () => [atRest()])],
+  envelope: [every(1300, () => [envelope()])],
+  leakedkey: [every(500, () => [leakedKey()])],
+  vault: [every(1200, () => [tlsEdge()]), every(2600, () => [fromVault()])],
 };

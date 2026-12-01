@@ -397,6 +397,17 @@ export const stages = {
       svc: { x: 520, y: 300 },
     },
   },
+  crypto: {
+    nodes: ["client", "crawler", "lb", "app", "db", "store"],
+    layout: {
+      client: { x: 85, y: 320 },
+      crawler: { x: 120, y: 160 },
+      lb: { x: 245, y: 230 },
+      app: { x: 400, y: 160 },
+      db: { x: 520, y: 290 },
+      store: { x: 520, y: 70 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1019,6 +1030,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...pipelinePresets(),
   ...authPresets(),
   ...authzPresets(),
+  ...cryptoPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -2085,5 +2097,42 @@ function authzPresets(): Record<
     ownercheck: at("ownercheck", ["client", "app", "db"], tiles(0)),
     policy: at("policy", ["client", "app", "db", "svc"], tiles(0)),
     layered: at("layered", ["client", "lb", "app", "db", "svc"], tiles(0)),
+  };
+}
+
+/** Encryption and secrets: a phone, a TLS edge, the API, its data and a vault. */
+function cryptoPresets(): Record<
+  "sniff" | "tlsedge" | "mtls" | "atrest" | "envelope" | "leakedkey" | "vault",
+  Preset
+> {
+  const tiles = (hops: number): MetricValue[] => [
+    { id: "plainHops", value: hops },
+  ];
+  const path: NodeId[] = ["client", "lb", "app"];
+  const names = {
+    client: { en: "Phone", my: "Phone" },
+    crawler: { en: "listener", my: "listener" },
+    lb: { en: "TLS edge", my: "TLS edge" },
+    app: { en: "API", my: "API" },
+    store: { en: "Vault / KMS", my: "Vault / KMS" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "crypto",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    sniff: at("sniff", [...path, "crawler"], tiles(3)),
+    tlsedge: at("tlsedge", [...path, "crawler"], tiles(2)),
+    mtls: at("mtls", [...path, "db"], tiles(0)),
+    atrest: at("atrest", ["app", "db"], tiles(0)),
+    envelope: at("envelope", ["app", "db", "store"], tiles(0)),
+    leakedkey: at("leakedkey", [...path, "db", "crawler"], tiles(0)),
+    vault: at("vault", [...path, "store"], tiles(0)),
   };
 }

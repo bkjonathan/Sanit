@@ -221,6 +221,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["client", "lb", "app", "db", "svc"],
   ],
   [
+    ["sniff", "tlsedge", "mtls", "atrest", "envelope", "leakedkey", "vault"],
+    ["client", "crawler", "lb", "app", "db", "store"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1295,5 +1299,20 @@ describe("authorization", () => {
 
   it("stops unauthenticated calls at the gateway", () => {
     expect(legs("layered", 0.1).some((l) => l.to.node === "app")).toBe(false);
+  });
+});
+
+describe("encryption and secrets", () => {
+  const legs = (mode: FlowMode, i = 0) =>
+    (programs[mode][i]?.emit(ctx()) ?? []).flatMap(legsOf);
+
+  it("lets the listener copy plain traffic, but not TLS traffic", () => {
+    expect(legs("sniff").some((l) => l.to.node === "crawler")).toBe(true);
+    expect(legs("tlsedge").some((l) => l.to.node === "crawler")).toBe(false);
+  });
+
+  it("gets a data key from the key service before writing", () => {
+    const hops = legs("envelope").map((l) => l.to.node);
+    expect(hops.indexOf("store")).toBeLessThan(hops.indexOf("db"));
   });
 });
