@@ -158,6 +158,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "lb", "app", "app2", "db", "replica"],
   ],
   [
+    ["flood", "limited", "tokenbucket", "backoff429", "shedding"],
+    ["users", "crawler", "lb", "cache", "app", "db"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1015,5 +1019,28 @@ describe("redundancy and failover", () => {
 
   it("fails every request that needs data when nobody fails over", () => {
     expect(legs("nofailover", 0.2, ["db"]).at(-1)?.packet).toBe("error");
+  });
+});
+
+describe("rate limiting", () => {
+  const legs = (mode: FlowMode, i: number, r = 0.5) =>
+    (programs[mode][i]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+
+  it("refuses the scraper at the limiter, before the app does any work", () => {
+    const refused = legs("limited", 1, 0.5);
+    expect(refused.at(-1)?.packet).toBe("error");
+    expect(refused.some((l) => l.to.node === "app")).toBe(false);
+    expect(refused.some((l) => l.to.node === "cache")).toBe(true);
+  });
+
+  it("lets a burst through up to the bucket size, then refuses", () => {
+    const flows = programs.tokenbucket[1]?.emit(ctx()) ?? [];
+    const outcomes = flows.map((f) => f.legs.at(-1)?.packet);
+    expect(outcomes.filter((p) => p === "response")).toHaveLength(4);
+    expect(outcomes.filter((p) => p === "error")).toHaveLength(4);
+  });
+
+  it("retries after waiting and gets through", () => {
+    expect(legs("backoff429", 1).at(-1)?.packet).toBe("response");
   });
 });

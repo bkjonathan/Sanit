@@ -225,6 +225,7 @@ export const my: Dictionary = {
       delay: "Update နောက်ကျချိန်",
       conns: "ဖွင့်ထားတဲ့ connection",
       downtime: "တစ်နှစ် downtime",
+      rejected: "ငြင်းလိုက်တဲ့ request",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

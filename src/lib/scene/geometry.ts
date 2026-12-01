@@ -337,6 +337,8 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["queue", "svc3"],
   ["db", "worker2"],
   ["users", "app2"],
+  ["crawler", "lb"],
+  ["lb", "cache"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

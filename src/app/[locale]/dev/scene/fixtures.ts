@@ -273,6 +273,17 @@ export const stages = {
       replica: { x: 525, y: 300 },
     },
   },
+  limits: {
+    nodes: ["users", "crawler", "lb", "cache", "app", "db"],
+    layout: {
+      users: { x: 95, y: 322 },
+      crawler: { x: 85, y: 160 },
+      lb: { x: 245, y: 215 },
+      cache: { x: 250, y: 75 },
+      app: { x: 420, y: 195 },
+      db: { x: 545, y: 300 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -886,6 +897,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...eventPresets(),
   ...realtimePresets(),
   ...zonePresets(),
+  ...limitPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1592,5 +1604,40 @@ function zonePresets(): Record<"chain" | "redundant" | "nofailover", Preset> {
     chain: at("chain", tiles(98.9, 96), ["users", "lb", "app", "db"]),
     redundant: at("redundant", tiles(99.99, 1), all, ["app", "db"]),
     nofailover: at("nofailover", tiles(99.5, 44), all, ["db"]),
+  };
+}
+
+/** Rate limiting: users and a scraper behind a limiter with shared counters. */
+function limitPresets(): Record<
+  "flood" | "limited" | "tokenbucket" | "backoff429" | "shedding",
+  Preset
+> {
+  const tiles = (cpu: number, refused: number): MetricValue[] => [
+    { id: "dbCpu", value: cpu, unit: "%", health: health.cpu(cpu) },
+    { id: "rejected", value: refused, unit: "%" },
+  ];
+  const all: NodeId[] = ["users", "crawler", "lb", "cache", "app", "db"];
+  const names = {
+    lb: { en: "Rate limiter", my: "Rate limiter" },
+    cache: { en: "Counters", my: "Counters" },
+    crawler: { en: "scraper", my: "scraper" },
+  };
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    visible = all,
+  ): Preset => ({
+    stage: "limits",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  const open: NodeId[] = ["users", "crawler", "lb", "app", "db"];
+  return {
+    flood: at("flood", tiles(95, 0), open),
+    limited: at("limited", tiles(35, 88)),
+    tokenbucket: at("tokenbucket", tiles(35, 50)),
+    backoff429: at("backoff429", tiles(30, 10)),
+    shedding: at("shedding", tiles(70, 40), ["users", "lb", "app", "db"]),
   };
 }
