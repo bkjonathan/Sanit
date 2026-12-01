@@ -6,6 +6,7 @@
 
 import indexes from "./data-storage/indexes";
 import sqlNosql from "./data-storage/sql-nosql";
+import storageEngines from "./data-storage/storage-engines";
 import latencyThroughput from "./foundations/latency-throughput";
 import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
@@ -26,4 +27,5 @@ export const lessonFiles: Record<string, unknown> = {
   "scaling/content-delivery": contentDelivery,
   "data-storage/sql-nosql": sqlNosql,
   "data-storage/indexes": indexes,
+  "data-storage/storage-engines": storageEngines,
 };
