@@ -24,6 +24,7 @@ import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
 import rateLimiting from "./reliability/rate-limiting";
 import redundancyFailover from "./reliability/redundancy-failover";
+import timeoutsRetries from "./reliability/timeouts-retries";
 import caching from "./scaling/caching";
 import contentDelivery from "./scaling/content-delivery";
 import loadBalancing from "./scaling/load-balancing";
@@ -56,4 +57,5 @@ export const lessonFiles: Record<string, unknown> = {
   "communication/real-time": realTime,
   "reliability/redundancy-failover": redundancyFailover,
   "reliability/rate-limiting": rateLimiting,
+  "reliability/timeouts-retries": timeoutsRetries,
 };
