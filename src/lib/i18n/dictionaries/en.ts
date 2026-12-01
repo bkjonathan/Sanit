@@ -252,6 +252,7 @@ export const en = {
       deploys: "Deploys per day",
       blast: "Hit by one bad deploy",
       instances: "Live instances",
+      stuck: "Orders stuck half-done",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

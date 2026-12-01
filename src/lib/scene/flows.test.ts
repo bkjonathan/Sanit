@@ -197,6 +197,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["svc", "dns", "lb", "app", "app2", "app3"],
   ],
   [
+    ["nosaga", "orchestrate", "compensate", "choreography", "chorecompensate"],
+    ["users", "app", "queue", "svc3", "svc2", "worker"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1186,5 +1190,28 @@ describe("service discovery", () => {
 
   it("goes through the load balancer for server-side discovery", () => {
     expect(legs("serverside", 0.5)[0]?.to.node).toBe("lb");
+  });
+});
+
+describe("sagas", () => {
+  const legs = (mode: FlowMode) =>
+    (programs[mode][0]?.emit(ctx()) ?? []).flatMap(legsOf);
+  const released = (mode: FlowMode) =>
+    legs(mode).some((l) => l.to.node === "svc3" && l.packet === "invalidate");
+
+  it("leaves reserved stock behind without a saga", () => {
+    expect(released("nosaga")).toBe(false);
+  });
+
+  it("releases the stock when a later step fails", () => {
+    expect(released("compensate")).toBe(true);
+    expect(released("chorecompensate")).toBe(true);
+  });
+
+  it("runs every step in order when all succeed", () => {
+    const order = legs("orchestrate")
+      .filter((l) => l.from.node === "app" && l.packet === "fill")
+      .map((l) => l.to.node);
+    expect(order).toEqual(["svc3", "svc2", "worker"]);
   });
 });

@@ -9,9 +9,10 @@ import {
   flow,
   link,
   pick,
+  ring,
   up,
 } from "../flow-kit";
-import type { NodeId } from "../geometry";
+import type { NodeId, Spot } from "../geometry";
 
 export const architectureModes = [
   // monolith and microservices
@@ -25,6 +26,12 @@ export const architectureModes = [
   "registry",
   "clientside",
   "serverside",
+  // sagas
+  "nosaga",
+  "orchestrate",
+  "compensate",
+  "choreography",
+  "chorecompensate",
 ] as const;
 export type ArchitectureMode = (typeof architectureModes)[number];
 
@@ -147,6 +154,107 @@ const serverSide = (ctx: FlowContext) => {
   ]);
 };
 
+// ---- sagas ---------------------------------------------------------------------------
+//
+// Placing an order: reserve stock (svc3 Inventory), charge the card (svc2
+// Payments), book shipping (worker Shipping). Orders (app) runs the saga, or
+// the services react to each other's events on a bus (queue).
+
+const sq = { shape: "square" } as const;
+
+/** The bus is drawn as the queue tray: in at the lower-left end, out at the other. */
+const trayIn: Spot = { node: "queue", dx: -39, dy: 20 };
+const trayOut: Spot = { node: "queue", dx: 39, dy: -20 };
+
+/** One local transaction in a service, and its answer. */
+const step = (svc: NodeId, ok: boolean): FlowLeg[] => [
+  link("app", svc, "fill", 340, sq),
+  ok ? ring({ node: svc, dy: -10 }, "fill", 260) : errRing(svc, "app"),
+  link(svc, "app", ok ? "response" : "error", 340),
+];
+
+/** Undo a finished step: release the stock that was reserved. */
+const undo = (svc: NodeId): FlowLeg[] => [
+  link("app", svc, "invalidate", 340, { shape: "ring" }),
+  ring({ node: svc, dy: -10 }, "invalidate", 300),
+  link(svc, "app", "response", 340),
+];
+
+const placeOrder = (legs: FlowLeg[], back: "response" | "error" = "response") =>
+  flow([
+    link("users", "app", "request", 420),
+    ...legs,
+    link("app", "users", back, 420),
+  ]);
+
+/** No saga: stock is reserved, the charge fails, and nothing puts the stock back. */
+const noSaga = () =>
+  placeOrder([...step("svc3", true), ...step("svc2", false)], "error");
+
+/** Orchestration: Orders runs each step in turn. */
+const orchestrate = () =>
+  placeOrder([
+    ...step("svc3", true),
+    ...step("svc2", true),
+    ...step("worker", true),
+  ]);
+
+/** The charge fails, so Orders runs the compensation for the step that succeeded. */
+const compensate = () =>
+  placeOrder(
+    [...step("svc3", true), ...step("svc2", false), ...undo("svc3")],
+    "error",
+  );
+
+/** An event crosses the bus from one service to another. */
+const viaBus = (
+  from: NodeId,
+  to: NodeId,
+  packet: "fill" | "invalidate" = "fill",
+): FlowLeg[] => [
+  {
+    from: { node: from, facing: "queue" },
+    to: trayIn,
+    packet,
+    durationMs: 340,
+    ...(packet === "fill" ? sq : { shape: "ring" as const }),
+  },
+  {
+    from: trayIn,
+    to: trayOut,
+    packet,
+    durationMs: 340,
+    ...(packet === "fill" ? sq : { shape: "ring" as const }),
+  },
+  {
+    from: trayOut,
+    to: { node: to, facing: "queue" },
+    packet,
+    durationMs: 340,
+    ...(packet === "fill" ? sq : { shape: "ring" as const }),
+  },
+  ring({ node: to, dy: -10 }, packet, 260),
+];
+
+/** Choreography: each service reacts to the previous one's event. */
+const choreography = () =>
+  flow([
+    link("users", "app", "request", 420),
+    ...viaBus("app", "svc3"),
+    ...viaBus("svc3", "svc2"),
+    ...viaBus("svc2", "worker"),
+  ]);
+
+/** PaymentFailed is published; Inventory hears it and releases the stock. */
+const choreoCompensate = () =>
+  flow([
+    link("users", "app", "request", 420),
+    ...viaBus("app", "svc3"),
+    ...viaBus("svc3", "svc2"),
+    errRing("svc2", "queue"),
+    ...viaBus("svc2", "svc3", "invalidate"),
+  ]);
+
 export const architecturePrograms: Record<ArchitectureMode, Emitter[]> = {
   monolith: [every(150, () => [monolith()])],
   microservices: [every(130, (ctx) => [microservices(ctx)])],
@@ -161,4 +269,9 @@ export const architecturePrograms: Record<ArchitectureMode, Emitter[]> = {
     every(1600, heartbeats),
   ],
   serverside: [every(180, (ctx) => [serverSide(ctx)])],
+  nosaga: [every(2600, () => [noSaga()])],
+  orchestrate: [every(3200, () => [orchestrate()])],
+  compensate: [every(3400, () => [compensate()])],
+  choreography: [every(4200, () => [choreography()])],
+  chorecompensate: [every(4600, () => [choreoCompensate()])],
 };

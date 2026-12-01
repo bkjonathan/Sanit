@@ -343,6 +343,17 @@ export const stages = {
       app3: { x: 500, y: 330 },
     },
   },
+  saga: {
+    nodes: ["users", "app", "queue", "svc3", "svc2", "worker"],
+    layout: {
+      users: { x: 90, y: 322 },
+      app: { x: 200, y: 210 },
+      queue: { x: 360, y: 215 },
+      svc3: { x: 515, y: 85 },
+      svc2: { x: 560, y: 215 },
+      worker: { x: 515, y: 345 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -961,6 +972,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...telemetryPresets(),
   ...servicePresets(),
   ...discoveryPresets(),
+  ...sagaPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1869,5 +1881,41 @@ function discoveryPresets(): Record<
     registry: at("registry", [...pay, "dns"], tiles(2, 0), ["app2"]),
     clientside: at("clientside", [...pay, "dns"], tiles(3, 0)),
     serverside: at("serverside", [...pay, "lb"], tiles(3, 0)),
+  };
+}
+
+/** Sagas: an order across Inventory, Payments and Shipping. */
+function sagaPresets(): Record<
+  "nosaga" | "orchestrate" | "compensate" | "choreography" | "chorecompensate",
+  Preset
+> {
+  const tiles = (stuck: number): MetricValue[] => [
+    { id: "stuck", value: stuck },
+  ];
+  const direct: NodeId[] = ["users", "app", "svc3", "svc2", "worker"];
+  const bus: NodeId[] = [...direct, "queue"];
+  const names = {
+    app: { en: "Orders", my: "Orders" },
+    svc3: { en: "Inventory", my: "Inventory" },
+    svc2: { en: "Payments", my: "Payments" },
+    worker: { en: "Shipping", my: "Shipping" },
+    queue: { en: "events", my: "events" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "saga",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    nosaga: at("nosaga", direct, tiles(37)),
+    orchestrate: at("orchestrate", direct, tiles(0)),
+    compensate: at("compensate", direct, tiles(0)),
+    choreography: at("choreography", bus, tiles(0)),
+    chorecompensate: at("chorecompensate", bus, tiles(0)),
   };
 }

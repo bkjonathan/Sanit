@@ -360,6 +360,7 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["dns", "app"],
   ["dns", "app2"],
   ["dns", "app3"],
+  ["app", "worker"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */
