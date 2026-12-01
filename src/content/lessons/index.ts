@@ -4,6 +4,7 @@
  * fails if a file in this folder is missing from the list.
  */
 
+import consistentHashing from "./data-storage/consistent-hashing";
 import indexes from "./data-storage/indexes";
 import replication from "./data-storage/replication";
 import sharding from "./data-storage/sharding";
@@ -32,4 +33,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/storage-engines": storageEngines,
   "data-storage/replication": replication,
   "data-storage/sharding": sharding,
+  "data-storage/consistent-hashing": consistentHashing,
 };
