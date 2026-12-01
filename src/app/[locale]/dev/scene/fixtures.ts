@@ -702,6 +702,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...statelessPresets(),
   ...deliveryPresets(),
   ...storePresets(),
+  ...indexPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -854,5 +855,24 @@ function storePresets(): Record<
       ["users", "app", "db", "store", "cache"],
       tiles(20, 3),
     ),
+  };
+}
+
+/** Indexes: a scan, a lookup, and writes that update every index. */
+function indexPresets(): Record<"fullscan" | "indexseek" | "writeamp", Preset> {
+  const tiles = (p95: number, rows: number, cpu: number): MetricValue[] => [
+    { id: "p95", value: p95, unit: "ms", health: health.p95(p95) },
+    { id: "rowsRead", value: rows },
+    { id: "dbCpu", value: cpu, unit: "%", health: health.cpu(cpu) },
+  ];
+  const at = (mode: FlowMode, metrics: MetricValue[]): Preset => ({
+    stage: "caching",
+    state: { visible: ["users", "app", "db"], mode },
+    metrics,
+  });
+  return {
+    fullscan: at("fullscan", tiles(2300, 50000000, 95)),
+    indexseek: at("indexseek", tiles(3, 12, 15)),
+    writeamp: at("writeamp", tiles(40, 12, 55)),
   };
 }

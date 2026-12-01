@@ -211,6 +211,8 @@ export const en = {
       origin: "Origin traffic",
       queries: "Queries per page",
       migration: "Schema change",
+      rowsRead: "Rows read",
+      indexes: "Indexes on table",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

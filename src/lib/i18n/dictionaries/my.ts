@@ -191,6 +191,8 @@ export const my: Dictionary = {
       origin: "Origin ဆီ traffic",
       queries: "Page တစ်ခုရဲ့ query",
       migration: "Schema ပြောင်းချိန်",
+      rowsRead: "ဖတ်ရတဲ့ row",
+      indexes: "Table ပေါ်က index",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

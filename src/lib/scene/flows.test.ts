@@ -534,3 +534,20 @@ describe("sql and nosql", () => {
     expect(stores).toEqual(new Set(["db", "store", "cache"]));
   });
 });
+
+describe("indexes", () => {
+  const atDb = (mode: FlowMode, i = 0) =>
+    (programs[mode][i]?.emit(ctx()) ?? [])
+      .flatMap(legsOf)
+      .filter((l) => l.from.node === "db" && l.to.node === "db");
+
+  it("scans for a long time without an index, and not at all with one", () => {
+    const scan = atDb("fullscan").reduce((t, l) => t + l.durationMs, 0);
+    expect(scan).toBeGreaterThan(1500);
+    expect(atDb("indexseek")).toHaveLength(0);
+  });
+
+  it("updates every index on a write", () => {
+    expect(atDb("writeamp", 1).length).toBeGreaterThan(1);
+  });
+});

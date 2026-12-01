@@ -31,6 +31,8 @@ export const metricIds = [
   "origin",
   "queries",
   "migration",
+  "rowsRead",
+  "indexes",
   "capacity",
   "cost",
   "uptime",
