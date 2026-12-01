@@ -28,7 +28,7 @@ export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
         <LogoMark />
         <span className="sr-only sm:not-sr-only">{dict.meta.siteName}</span>
       </Link>
-      <SearchTrigger labels={dict.search} />
+      <SearchTrigger labels={dict.search} locale={locale} />
       <LocaleSwitcher
         current={locale}
         label={dict.locale.label}

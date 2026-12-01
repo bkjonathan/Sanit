@@ -3,16 +3,21 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Kbd } from "@/components/ui/Kbd";
 import type { Dictionary } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n/config";
+import { SearchPalette } from "./SearchPalette";
 
 const noop = () => () => {};
 const isApple = () =>
   /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-/**
- * Search button and its ⌘K / Ctrl+K shortcut. Until the search palette
- * lands (Task 10) the dialog only says it is coming.
- */
-export function SearchTrigger({ labels }: { labels: Dictionary["search"] }) {
+/** Search button and its ⌘K / Ctrl+K shortcut, opening the search palette. */
+export function SearchTrigger({
+  labels,
+  locale,
+}: {
+  labels: Dictionary["search"];
+  locale: Locale;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   // Unknown on the server; the shortcut hint appears once hydrated.
@@ -74,18 +79,16 @@ export function SearchTrigger({ labels }: { labels: Dictionary["search"] }) {
         onClick={(event) => {
           if (event.target === event.currentTarget) setOpen(false);
         }}
-        className="m-auto mt-[12vh] w-[min(36rem,92vw)] rounded-card border-2 border-line bg-card p-0 text-ink shadow-card backdrop:bg-ink/40"
+        className="m-auto mt-[10vh] w-[min(40rem,94vw)] overflow-hidden rounded-card border-2 border-line bg-card p-0 text-ink shadow-card backdrop:bg-ink/40"
       >
-        <div className="flex items-start gap-3 p-4">
-          <p className="flex-1 leading-prose">{labels.comingSoon}</p>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="inline-flex min-h-11 items-center rounded-card border-2 border-line px-3 font-bold"
-          >
-            {labels.close}
-          </button>
-        </div>
+        {/* Mounted while open, so each open starts fresh and focuses the input. */}
+        {open && (
+          <SearchPalette
+            labels={labels}
+            locale={locale}
+            onDone={() => setOpen(false)}
+          />
+        )}
       </dialog>
     </>
   );

@@ -40,8 +40,20 @@ export const my: Dictionary = {
   },
   search: {
     label: "ရှာမယ်",
-    comingSoon:
-      "ရှာဖွေတဲ့ feature မကြာခင် ရောက်လာပါမယ်။ အခုတော့ menu ကနေ course ကို ကြည့်ပါ။",
+    placeholder: "Lesson၊ အဆင့်၊ မှတ်ချက်တွေထဲမှာ ရှာမယ်",
+    results: "ရှာတွေ့တဲ့ အရာများ",
+    count: { one: "၁ ခု တွေ့တယ်", other: "{n} ခု တွေ့တယ်" },
+    none: "“{query}” အတွက် ဘာမှ မတွေ့ပါ",
+    loading: "ခဏစောင့်ပါ…",
+    failed: "Search ကို load မလုပ်နိုင်ပါ။ Internet ကို စစ်ပြီး ပြန်ကြိုးစားပါ။",
+    browse: "Lesson များ",
+    kinds: {
+      lesson: "Lesson",
+      summary: "Lesson",
+      step: "အဆင့် {n}",
+      callout: "အဆင့် {n} · မှတ်ချက်",
+    },
+    hint: { move: "ရွေး", open: "ဖွင့်", close: "ပိတ်" },
     close: "ပိတ်မယ်",
   },
   home: {

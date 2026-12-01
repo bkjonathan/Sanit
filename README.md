@@ -107,7 +107,7 @@ Lessons are TypeScript data files, validated with zod and prerendered at build t
 ## App shell and course home
 
 - **Header** (`src/components/shell/Header.tsx`): course menu, logo, search (⌘K / Ctrl+K), language
-  and theme. Search opens a placeholder dialog until the palette lands (Task 10).
+  and theme.
 - **Course menu** (`CourseDrawer` + `Sidebar`): a modal `<dialog>` drawer, so focus is trapped and
   Escape closes it; it also closes on navigation and on a click outside. Sections are collapsible
   `<details>` with `done/total`; the current lesson is highlighted; lessons without content are
@@ -117,6 +117,21 @@ Lessons are TypeScript data files, validated with zod and prerendered at build t
 - **Progress** (`src/lib/progress/`): completed lessons and the last step opened, in localStorage.
   Components read it with `useProgress()`, which follows changes from this tab and other tabs and
   is empty during server rendering, so hydration always matches.
+
+## Search
+
+⌘K / Ctrl+K (or the header button) opens a search palette over lesson titles, summaries, step
+titles and callouts, in the page's language.
+
+- **Index** (`src/lib/search/build.ts`): built from lesson content and prerendered per language as
+  static JSON at `/[locale]/search-index.json`. The palette fetches it the first time it opens, so
+  pages don't carry it (a few KB per lesson).
+- **Matching** (`src/lib/search/search.ts`), no dependency: every query word must appear, in the
+  entry or its lesson and step title. Lesson and step titles rank above summaries and callouts;
+  matches at a word start and early in the text rank higher. One result per destination.
+- **Palette** (`src/components/shell/SearchPalette.tsx`): an ARIA combobox. ↑ ↓ move, Enter opens
+  the result at its step, Escape closes; the result count is announced. Before typing it lists the
+  lessons.
 
 ## Lesson player
 
@@ -190,10 +205,12 @@ src/
       not-found.tsx                   localised 404
       lessons/[slug]/layout.tsx       lesson player (stays mounted between steps)
       lessons/[slug]/[step]/page.tsx  one URL per step
+      search-index.json/route.ts      static search index per language
     global-not-found.tsx              404 for unmatched URLs
     sitemap.ts  robots.ts
   components/
-    shell/    Header, CourseDrawer, Sidebar, SearchTrigger, ThemeSwitcher, LocaleSwitcher
+    shell/    Header, CourseDrawer, Sidebar, SearchTrigger, SearchPalette, ThemeSwitcher,
+              LocaleSwitcher
     course/   home page progress (continue card, lesson and section progress)
     lesson/   LessonPlayer, StepCard, Stepper, MetricTiles, LearnList
     scene/    Stage, nodes/, PacketLayer, StaticFlows, Legend, Tag, Panel, useScene
@@ -207,6 +224,7 @@ src/
                paths, metadata, negotiate
     scene/     engine, simulation, flows, geometry, metrics
     progress/  localStorage progress + useProgress()
+    search/    search index (build) and matching
     theme/     theme ids, init script, browser store
     fonts.ts  site.ts
   styles/

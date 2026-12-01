@@ -47,9 +47,22 @@ export const en = {
   },
   search: {
     label: "Search",
-    /** Shown until the search palette lands (Task 10). */
-    comingSoon:
-      "Search is on its way. For now, browse the course from the menu.",
+    placeholder: "Search lessons, steps and callouts",
+    /** Results list label and the count announced to screen readers. */
+    results: "Search results",
+    count: { one: "1 result", other: "{n} results" },
+    none: "No results for “{query}”",
+    loading: "Loading…",
+    failed: "Search couldn't load. Check your connection and try again.",
+    /** Heading over the lesson list shown before typing. */
+    browse: "Lessons",
+    kinds: {
+      lesson: "Lesson",
+      summary: "Lesson",
+      step: "Step {n}",
+      callout: "Step {n} · note",
+    },
+    hint: { move: "move", open: "open", close: "close" },
     close: "Close",
   },
   home: {
