@@ -40,7 +40,7 @@ export const stages = {
       users: { x: 130, y: 300 },
       app: { x: 435, y: 178 },
       cache: { x: 250, y: 112 },
-      db: { x: 505, y: 300 },
+      db: { x: 482, y: 302 },
     },
   },
 } satisfies Record<string, DemoStage>;
