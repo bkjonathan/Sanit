@@ -12,6 +12,7 @@ import replication from "./data-storage/replication";
 import sharding from "./data-storage/sharding";
 import sqlNosql from "./data-storage/sql-nosql";
 import storageEngines from "./data-storage/storage-engines";
+import transactionsIsolation from "./data-storage/transactions-isolation";
 import uniqueIds from "./data-storage/unique-ids";
 import latencyThroughput from "./foundations/latency-throughput";
 import napkinMath from "./foundations/napkin-math";
@@ -40,4 +41,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/unique-ids": uniqueIds,
   "data-storage/cap-consistency": capConsistency,
   "data-storage/consensus-leaders": consensusLeaders,
+  "data-storage/transactions-isolation": transactionsIsolation,
 };
