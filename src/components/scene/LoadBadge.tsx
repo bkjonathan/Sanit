@@ -39,7 +39,7 @@ export function LoadBadge({
     const group = svg.current?.querySelector<SVGGElement>(
       `[data-node="${node}"]`,
     );
-    return engine.subscribeMetrics((values) => {
+    const unsubscribe = engine.subscribeMetrics((values) => {
       const load = loadOf(node, values);
       if (badgeRef.current) badgeRef.current.hidden = load === undefined;
       if (load === undefined) {
@@ -62,6 +62,11 @@ export function LoadBadge({
         );
       }
     });
+    // A node that loses its badge (down, or no longer measured) cools down.
+    return () => {
+      unsubscribe();
+      group?.removeAttribute("data-hot");
+    };
   }, [engine, node, svg, locale]);
 
   return (

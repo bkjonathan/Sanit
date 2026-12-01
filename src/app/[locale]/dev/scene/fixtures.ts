@@ -262,6 +262,17 @@ export const stages = {
       cache: { x: 325, y: 65 },
     },
   },
+  zones: {
+    nodes: ["users", "lb", "app", "app2", "db", "replica"],
+    layout: {
+      users: { x: 95, y: 322 },
+      lb: { x: 215, y: 210 },
+      app: { x: 365, y: 110 },
+      app2: { x: 365, y: 300 },
+      db: { x: 505, y: 110 },
+      replica: { x: 525, y: 300 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -874,6 +885,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...queuePresets(),
   ...eventPresets(),
   ...realtimePresets(),
+  ...zonePresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1556,5 +1568,29 @@ function realtimePresets(): Record<
     websocket: at("websocket", servers, tiles(50, 50000)),
     backplane: at("backplane", [...servers, "cache"], tiles(60, 50000)),
     reconnect: at("reconnect", servers, tiles(50, 50000)),
+  };
+}
+
+/** Redundancy: two zones, each with a server and a copy of the data. */
+function zonePresets(): Record<"chain" | "redundant" | "nofailover", Preset> {
+  const tiles = (upPct: number, hours: number): MetricValue[] => [
+    { id: "uptime", value: upPct, unit: "%" },
+    { id: "downtime", value: hours, unit: "h/yr" },
+  ];
+  const all: NodeId[] = ["users", "lb", "app", "app2", "db", "replica"];
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    visible = all,
+    down?: NodeId[],
+  ): Preset => ({
+    stage: "zones",
+    state: { visible, mode, down },
+    metrics,
+  });
+  return {
+    chain: at("chain", tiles(98.9, 96), ["users", "lb", "app", "db"]),
+    redundant: at("redundant", tiles(99.99, 1), all, ["app", "db"]),
+    nofailover: at("nofailover", tiles(99.5, 44), all, ["db"]),
   };
 }

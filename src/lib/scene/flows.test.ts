@@ -154,6 +154,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["client", "users", "app", "app2", "cache"],
   ],
   [
+    ["chain", "redundant", "nofailover"],
+    ["users", "lb", "app", "app2", "db", "replica"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -993,5 +997,23 @@ describe("real-time updates", () => {
   it("carries a message between servers through the pub/sub store", () => {
     const hops = legs("backplane", 0.2).map((l) => l.to.node);
     expect(hops).toEqual(["app", "cache", "app2", "users"]);
+  });
+});
+
+describe("redundancy and failover", () => {
+  const legs = (mode: FlowMode, r: number, down: NodeId[] = []) =>
+    (
+      programs[mode][0]?.emit(ctx({ random: () => r, down: new Set(down) })) ??
+      []
+    ).flatMap(legsOf);
+
+  it("routes around a lost zone and reads from the promoted standby", () => {
+    const after = legs("redundant", 0.2, ["app", "db"]);
+    expect(after.some((l) => l.to.node === "app")).toBe(false);
+    expect(after.some((l) => l.to.node === "replica")).toBe(true);
+  });
+
+  it("fails every request that needs data when nobody fails over", () => {
+    expect(legs("nofailover", 0.2, ["db"]).at(-1)?.packet).toBe("error");
   });
 });
