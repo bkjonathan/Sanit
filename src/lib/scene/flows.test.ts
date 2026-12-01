@@ -115,6 +115,18 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["app", "shard", "shard2", "shard3", "replica", "replica2"],
   ],
   [
+    [
+      "halfwrite",
+      "txcommit",
+      "lostupdate",
+      "rowlock",
+      "snapshot",
+      "serialabort",
+      "twophase",
+    ],
+    ["app", "app2", "db", "shard", "shard2"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -777,5 +789,32 @@ describe("consensus and leaders", () => {
     const beats =
       programs.heartbeat[0]?.emit(ctx({ down: new Set(["shard2"]) })) ?? [];
     expect(beats).toHaveLength(3);
+  });
+});
+
+describe("transactions", () => {
+  const flows = (mode: FlowMode) => programs[mode][0]?.emit(ctx()) ?? [];
+
+  it("makes the second request wait for the row lock", () => {
+    const [, second] = flows("rowlock");
+    const wait = second?.legs.find(
+      (l) => l.from.node === "db" && l.to.node === "db",
+    );
+    expect(wait?.durationMs).toBeGreaterThan(1000);
+  });
+
+  it("aborts one of two conflicting transactions, which then retries", () => {
+    const [, second] = flows("serialabort");
+    const packets = (second?.legs ?? []).map((l) => l.packet);
+    expect(packets).toContain("error");
+    expect(packets.at(-1)).toBe("response");
+  });
+
+  it("prepares both databases before committing either", () => {
+    const legs = flows("twophase").flatMap(legsOf);
+    const prepares = legs
+      .filter((l) => l.packet === "handshake")
+      .map((l) => l.to.node);
+    expect(new Set(prepares)).toEqual(new Set(["shard", "shard2"]));
   });
 });

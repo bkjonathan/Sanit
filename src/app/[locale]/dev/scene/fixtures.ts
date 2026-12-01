@@ -195,6 +195,16 @@ export const stages = {
       replica2: { x: 285, y: 190 },
     },
   },
+  transactions: {
+    nodes: ["app", "app2", "db", "shard", "shard2"],
+    layout: {
+      app: { x: 190, y: 110 },
+      app2: { x: 190, y: 320 },
+      db: { x: 450, y: 200 },
+      shard: { x: 480, y: 95 },
+      shard2: { x: 480, y: 320 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -801,6 +811,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...idPresets(),
   ...capPresets(),
   ...consensusPresets(),
+  ...transactionPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1260,5 +1271,51 @@ function consensusPresets(): Record<
     replicate: at("replicate", tiles(3, 5)),
     election: at("election", tiles(4, 4), { down: ["shard"] }),
     minority: at("minority", tiles(5, 2), { cut: split }),
+  };
+}
+
+/** Transactions: two requests on one database, or one app across two. */
+function transactionPresets(): Record<
+  | "halfwrite"
+  | "txcommit"
+  | "lostupdate"
+  | "rowlock"
+  | "snapshot"
+  | "serialabort"
+  | "twophase",
+  Preset
+> {
+  const two: NodeId[] = ["app", "app2", "db"];
+  const tiles = (
+    oversold: number,
+    wait: number,
+    retries: number,
+  ): MetricValue[] => [
+    { id: "oversold", value: oversold },
+    { id: "lockWait", value: wait, unit: "ms" },
+    { id: "retries", value: retries, unit: "%" },
+  ];
+  const names = {
+    app: { en: "Request 1", my: "Request 1" },
+    app2: { en: "Request 2", my: "Request 2" },
+  };
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    visible = two,
+  ): Preset => ({
+    stage: "transactions",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    halfwrite: at("halfwrite", tiles(0, 0, 0), ["app", "db"]),
+    txcommit: at("txcommit", tiles(0, 0, 0), ["app", "db"]),
+    lostupdate: at("lostupdate", tiles(14, 0, 0)),
+    rowlock: at("rowlock", tiles(0, 40, 0)),
+    snapshot: at("snapshot", tiles(0, 0, 0)),
+    serialabort: at("serialabort", tiles(0, 0, 2)),
+    twophase: at("twophase", tiles(0, 0, 0), ["app", "shard", "shard2"]),
   };
 }

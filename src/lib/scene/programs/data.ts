@@ -72,6 +72,14 @@ export const dataModes = [
   "replicate",
   "election",
   "minority",
+  // transactions and isolation
+  "halfwrite",
+  "txcommit",
+  "lostupdate",
+  "rowlock",
+  "snapshot",
+  "serialabort",
+  "twophase",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -744,6 +752,119 @@ const minorityWrite = () =>
     link("shard", "app", "error", 480),
   ]);
 
+// ---- transactions and isolation ----------------------------------------------------
+//
+// Two requests (app, app2) against one database; for two-phase commit, the
+// app coordinates two databases (shard, shard2).
+
+const sq = { shape: "square" } as const;
+const atDb: Spot = { node: "db", dy: -8 };
+
+/** Debit, then the server crashes before the credit: half a transfer. */
+const halfWrite = () =>
+  flow([
+    link("app", "db", "fill", 420, sq),
+    link("db", "app", "response", 360),
+    ring({ node: "app", dy: -10 }, "error", 500),
+  ]);
+
+/** BEGIN, two writes, COMMIT: both land together or not at all. */
+const txCommit = (from: NodeId = "app") =>
+  flow([
+    link(from, "db", "fill", 420, sq),
+    link("db", from, "response", 320),
+    link(from, "db", "fill", 420, sq),
+    link("db", from, "response", 320),
+    link(from, "db", "handshake", 360),
+    ring(atDb, "fill", 360),
+    link("db", from, "response", 360),
+  ]);
+
+/** Both read stock = 1, both write stock = 0: one sale is lost. */
+const lostUpdate = (from: NodeId, delayMs: number, lost: boolean) =>
+  flow(
+    [
+      link(from, "db", "request", 400),
+      link("db", from, "response", 360),
+      hold({ node: from, dy: -10 }, "request", 300),
+      link(from, "db", "fill", 400, sq),
+      ...(lost ? [ring(atDb, "error", 450)] : [ring(atDb, "fill", 300)]),
+      link("db", from, "response", 360),
+    ],
+    delayMs,
+  );
+
+/** SELECT … FOR UPDATE: the second request waits for the first to commit. */
+const rowLock = () => [
+  flow([
+    link("app", "db", "handshake", 400),
+    ring(atDb, "handshake", 300),
+    link("db", "app", "response", 300),
+    link("app", "db", "fill", 400, sq),
+    ring(atDb, "fill", 300),
+    link("db", "app", "response", 360),
+  ]),
+  flow(
+    [
+      link("app2", "db", "handshake", 400),
+      hold({ node: "db", facing: "app2" }, "handshake", 1500),
+      link("db", "app2", "response", 300),
+      link("app2", "db", "fill", 400, sq),
+      link("db", "app2", "response", 360),
+    ],
+    150,
+  ),
+];
+
+/** MVCC: request 2 reads its snapshot while request 1 writes; neither waits. */
+const snapshotReads = () => [
+  txCommit("app"),
+  flow(
+    [
+      link("app2", "db", "request", 400),
+      link("db", "app2", "response", 360),
+      link("app2", "db", "request", 400),
+      link("db", "app2", "response", 360),
+    ],
+    150,
+  ),
+];
+
+/** Serializable: the database spots the conflict and aborts one; it retries and succeeds. */
+const serialAbort = () => [
+  txCommit("app"),
+  flow(
+    [
+      link("app2", "db", "fill", 420, sq),
+      ring(atDb, "error", 450),
+      link("db", "app2", "error", 360),
+      hold({ node: "app2", dy: -10 }, "request", 400),
+      link("app2", "db", "fill", 420, sq),
+      ring(atDb, "fill", 300),
+      link("db", "app2", "response", 360),
+    ],
+    250,
+  ),
+];
+
+/** Two-phase commit: prepare on both databases, then commit on both. */
+const twoPhase = () =>
+  flow([
+    link("app", "shard", "handshake", 420, {
+      fork: flow([
+        link("app", "shard2", "handshake", 420),
+        link("shard2", "app", "response", 380),
+        hold({ node: "app", facing: "shard2" }, "response", 250),
+        link("app", "shard2", "fill", 420, sq),
+        link("shard2", "app", "response", 380),
+      ]),
+    }),
+    link("shard", "app", "response", 380),
+    hold({ node: "app", facing: "shard" }, "response", 250),
+    link("app", "shard", "fill", 420, sq),
+    link("shard", "app", "response", 380),
+  ]);
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -833,4 +954,16 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
     every(1400, () => [minorityWrite()]),
     every(1100, heartbeats("shard3", ["replica", "replica2"])),
   ],
+  halfwrite: [every(1500, () => [halfWrite()])],
+  txcommit: [every(1300, () => [txCommit()])],
+  lostupdate: [
+    every(2400, () => [
+      lostUpdate("app", 0, false),
+      lostUpdate("app2", 120, true),
+    ]),
+  ],
+  rowlock: [every(3200, rowLock)],
+  snapshot: [every(2400, snapshotReads)],
+  serialabort: [every(3200, serialAbort)],
+  twophase: [every(2200, () => [twoPhase()])],
 };
