@@ -46,6 +46,8 @@ export const metricIds = [
   "idBytes",
   "duplicates",
   "conflicts",
+  "term",
+  "acks",
   "capacity",
   "cost",
   "uptime",

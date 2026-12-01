@@ -40,7 +40,7 @@ export interface PlayerLesson {
   layout?: Layout;
   /** Node names for this lesson, in the page's language. */
   names: Partial<Record<NodeId, string>>;
-  panelCorner?: "top-right" | "top-left" | "bottom-right";
+  panelCorner?: "top-right" | "top-left" | "bottom-right" | "bottom-left";
   /** Packet colour names for this lesson, in the page's language. */
   legend: Partial<Record<PacketType, string>>;
   steps: PlayerStep[];

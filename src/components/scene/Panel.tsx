@@ -1,12 +1,17 @@
 import type { Locale } from "@/lib/i18n/config";
 
 /** Stage corner the panel sits in (wide screens). */
-export type PanelCorner = "top-right" | "top-left" | "bottom-right";
+export type PanelCorner =
+  | "top-right"
+  | "top-left"
+  | "bottom-right"
+  | "bottom-left";
 
 const cornerClass: Record<PanelCorner, string> = {
   "top-right": "min-[601px]:top-[3%] min-[601px]:right-[3%]",
   "top-left": "min-[601px]:top-[3%] min-[601px]:left-[3%]",
   "bottom-right": "min-[601px]:bottom-[3%] min-[601px]:right-[3%]",
+  "bottom-left": "min-[601px]:bottom-[3%] min-[601px]:left-[3%]",
 };
 
 export interface StagePanel {

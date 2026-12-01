@@ -227,6 +227,8 @@ export const en = {
       idBytes: "ID size",
       duplicates: "Duplicate IDs",
       conflicts: "Conflicting writes",
+      term: "Term",
+      acks: "Copies of the write",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

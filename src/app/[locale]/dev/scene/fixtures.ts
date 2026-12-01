@@ -184,6 +184,17 @@ export const stages = {
       replica: { x: 520, y: 90 },
     },
   },
+  cluster: {
+    nodes: ["app", "shard", "shard2", "shard3", "replica", "replica2"],
+    layout: {
+      app: { x: 100, y: 95 },
+      shard: { x: 420, y: 75 },
+      shard2: { x: 560, y: 190 },
+      shard3: { x: 500, y: 330 },
+      replica: { x: 330, y: 330 },
+      replica2: { x: 285, y: 190 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -789,6 +800,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...ringPresets(),
   ...idPresets(),
   ...capPresets(),
+  ...consensusPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1201,5 +1213,52 @@ function capPresets(): Record<
       metrics: tiles(100, "fresh"),
       names,
     },
+  };
+}
+
+/** Consensus: five members, a leader, heartbeats, an election and a partition. */
+function consensusPresets(): Record<
+  "splitbrain" | "heartbeat" | "replicate" | "election" | "minority",
+  Preset
+> {
+  const all: NodeId[] = [
+    "app",
+    "shard",
+    "shard2",
+    "shard3",
+    "replica",
+    "replica2",
+  ];
+  const tiles = (term: number, acks: number): MetricValue[] => [
+    { id: "term", value: term },
+    { id: "acks", value: acks, unit: "of 5" },
+  ];
+  const names = {
+    shard: { en: "Node A", my: "Node A" },
+    shard2: { en: "Node B", my: "Node B" },
+    shard3: { en: "Node C", my: "Node C" },
+    replica: { en: "Node D", my: "Node D" },
+    replica2: { en: "Node E", my: "Node E" },
+  };
+  const at = (
+    mode: FlowMode,
+    metrics: MetricValue[],
+    extra: Partial<SceneState> = {},
+  ): Preset => ({
+    stage: "cluster",
+    state: { visible: all, mode, ...extra },
+    metrics,
+    names,
+  });
+  const split: [NodeId, NodeId][] = [
+    ["shard", "replica2"],
+    ["shard2", "shard3"],
+  ];
+  return {
+    splitbrain: at("splitbrain", tiles(3, 1), { cut: split }),
+    heartbeat: at("heartbeat", tiles(3, 5)),
+    replicate: at("replicate", tiles(3, 5)),
+    election: at("election", tiles(4, 4), { down: ["shard"] }),
+    minority: at("minority", tiles(5, 2), { cut: split }),
   };
 }

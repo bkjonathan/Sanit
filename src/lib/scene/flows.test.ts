@@ -111,6 +111,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "db", "client", "app2", "replica"],
   ],
   [
+    ["splitbrain", "heartbeat", "replicate", "election", "minority"],
+    ["app", "shard", "shard2", "shard3", "replica", "replica2"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -739,5 +743,39 @@ describe("cap and consistency", () => {
   it("refuses region B's requests when choosing consistency", () => {
     const b = programs.partitioncp[1]?.emit(ctx()).flatMap(legsOf) ?? [];
     expect(b.at(-1)?.packet).toBe("error");
+  });
+});
+
+describe("consensus and leaders", () => {
+  it("sends a write to every follower before answering", () => {
+    const flows = programs.replicate[1]?.emit(ctx()) ?? [];
+    const sent = flows
+      .flatMap(legsOf)
+      .filter(
+        (l) =>
+          l.from.node === "shard" &&
+          l.to.node !== "shard" &&
+          l.packet === "fill",
+      );
+    expect(new Set(sent.map((l) => l.to.node)).size).toBe(4);
+  });
+
+  it("asks the other live members for votes", () => {
+    const votes = (programs.election[0]?.emit(ctx()) ?? []).flatMap(legsOf);
+    const asked = votes
+      .filter((l) => l.packet === "request")
+      .map((l) => l.to.node);
+    expect(asked).toEqual(["shard3", "replica", "replica2"]);
+  });
+
+  it("refuses a write the minority side can't commit", () => {
+    const write = programs.minority[0]?.emit(ctx())[0]?.legs ?? [];
+    expect(write.at(-1)?.packet).toBe("error");
+  });
+
+  it("skips heartbeats to members that are down", () => {
+    const beats =
+      programs.heartbeat[0]?.emit(ctx({ down: new Set(["shard2"]) })) ?? [];
+    expect(beats).toHaveLength(3);
   });
 });

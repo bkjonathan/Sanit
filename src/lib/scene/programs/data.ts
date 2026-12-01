@@ -66,6 +66,12 @@ export const dataModes = [
   "partitioncp",
   "partitionap",
   "heal",
+  // consensus and leaders
+  "splitbrain",
+  "heartbeat",
+  "replicate",
+  "election",
+  "minority",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -668,6 +674,76 @@ const exchange = (ctx: FlowContext) => [
   ),
 ];
 
+// ---- consensus and leaders ------------------------------------------------------
+//
+// Five members: A (shard), B (shard2), C (shard3), D (replica), E (replica2).
+// A leads at first; B wins the election when A dies. In a partition, A and B
+// are cut off from C, D and E.
+
+const members: NodeId[] = ["shard", "shard2", "shard3", "replica", "replica2"];
+
+/** The leader's heartbeats to every live follower, and their replies. */
+const heartbeats =
+  (leader: NodeId, followers: NodeId[]) => (ctx: FlowContext) =>
+    followers
+      .filter((f) => !ctx.down?.has(f))
+      .map((f) =>
+        flow([
+          link(leader, f, "handshake", 420),
+          link(f, leader, "handshake", 420),
+        ]),
+      );
+
+/** A write: the leader appends it, sends it to the followers, and commits once a majority has it. */
+const replicateWrite = (leader: NodeId, followers: NodeId[]) => () => {
+  const sendMs = 420;
+  const forks = followers.map((f) =>
+    flow([
+      link(leader, f, "fill", sendMs, { shape: "square" }),
+      link(f, leader, "response", sendMs),
+    ]),
+  );
+  return [
+    flow([
+      link("app", leader, "fill", 480, { shape: "square" }),
+      hold({ node: leader, dy: -8 }, "fill", sendMs * 2 + 60),
+      ring({ node: leader, dy: -8 }, "fill", 320),
+      link(leader, "app", "response", 480),
+    ]),
+    ...forks.map((f) => ({ ...f, delayMs: 480 })),
+  ];
+};
+
+/** No consensus: two nodes each believe they lead, and each commits writes alone. */
+const splitBrain = (ctx: FlowContext) => {
+  const leader = ctx.random() < 0.5 ? "shard" : "shard3";
+  return flow([
+    link("app", leader, "fill", 480, { shape: "square" }),
+    ring({ node: leader, dy: -8 }, "fill", 320),
+    link(leader, "app", "response", 480),
+  ]);
+};
+
+/** A is gone. B times out, asks the others for votes, and wins three of five. */
+const election = () =>
+  (["shard3", "replica", "replica2"] as NodeId[]).map((f) =>
+    flow([
+      ring({ node: "shard2", dy: -8 }, "lookup", 360),
+      link("shard2", f, "request", 460),
+      link(f, "shard2", "response", 460),
+    ]),
+  );
+
+/** Cut off with only B, old leader A can't reach a majority: the write isn't committed. */
+const minorityWrite = () =>
+  flow([
+    link("app", "shard", "fill", 480, { shape: "square" }),
+    link("shard", "shard2", "fill", 420, { shape: "square" }),
+    link("shard2", "shard", "response", 420),
+    ring({ node: "shard", dy: -8 }, "error", 420),
+    link("shard", "app", "error", 480),
+  ]);
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -742,5 +818,19 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
     every(260, (ctx) => [regionA(ctx)]),
     every(260, (ctx) => [regionB(ctx)]),
     every(1000, exchange),
+  ],
+  splitbrain: [every(260, (ctx) => [splitBrain(ctx)])],
+  heartbeat: [every(1100, heartbeats("shard", members.slice(1)))],
+  replicate: [
+    every(1100, heartbeats("shard", members.slice(1))),
+    every(1300, replicateWrite("shard", members.slice(1))),
+  ],
+  election: [
+    every(2600, election),
+    every(1100, heartbeats("shard2", ["shard3", "replica", "replica2"])),
+  ],
+  minority: [
+    every(1400, () => [minorityWrite()]),
+    every(1100, heartbeats("shard3", ["replica", "replica2"])),
   ],
 };

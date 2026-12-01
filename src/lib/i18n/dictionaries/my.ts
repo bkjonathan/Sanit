@@ -207,6 +207,8 @@ export const my: Dictionary = {
       idBytes: "ID အရွယ်",
       duplicates: "ID ထပ်နေတာ",
       conflicts: "ပဋိပက္ခ ဖြစ်တဲ့ write",
+      term: "Term",
+      acks: "Write ရဲ့ copy",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",
