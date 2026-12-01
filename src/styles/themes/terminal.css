@@ -44,6 +44,11 @@
   --node-users-front: #080e08;
   --node-users-right: #060b06;
   --node-users-ink: #b6f7ad;
+  --node-net-top: #0f4747;
+  --node-net-left: #0d3d3d;
+  --node-net-front: #0b3434;
+  --node-net-right: #092b2b;
+  --node-net-ink: #c8fff6;
 
   --pk-request: #ffb000;
   --pk-response: #39ff6a;
@@ -51,6 +56,9 @@
   --pk-fill: #b6f7ad;
   --pk-invalidate: #ff5f56;
   --pk-notfound: #4f7a4b;
+  --pk-lookup: #4dd2ff;
+  --pk-handshake: #e58cff;
+  --pk-error: #ff5f56;
 }
 
 /* Monospace everywhere — except Burmese, which never uses a monospace font. */

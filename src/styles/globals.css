@@ -1,25 +1,65 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/*
+ * Fonts. JetBrains Mono has no Myanmar glyphs, so Noto Sans Myanmar sits
+ * right behind it in the mono stack: Burmese inside a `font-mono` element
+ * falls back to Noto, never to a system monospace font.
+ */
 @theme inline {
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-mono:
+    var(--font-jetbrains-mono), var(--font-noto-myanmar), ui-monospace,
+    monospace;
   --font-myanmar:
     var(--font-noto-myanmar), "Myanmar Text", "Padauk", sans-serif;
+  /* `leading-prose`: body copy line height, taller for Burmese. */
+  --leading-prose: var(--prose-leading);
+
+  /* `animate-step-in`: the step card's entry. Off under reduced motion (see below). */
+  --animate-step-in: step-in 0.35s ease;
+  @keyframes step-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  /* `animate-drawer-in`: the course menu sliding in from the left. */
+  --animate-drawer-in: drawer-in 0.2s ease-out;
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
 }
 
-html {
-  background: var(--bg);
-  color: var(--ink);
-}
+@layer base {
+  :root {
+    --prose-leading: 1.65;
+  }
 
-body {
-  font-family: var(--font-mono);
-  -webkit-font-smoothing: antialiased;
-}
+  /* Font is set on html, not body, so [lang="my"] on html can override it. */
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mono);
+  }
 
-/* Burmese is never rendered in a monospace font. */
-html[lang="my"] body {
-  font-family: var(--font-myanmar);
+  body {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * Burmese (the whole page in /my, or a lang="my" block elsewhere):
+   * Noto Sans Myanmar first, and taller lines for the stacked vowels and
+   * medials. Kept in the base layer so utilities such as font-mono still
+   * win where they are set.
+   */
+  [lang="my"] {
+    --prose-leading: 1.9;
+    font-family: var(--font-myanmar);
+    line-height: var(--prose-leading);
+  }
 }
 
 :focus-visible {

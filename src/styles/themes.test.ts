@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { themes } from "@/lib/theme/config";
+import { parseThemeTokens, resolveToken } from "@/lib/theme/tokens";
 
 const stylesDir = import.meta.dirname;
 const themesDir = join(stylesDir, "themes");
@@ -20,27 +21,10 @@ const contract = [
 ];
 
 /** Custom properties declared in a theme file's first (main) block. */
-function readTheme(id: string): Map<string, string> {
-  const css = stripComments(readFileSync(join(themesDir, `${id}.css`), "utf8"));
-  const block = css.slice(css.indexOf("{") + 1, css.indexOf("}"));
-  return new Map(
-    [...block.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [
-      m[1] as string,
-      (m[2] as string).trim(),
-    ]),
-  );
-}
+const readTheme = (id: string) =>
+  parseThemeTokens(readFileSync(join(themesDir, `${id}.css`), "utf8"));
 
 // ---- WCAG 2.x contrast -------------------------------------------------
-
-function resolve(tokens: Map<string, string>, name: string): string {
-  let value = tokens.get(name);
-  for (let depth = 0; value?.startsWith("var(") && depth < 5; depth++) {
-    value = tokens.get(value.slice(6, -1));
-  }
-  if (!value) throw new Error(`--${name} is not defined`);
-  return value;
-}
 
 function luminance(hex: string): number {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex);
@@ -77,6 +61,7 @@ const textPairs: [string, string][] = [
   ["node-cache-ink", "node-cache-top"],
   ["node-db-ink", "node-db-top"],
   ["node-users-ink", "node-users-top"],
+  ["node-net-ink", "node-net-top"],
 ];
 
 /** Non-text UI pairs: outlines and focus rings (WCAG 1.4.11, 3:1). */
@@ -155,7 +140,7 @@ describe.each(themes)("theme %s", (id) => {
   });
 
   it.each(textPairs)("text --%s on --%s meets 4.5:1", (fg, bg) => {
-    const ratio = contrast(resolve(tokens, fg), resolve(tokens, bg));
+    const ratio = contrast(resolveToken(tokens, fg), resolveToken(tokens, bg));
     expect(
       ratio,
       `${id}: --${fg} on --${bg} is ${ratio.toFixed(2)}:1`,
@@ -163,7 +148,7 @@ describe.each(themes)("theme %s", (id) => {
   });
 
   it.each(uiPairs)("--%s against --%s meets 3:1", (fg, bg) => {
-    const ratio = contrast(resolve(tokens, fg), resolve(tokens, bg));
+    const ratio = contrast(resolveToken(tokens, fg), resolveToken(tokens, bg));
     expect(
       ratio,
       `${id}: --${fg} on --${bg} is ${ratio.toFixed(2)}:1`,

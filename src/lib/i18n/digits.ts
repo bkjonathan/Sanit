@@ -13,3 +13,29 @@ export function toMyanmarDigits(input: string | number): string {
 export function localizeDigits(input: string | number, locale: Locale): string {
   return locale === "my" ? toMyanmarDigits(input) : String(input);
 }
+
+const grouping = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
+/**
+ * A number for display: thousands grouped (`12,000`), at most two decimals,
+ * then digits localised. Grouping and the decimal point use Latin
+ * punctuation in both locales; only the digits change (`၁၂,၀၀၀`).
+ * Strings are passed through as they are (digits still localised).
+ */
+export function formatNumber(value: number | string, locale: Locale): string {
+  const text = typeof value === "number" ? grouping.format(value) : value;
+  return localizeDigits(text, locale);
+}
+
+/**
+ * A metric value with its unit: `450 ms`, `92 %`. The value uses the locale's
+ * digits; the unit always stays Latin (`၄၅၀ ms`).
+ */
+export function formatMetric(
+  value: number | string,
+  unit: string | undefined,
+  locale: Locale,
+): string {
+  const number = formatNumber(value, locale);
+  return unit ? `${number} ${unit}` : number;
+}

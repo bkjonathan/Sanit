@@ -4,6 +4,7 @@
  * and follows OS light/dark changes while the choice is `system`.
  */
 import {
+  defaultThemeChoice,
   isThemeChoice,
   systemThemes,
   THEME_STORAGE_KEY,
@@ -33,6 +34,27 @@ export function getThemeChoice(): ThemeChoice {
   return isThemeChoice(value) ? value : "system";
 }
 
+/** The saved choice; the source of truth when <html> has lost its attributes. */
+function readStoredChoice(): ThemeChoice {
+  try {
+    const value = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (isThemeChoice(value)) return value;
+  } catch {
+    // Storage unavailable: fall through to the default.
+  }
+  return defaultThemeChoice;
+}
+
+/**
+ * Put the theme back on <html> if it is missing. The inline init script only
+ * runs on a full page load; a client navigation to another root layout
+ * (/en → /my) re-renders <html> from JSX and drops `data-theme`.
+ */
+export function restoreTheme(): void {
+  if (isThemeChoice(document.documentElement.dataset.themeChoice)) return;
+  apply(readStoredChoice());
+}
+
 export function setThemeChoice(choice: ThemeChoice): void {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, choice);
@@ -58,6 +80,7 @@ export function subscribeTheme(onChange: () => void): () => void {
   window.addEventListener("storage", onStorage);
   media.addEventListener("change", onMedia);
 
+  restoreTheme();
   // The OS setting may have changed between the init script and hydration.
   if (
     getThemeChoice() === "system" &&

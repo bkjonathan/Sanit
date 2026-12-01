@@ -7,7 +7,10 @@ export const jetbrainsMono = JetBrains_Mono({
 });
 
 export const notoSansMyanmar = Noto_Sans_Myanmar({
-  subsets: ["myanmar"],
+  // latin too: English terms inside Burmese sentences (cache, request) render
+  // in Noto instead of the metric-adjusted Arial fallback, which is sized
+  // for Myanmar glyphs and makes Latin text ~23% too large.
+  subsets: ["myanmar", "latin"],
   weight: ["400", "500", "700"],
   variable: "--font-noto-myanmar",
   display: "swap",

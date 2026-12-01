@@ -60,6 +60,12 @@
   --color-node-users-front: var(--node-users-front);
   --color-node-users-right: var(--node-users-right);
   --color-node-users-ink: var(--node-users-ink);
+  /* Network gear: DNS, CDN edge, load balancer */
+  --color-node-net-top: var(--node-net-top);
+  --color-node-net-left: var(--node-net-left);
+  --color-node-net-front: var(--node-net-front);
+  --color-node-net-right: var(--node-net-right);
+  --color-node-net-ink: var(--node-net-ink);
 
   /* Scene packets */
   --color-pk-request: var(--pk-request);
@@ -68,4 +74,7 @@
   --color-pk-fill: var(--pk-fill);
   --color-pk-invalidate: var(--pk-invalidate);
   --color-pk-notfound: var(--pk-notfound);
+  --color-pk-lookup: var(--pk-lookup);
+  --color-pk-handshake: var(--pk-handshake);
+  --color-pk-error: var(--pk-error);
 }

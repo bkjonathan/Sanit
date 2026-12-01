@@ -44,6 +44,11 @@
   --node-users-front: #141414;
   --node-users-right: #0d0d0d;
   --node-users-ink: #ffffff;
+  --node-net-top: #005c5c;
+  --node-net-left: #004d4d;
+  --node-net-front: #004040;
+  --node-net-right: #003333;
+  --node-net-ink: #ffffff;
 
   --pk-request: #ff9d00;
   --pk-response: #00ff66;
@@ -51,6 +56,9 @@
   --pk-fill: #ffffff;
   --pk-invalidate: #ff3b3b;
   --pk-notfound: #bdbdbd;
+  --pk-lookup: #00c8ff;
+  --pk-handshake: #ff66ff;
+  --pk-error: #ff5252;
 }
 
 html[data-theme="contrast"] :focus-visible {
