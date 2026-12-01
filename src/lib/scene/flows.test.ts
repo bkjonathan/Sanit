@@ -225,6 +225,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["client", "crawler", "lb", "app", "db", "store"],
   ],
   [
+    ["unittests", "integration", "faked", "contract", "e2e", "synthetic"],
+    ["client", "monitor", "lb", "app", "db", "svc", "svc2"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1314,5 +1318,29 @@ describe("encryption and secrets", () => {
   it("gets a data key from the key service before writing", () => {
     const hops = legs("envelope").map((l) => l.to.node);
     expect(hops.indexOf("store")).toBeLessThan(hops.indexOf("db"));
+  });
+});
+
+describe("testing", () => {
+  const legs = (mode: FlowMode, r = 0.5) =>
+    (programs[mode][0]?.emit(ctx({ random: () => r })) ?? []).flatMap(legsOf);
+
+  it("keeps unit tests inside the process", () => {
+    expect(
+      legs("unittests").every(
+        (l) => l.from.node === "app" && l.to.node === "app",
+      ),
+    ).toBe(true);
+  });
+
+  it("tests against the fake, never the real provider", () => {
+    const hops = legs("faked").map((l) => l.to.node);
+    expect(hops).toContain("svc2");
+    expect(hops).not.toContain("svc");
+  });
+
+  it("drives the whole system end to end, and sometimes fails", () => {
+    expect(legs("e2e", 0.5).at(-1)?.packet).toBe("response");
+    expect(legs("e2e", 0.05).at(-1)?.packet).toBe("error");
   });
 });

@@ -36,6 +36,7 @@ import { dataModes, dataPrograms } from "./programs/data";
 import { reliabilityModes, reliabilityPrograms } from "./programs/reliability";
 import { scalingModes, scalingPrograms } from "./programs/scaling";
 import { securityModes, securityPrograms } from "./programs/security";
+import { shippingModes, shippingPrograms } from "./programs/shipping";
 
 export {
   dbLegMs,
@@ -91,7 +92,8 @@ export type FlowMode =
   | (typeof communicationModes)[number]
   | (typeof reliabilityModes)[number]
   | (typeof architectureModes)[number]
-  | (typeof securityModes)[number];
+  | (typeof securityModes)[number]
+  | (typeof shippingModes)[number];
 
 export const flowModes: readonly FlowMode[] = [
   ...coreModes,
@@ -101,6 +103,7 @@ export const flowModes: readonly FlowMode[] = [
   ...reliabilityModes,
   ...architectureModes,
   ...securityModes,
+  ...shippingModes,
 ];
 
 /** What a lesson step asks the stage to show. */
@@ -652,6 +655,7 @@ export const programs: Record<FlowMode, Emitter[]> = {
   ...reliabilityPrograms,
   ...architecturePrograms,
   ...securityPrograms,
+  ...shippingPrograms,
   nocache: [every(300, (ctx) => [direct(ctx)])],
   cache: [reads],
   stale: [every(230, () => [hit()]), every(5200, () => [write(false)])],

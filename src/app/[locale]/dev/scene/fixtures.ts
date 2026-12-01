@@ -408,6 +408,18 @@ export const stages = {
       store: { x: 520, y: 70 },
     },
   },
+  tests: {
+    nodes: ["client", "monitor", "lb", "app", "db", "svc", "svc2"],
+    layout: {
+      client: { x: 85, y: 320 },
+      monitor: { x: 100, y: 120 },
+      lb: { x: 215, y: 225 },
+      app: { x: 350, y: 165 },
+      db: { x: 350, y: 320 },
+      svc: { x: 535, y: 90 },
+      svc2: { x: 545, y: 255 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1031,6 +1043,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...authPresets(),
   ...authzPresets(),
   ...cryptoPresets(),
+  ...testPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -2134,5 +2147,41 @@ function cryptoPresets(): Record<
     envelope: at("envelope", ["app", "db", "store"], tiles(0)),
     leakedkey: at("leakedkey", [...path, "db", "crawler"], tiles(0)),
     vault: at("vault", [...path, "store"], tiles(0)),
+  };
+}
+
+/** Testing: the Orders service, its database, Payments, a fake, and the front door. */
+function testPresets(): Record<
+  "unittests" | "integration" | "faked" | "contract" | "e2e" | "synthetic",
+  Preset
+> {
+  const tiles = (minutes: number, escaped: number): MetricValue[] => [
+    { id: "suiteTime", value: minutes, unit: "min" },
+    { id: "escaped", value: escaped },
+  ];
+  const names = {
+    client: { en: "Browser test", my: "Browser test" },
+    monitor: { en: "Synthetic", my: "Synthetic" },
+    app: { en: "Orders", my: "Orders" },
+    svc: { en: "Payments", my: "Payments" },
+    svc2: { en: "Fake Payments", my: "Fake Payments" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "tests",
+    state: { visible, mode },
+    metrics,
+    names,
+  });
+  return {
+    unittests: at("unittests", ["app"], tiles(1, 6)),
+    integration: at("integration", ["app", "db"], tiles(4, 4)),
+    faked: at("faked", ["app", "db", "svc2"], tiles(4, 3)),
+    contract: at("contract", ["app", "svc", "svc2"], tiles(5, 2)),
+    e2e: at("e2e", ["client", "lb", "app", "db", "svc"], tiles(25, 1)),
+    synthetic: at("synthetic", ["monitor", "lb", "app", "db"], tiles(12, 1)),
   };
 }

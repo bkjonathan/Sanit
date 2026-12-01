@@ -71,6 +71,8 @@ export const metricIds = [
   "takeovers",
   "exposed",
   "plainHops",
+  "suiteTime",
+  "escaped",
   "capacity",
   "cost",
   "uptime",

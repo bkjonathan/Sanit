@@ -257,6 +257,8 @@ export const en = {
       takeovers: "Accounts taken over / month",
       exposed: "Records exposed",
       plainHops: "Unencrypted hops",
+      suiteTime: "Test suite time",
+      escaped: "Bugs reaching users / month",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",
