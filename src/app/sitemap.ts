@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
 import { listLessons } from "@/lib/content";
+import { cheatsheetSections } from "@/lib/content/cheatsheet";
 import { locales } from "@/lib/i18n";
 import { languageAlternates } from "@/lib/i18n/metadata";
 import { siteUrl } from "@/lib/site";
 
-/** Every locale × page (home and every lesson step), with hreflang alternates. */
+/** Every locale × page (home, lesson steps, cheatsheets), with hreflang alternates. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl();
   const paths = [
@@ -12,6 +13,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...listLessons().flatMap((lesson) =>
       lesson.steps.map((_, i) => `/lessons/${lesson.slug}/${i + 1}`),
     ),
+    "/cheatsheets",
+    ...cheatsheetSections().map((id) => `/cheatsheets/${id}`),
   ];
 
   return paths.flatMap((path) =>

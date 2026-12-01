@@ -15,7 +15,7 @@ import { ThemeSwitcher } from "./ThemeSwitcher";
 /** Menu, logo, search, language and theme. */
 export function Header({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <header className="flex min-h-14 items-center gap-2 border-b-2 border-line bg-card px-2 sm:px-4">
+    <header className="flex min-h-14 items-center gap-2 border-b-2 border-line bg-card px-2 sm:px-4 print:hidden">
       <CourseDrawer
         sections={localizeCourse(locale, dict.course.sections)}
         labels={{ nav: dict.nav, comingSoon: dict.course.comingSoon }}

@@ -65,6 +65,17 @@ export const my: Dictionary = {
     start: "ဒီကနေ စမယ်",
     stepOf: "{total} ဆင့်ထဲက အဆင့် {n}",
   },
+  cheatsheet: {
+    title: "Cheatsheet များ",
+    intro:
+      "Section တစ်ခုကို စာမျက်နှာ တစ်ခု၊ lesson တိုင်းရဲ့ အဓိက အချက်တွေကို lesson recap တွေကနေ ယူထားတယ်။ Print ထုတ်ပါ ဒါမှမဟုတ် design လုပ်နေတုန်း ဖွင့်ထားပါ။",
+    sectionTitle: "{section} cheatsheet",
+    link: "Cheatsheet",
+    lessons: "Lesson {n} ခု",
+    print: "Print ထုတ်မယ်",
+    open: "Lesson ဖွင့်မယ်",
+    all: "Cheatsheet အားလုံး",
+  },
 
   course: {
     sections: {

@@ -77,6 +77,23 @@ export const en = {
     /** Position in a lesson, on the continue card and lesson cards. */
     stepOf: "Step {n} of {total}",
   },
+  cheatsheet: {
+    /** The index page and the link to it. */
+    title: "Cheatsheets",
+    intro:
+      "One page per section with the key points of every lesson, taken from the lesson recaps. Print them or keep them open while you design.",
+    /** A section's cheatsheet; `{section}` is its title. */
+    sectionTitle: "{section} cheatsheet",
+    /** Link from a section on the home page. */
+    link: "Cheatsheet",
+    /** Number of lessons on a sheet. */
+    lessons: "{n} lessons",
+    print: "Print",
+    /** Link from a lesson's points to the lesson. */
+    open: "Open lesson",
+    /** Back from a sheet to the index. */
+    all: "All cheatsheets",
+  },
   course: {
     /** Section titles, keyed by section id (the folder under src/content/lessons/). */
     sections: {

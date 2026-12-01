@@ -50,7 +50,14 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             dict.home.stats,
             { lessons: lessons.length, sections: sections.length },
             locale,
-          )}
+          )}{" "}
+          ·{" "}
+          <Link
+            href={`/${locale}/cheatsheets`}
+            className="font-bold text-ink underline underline-offset-2"
+          >
+            {dict.cheatsheet.title}
+          </Link>
         </p>
         <ContinueCard
           lessons={lessons.filter((l) => l.available)}
@@ -75,7 +82,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
             aria-labelledby={`${locale}-${section.id}-heading`}
             className="flex flex-col gap-3"
           >
-            <div className="flex items-baseline justify-between gap-3 border-b-2 border-line pb-1.5">
+            <div className="flex items-center justify-between gap-3 border-b-2 border-line pb-1.5">
               <h3
                 id={`${locale}-${section.id}-heading`}
                 className="text-lg font-extrabold"
@@ -83,11 +90,21 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
                 <span className="text-mute">{pad(section.number)}</span>{" "}
                 {section.title}
               </h3>
-              <SectionProgress
-                slugs={section.lessons.map((l) => l.slug)}
-                labels={dict.nav}
-                locale={locale}
-              />
+              <span className="flex items-center gap-3">
+                {section.lessons.some((l) => l.available) && (
+                  <Link
+                    href={`/${locale}/cheatsheets/${section.id}`}
+                    className="inline-flex min-h-11 items-center text-sm font-bold underline-offset-2 hover:underline"
+                  >
+                    {dict.cheatsheet.link}
+                  </Link>
+                )}
+                <SectionProgress
+                  slugs={section.lessons.map((l) => l.slug)}
+                  labels={dict.nav}
+                  locale={locale}
+                />
+              </span>
             </div>
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {section.lessons.map((lesson) =>

@@ -10,6 +10,7 @@ import { openGraphBase } from "@/lib/i18n/metadata";
 import { siteUrl } from "@/lib/site";
 import "@/styles/globals.css";
 import "@/styles/themes";
+import "@/styles/print.css";
 
 export function generateStaticParams() {
   return localeParams();

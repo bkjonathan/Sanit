@@ -161,3 +161,29 @@ test("answer the practice questions on the last step and keep the best score", a
       ),
   ).toBeVisible();
 });
+
+test("open a section cheatsheet from home; print hides the site chrome", async ({
+  page,
+}) => {
+  await page.goto("/en");
+  const section = page.getByRole("region", { name: /Data & Storage/ });
+  await section.getByRole("link", { name: en.cheatsheet.link }).click();
+  await expect(page).toHaveURL("/en/cheatsheets/data-storage");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    interpolate(
+      en.cheatsheet.sectionTitle,
+      { section: en.course.sections["data-storage"] },
+      "en",
+    ),
+  );
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Consistent Hashing" }),
+  ).toBeVisible();
+  await expectUniqueIds(page);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("banner")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: en.cheatsheet.print }),
+  ).toBeHidden();
+});

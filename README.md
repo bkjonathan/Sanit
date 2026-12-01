@@ -147,6 +147,18 @@ Lessons are TypeScript data files, validated with zod and prerendered at build t
   prerendering with the file, step and field, e.g.
   `src/content/lessons/scaling/caching.ts • step 1 › sceneState.visible[3]: "queue" is not in scene.nodes`.
 - Body text marks highlights with `**word**` (`parseHighlights`); content is never rendered as HTML.
+- `practice` holds the lesson's "check yourself" questions: a prompt, 2–4 choices, the index of the
+  right one and why. They appear under the stepper on the last step; each answer locks and explains
+  itself, and the best score per lesson is kept with the reading progress. Every lesson has at
+  least three (a test checks).
+
+## Cheatsheets
+
+`/[locale]/cheatsheets` lists one sheet per section; `/[locale]/cheatsheets/<section>` shows every
+lesson's recap points on one page (`src/lib/content/cheatsheet.ts` builds them from the recap
+step's paragraphs and bullet lists, so editing a recap updates its sheet). Sheets are prerendered,
+linked from each section on the home page, and print cleanly: `src/styles/print.css` swaps any
+theme for dark ink on white, and the header and buttons are `print:hidden`.
 
 ## App shell and course home
 
@@ -158,7 +170,8 @@ Lessons are TypeScript data files, validated with zod and prerendered at build t
   listed but muted; overall progress (`n / 40`) sits at the bottom.
 - **Home** (`/[locale]`): intro, a "continue where you left off" link (or "start here" before any
   reading), and every section as a grid of lesson cards with minutes, level, steps and progress.
-- **Progress** (`src/lib/progress/`): completed lessons and the last step opened, in localStorage.
+- **Progress** (`src/lib/progress/`): completed lessons, the last step opened and the best practice
+  score per lesson, in localStorage.
   Components read it with `useProgress()`, which follows changes from this tab and other tabs and
   is empty during server rendering, so hydration always matches.
 

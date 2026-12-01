@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listLessons } from "@/lib/content";
+import { cheatsheetSections } from "@/lib/content/cheatsheet";
 import robots from "./robots";
 import sitemap from "./sitemap";
 
@@ -8,8 +9,11 @@ describe("sitemap", () => {
   const urls = entries.map((e) => new URL(e.url).pathname);
   const steps = listLessons().reduce((n, l) => n + l.steps.length, 0);
 
-  it("lists home and every lesson step in every locale", () => {
-    expect(entries).toHaveLength(2 * (1 + steps));
+  it("lists home, every lesson step and the cheatsheets in every locale", () => {
+    const sheets = 1 + cheatsheetSections().length;
+    expect(entries).toHaveLength(2 * (1 + steps + sheets));
+    expect(urls).toContain("/en/cheatsheets");
+    expect(urls).toContain("/my/cheatsheets/data-storage");
     expect(urls).toContain("/en");
     expect(urls).toContain("/my");
     for (const lesson of listLessons()) {
