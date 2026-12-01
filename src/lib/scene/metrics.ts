@@ -73,6 +73,7 @@ export const metricIds = [
   "plainHops",
   "suiteTime",
   "escaped",
+  "leadTime",
   "capacity",
   "cost",
   "uptime",

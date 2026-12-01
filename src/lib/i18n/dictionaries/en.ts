@@ -259,6 +259,7 @@ export const en = {
       plainHops: "Unencrypted hops",
       suiteTime: "Test suite time",
       escaped: "Bugs reaching users / month",
+      leadTime: "Change to production",
       busy2: "Server 2 busy",
       busy3: "Server 3 busy",
       capacity: "Capacity",

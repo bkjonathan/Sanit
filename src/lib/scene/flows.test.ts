@@ -229,6 +229,29 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["client", "monitor", "lb", "app", "db", "svc", "svc2"],
   ],
   [
+    [
+      "manualdeploy",
+      "pipeline",
+      "serving",
+      "rolling",
+      "canary",
+      "rollback",
+      "flags",
+    ],
+    [
+      "users",
+      "lb",
+      "app",
+      "app2",
+      "app3",
+      "client",
+      "worker",
+      "blob",
+      "monitor",
+      "cache",
+    ],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -1342,5 +1365,33 @@ describe("testing", () => {
   it("drives the whole system end to end, and sometimes fails", () => {
     expect(legs("e2e", 0.5).at(-1)?.packet).toBe("response");
     expect(legs("e2e", 0.05).at(-1)?.packet).toBe("error");
+  });
+});
+
+describe("ci/cd and deployments", () => {
+  const served = (mode: FlowMode, r: number, down: NodeId[] = []) =>
+    (
+      programs[mode][0]?.emit(ctx({ random: () => r, down: new Set(down) })) ??
+      []
+    )
+      .flatMap(legsOf)
+      .find((l) => l.from.node === "lb" && l.packet === "request")?.to.node;
+
+  it("never routes to a server being replaced", () => {
+    for (const r of [0.05, 0.3, 0.6, 0.95]) {
+      expect(served("rolling", r, ["app2"])).not.toBe("app2");
+    }
+  });
+
+  it("sends only a small share to the canary", () => {
+    expect(served("canary", 0.05)).toBe("app3");
+    expect(served("canary", 0.5)).not.toBe("app3");
+  });
+
+  it("builds and tests before storing the artifact", () => {
+    const hops = (programs.pipeline[0]?.emit(ctx()) ?? [])
+      .flatMap(legsOf)
+      .map((l) => l.to.node);
+    expect(hops.at(-1)).toBe("blob");
   });
 });

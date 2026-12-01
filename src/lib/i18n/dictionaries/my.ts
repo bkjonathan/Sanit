@@ -239,6 +239,7 @@ export const my: Dictionary = {
       plainHops: "Encrypt မလုပ်ထားတဲ့ hop",
       suiteTime: "Test suite ကြာချိန်",
       escaped: "တစ်လ user ဆီရောက်တဲ့ bug",
+      leadTime: "ပြောင်းလဲမှုကနေ production အထိ",
       busy2: "Server 2 အလုပ်များမှု",
       busy3: "Server 3 အလုပ်များမှု",
       capacity: "ခံနိုင်ရည် (capacity)",

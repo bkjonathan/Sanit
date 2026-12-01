@@ -20,6 +20,14 @@ export const shippingModes = [
   "contract",
   "e2e",
   "synthetic",
+  // ci/cd and deployments
+  "manualdeploy",
+  "pipeline",
+  "serving",
+  "rolling",
+  "canary",
+  "rollback",
+  "flags",
 ] as const;
 export type ShippingMode = (typeof shippingModes)[number];
 
@@ -112,6 +120,79 @@ const synthetic = () =>
     link("lb", "monitor", "response", 500),
   ]);
 
+// ---- ci/cd and deployments --------------------------------------------------------------
+//
+// A developer (client) pushes code; CI (worker) builds and tests it and puts
+// one artifact in the registry (blob). Users reach three servers (app, app2,
+// app3) through the balancer (lb). Monitoring watches; flags live in a store
+// (cache).
+
+const sq = { shape: "square" } as const;
+const fleet: NodeId[] = ["app", "app2", "app3"];
+
+/** Copy files to each server by hand and restart them all; users get errors meanwhile. */
+const manualDeploy = () =>
+  fleet.map((s, i) =>
+    flow([link("client", s, "fill", 700, sq), errRing(s, "client")], i * 300),
+  );
+
+/** Push → CI builds and tests → one versioned artifact in the registry. */
+const pipeline = () =>
+  flow([
+    link("client", "worker", "fill", 500, sq),
+    ring({ node: "worker", dy: -10 }, "handshake", 400),
+    ring({ node: "worker", dy: -10 }, "handshake", 400),
+    link("worker", "blob", "fill", 500, sq),
+  ]);
+
+/** Users reach whichever servers are up. `newShare` of traffic goes to server 3 (the new version). */
+const serve =
+  (newShare: number, failing = false) =>
+  (ctx: FlowContext) => {
+    const r = ctx.random();
+    const live = fleet.filter((s) => !ctx.down?.has(s));
+    const toNew = live.includes("app3") && r < newShare;
+    const old = live.filter((s) => s !== "app3");
+    const server: NodeId = toNew
+      ? "app3"
+      : (old[Math.floor((r * 997) % old.length)] ?? "app");
+    const bad = failing && server === "app3";
+    return flow([
+      link("users", "lb", "request", 420),
+      link("lb", server, "request", 300),
+      ...(bad
+        ? [errRing(server, "lb")]
+        : [ring({ node: server, dy: -10 }, "handshake", 120)]),
+      link(server, "lb", bad ? "error" : "response", 300),
+      link("lb", "users", bad ? "error" : "response", 420),
+    ]);
+  };
+
+/** The server being replaced pulls the new image from the registry. */
+const pull = (server: NodeId) => () => [
+  flow([link("blob", server, "fill", 700, sq)]),
+];
+
+/** Monitoring scrapes every server's error rate. */
+const watch = (ctx: FlowContext) =>
+  fleet
+    .filter((s) => !ctx.down?.has(s))
+    .map((s) => flow([link(s, "monitor", "lookup", 600)]));
+
+/** Each request checks the flag store: is the new checkout on for this user? */
+const flagged = (ctx: FlowContext) => {
+  const on = ctx.random() < 0.2;
+  return flow([
+    link("users", "lb", "request", 420),
+    link("lb", "app", "request", 300),
+    link("app", "cache", "lookup", 220),
+    link("cache", "app", "lookup", 220),
+    ring({ node: "app", dy: -10 }, on ? "fill" : "handshake", 200),
+    link("app", "lb", "response", 300),
+    link("lb", "users", "response", 420),
+  ]);
+};
+
 export const shippingPrograms: Record<ShippingMode, Emitter[]> = {
   unittests: [every(60, (ctx) => [unitTests(ctx)])],
   integration: [every(500, () => [integration()])],
@@ -119,4 +200,11 @@ export const shippingPrograms: Record<ShippingMode, Emitter[]> = {
   contract: [every(1400, contract)],
   e2e: [every(2600, (ctx) => [e2e(ctx)])],
   synthetic: [every(2200, () => [synthetic()])],
+  manualdeploy: [every(2400, manualDeploy)],
+  pipeline: [every(2600, () => [pipeline()])],
+  serving: [every(150, (ctx) => [serve(0.33)(ctx)])],
+  rolling: [every(150, (ctx) => [serve(0.33)(ctx)]), every(1400, pull("app2"))],
+  canary: [every(150, (ctx) => [serve(0.1)(ctx)]), every(1500, watch)],
+  rollback: [every(150, (ctx) => [serve(0.25, true)(ctx)]), every(1500, watch)],
+  flags: [every(220, (ctx) => [flagged(ctx)])],
 };

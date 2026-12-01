@@ -420,6 +420,32 @@ export const stages = {
       svc2: { x: 545, y: 255 },
     },
   },
+  deploys: {
+    nodes: [
+      "users",
+      "lb",
+      "app",
+      "app2",
+      "app3",
+      "client",
+      "worker",
+      "blob",
+      "monitor",
+      "cache",
+    ],
+    layout: {
+      users: { x: 110, y: 110 },
+      lb: { x: 245, y: 195 },
+      app: { x: 400, y: 95 },
+      app2: { x: 420, y: 200 },
+      app3: { x: 440, y: 305 },
+      client: { x: 80, y: 330 },
+      worker: { x: 210, y: 330 },
+      blob: { x: 310, y: 330 },
+      monitor: { x: 575, y: 200 },
+      cache: { x: 575, y: 75 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -1044,6 +1070,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...authzPresets(),
   ...cryptoPresets(),
   ...testPresets(),
+  ...deployPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -2183,5 +2210,56 @@ function testPresets(): Record<
     contract: at("contract", ["app", "svc", "svc2"], tiles(5, 2)),
     e2e: at("e2e", ["client", "lb", "app", "db", "svc"], tiles(25, 1)),
     synthetic: at("synthetic", ["monitor", "lb", "app", "db"], tiles(12, 1)),
+  };
+}
+
+/** CI/CD: a pipeline, a registry, three servers and the ways to roll out. */
+function deployPresets(): Record<
+  | "manualdeploy"
+  | "pipeline"
+  | "serving"
+  | "rolling"
+  | "canary"
+  | "rollback"
+  | "flags",
+  Preset
+> {
+  const tiles = (deploys: number, errors: number): MetricValue[] => [
+    { id: "deploys", value: deploys },
+    { id: "errors", value: errors, unit: "%" },
+  ];
+  const traffic: NodeId[] = ["users", "lb", "app", "app2", "app3"];
+  const names = {
+    client: { en: "Developer", my: "Developer" },
+    worker: { en: "CI", my: "CI" },
+    blob: { en: "Registry", my: "Registry" },
+    cache: { en: "Flags", my: "Flags" },
+    app: { en: "Server 1", my: "Server 1" },
+    app2: { en: "Server 2", my: "Server 2" },
+    app3: { en: "Server 3", my: "Server 3" },
+  };
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+    down?: NodeId[],
+  ): Preset => ({
+    stage: "deploys",
+    state: { visible, mode, down },
+    metrics,
+    names,
+  });
+  return {
+    manualdeploy: at(
+      "manualdeploy",
+      ["client", "app", "app2", "app3"],
+      tiles(0.2, 8),
+    ),
+    pipeline: at("pipeline", ["client", "worker", "blob"], tiles(4, 0)),
+    serving: at("serving", traffic, tiles(4, 0)),
+    rolling: at("rolling", [...traffic, "blob"], tiles(6, 0), ["app2"]),
+    canary: at("canary", [...traffic, "monitor"], tiles(10, 0)),
+    rollback: at("rollback", [...traffic, "monitor"], tiles(10, 2)),
+    flags: at("flags", ["users", "lb", "app", "cache"], tiles(20, 0)),
   };
 }
