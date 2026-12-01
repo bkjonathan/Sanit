@@ -1,25 +1,104 @@
 /**
- * Lesson progress in localStorage. Every access is wrapped in try/catch
- * because storage can be unavailable (private mode, quota, SSR).
+ * Lesson progress in localStorage: which lessons are complete, and the last
+ * step the reader visited. Every access is wrapped in try/catch because
+ * storage can be unavailable (private mode, quota, SSR). Components read it
+ * with `useProgress()` (useSyncExternalStore), which re-renders on changes
+ * from this tab and from other tabs.
  */
-const KEY = "scale-notes:progress:v1";
+const PROGRESS_KEY = "scale-notes:progress:v1";
+const LAST_KEY = "scale-notes:last:v1";
+const CHANGE_EVENT = "scale-notes:progress-change";
 
-type Progress = Record<string, { completedAt: number }>;
+export interface Progress {
+  /** Completed lessons by slug. */
+  completed: Record<string, { completedAt: number }>;
+  /** The last lesson step opened. */
+  last: { slug: string; step: number } | null;
+}
 
-export function readProgress(): Progress {
+export const emptyProgress: Progress = { completed: {}, last: null };
+
+function read(key: string): string | null {
   try {
-    const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Progress) : {};
+    return window.localStorage.getItem(key);
   } catch {
-    return {};
+    return null;
   }
 }
 
-export function markLessonComplete(slug: string): void {
+function write(key: string, value: unknown): void {
   try {
-    const next = { ...readProgress(), [slug]: { completedAt: Date.now() } };
-    window.localStorage.setItem(KEY, JSON.stringify(next));
+    window.localStorage.setItem(key, JSON.stringify(value));
+    window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
     // Storage unavailable: progress is best-effort.
   }
+}
+
+function parse<T>(
+  raw: string | null,
+  fallback: T,
+  valid: (v: unknown) => boolean,
+): T {
+  if (!raw) return fallback;
+  try {
+    const value: unknown = JSON.parse(raw);
+    return valid(value) ? (value as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const isRecord = (v: unknown) =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isLast = (v: unknown) =>
+  isRecord(v) &&
+  typeof (v as { slug?: unknown }).slug === "string" &&
+  Number.isInteger((v as { step?: unknown }).step);
+
+// The snapshot must keep its identity while storage is unchanged.
+let cached: { raw: string; value: Progress } | null = null;
+
+/** Current progress. Stable between changes (safe for useSyncExternalStore). */
+export function readProgress(): Progress {
+  const completedRaw = read(PROGRESS_KEY);
+  const lastRaw = read(LAST_KEY);
+  const raw = `${completedRaw}\n${lastRaw}`;
+  if (cached?.raw === raw) return cached.value;
+  const value: Progress = {
+    completed: parse(completedRaw, {}, isRecord),
+    last: parse(lastRaw, null, isLast),
+  };
+  cached = { raw, value };
+  return value;
+}
+
+export function subscribeProgress(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (
+      event.key === null ||
+      event.key === PROGRESS_KEY ||
+      event.key === LAST_KEY
+    )
+      onChange();
+  };
+  window.addEventListener(CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export function markLessonComplete(slug: string): void {
+  const { completed } = readProgress();
+  if (completed[slug]) return;
+  write(PROGRESS_KEY, { ...completed, [slug]: { completedAt: Date.now() } });
+}
+
+/** Remember the step being read, for "continue where you left off". */
+export function rememberStep(slug: string, step: number): void {
+  const { last } = readProgress();
+  if (last?.slug === slug && last.step === step) return;
+  write(LAST_KEY, { slug, step });
 }

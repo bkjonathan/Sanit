@@ -30,10 +30,30 @@ export const my: Dictionary = {
       contrast: "Contrast မြင့်",
     },
   },
+  nav: {
+    menu: "Course မာတိကာ",
+    close: "Menu ပိတ်မယ်",
+    overall: "သင်ခန်းစာ {total} ခုထဲက {done} ခု ပြီးပြီ",
+    sectionProgress: "{done}/{total}",
+    sectionProgressLabel: "{total} ခုထဲက {done} ခု ပြီးပြီ",
+    done: "ပြီးပြီ",
+  },
+  search: {
+    label: "ရှာမယ်",
+    comingSoon:
+      "ရှာဖွေတဲ့ feature မကြာခင် ရောက်လာပါမယ်။ အခုတော့ menu ကနေ course ကို ကြည့်ပါ။",
+    close: "ပိတ်မယ်",
+  },
   home: {
     tagline: "System design ကို တစ်ဆင့်ချင်း လေ့လာကြမယ်။",
-    placeholder: "Course ကို တည်ဆောက်နေဆဲပါ။ Lesson တွေ မကြာခင် ဒီမှာ ပေါ်လာပါမယ်။",
+    intro:
+      "Lesson တစ်ခုချင်းစီက live diagram နဲ့ ပြောပြတဲ့ ပုံပြင်တိုလေးပါ — ပြဿနာ အစစ်တစ်ခု၊ အဲ့ဒါကို ဖြေရှင်းတဲ့ idea၊ ပြီးတော့ အဲ့ fix ကြောင့် ပေါ်လာတဲ့ ပြဿနာအသစ်။ ကိုယ့်အရှိန်နဲ့ကိုယ် တစ်ဆင့်ချင်း သွားပါ — English ဒါမှမဟုတ် မြန်မာလို။",
+    stats: "Lesson {lessons} ခု · Section {sections} ခု",
+    continue: "ရပ်ခဲ့တဲ့နေရာက ဆက်မယ်",
+    start: "ဒီကနေ စမယ်",
+    stepOf: "{total} ဆင့်ထဲက အဆင့် {n}",
   },
+
   course: {
     sections: {
       foundations: "အခြေခံ",

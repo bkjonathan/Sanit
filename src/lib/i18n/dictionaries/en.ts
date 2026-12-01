@@ -34,9 +34,34 @@ export const en = {
       contrast: "High contrast",
     },
   },
+  nav: {
+    /** Menu button and drawer title. */
+    menu: "Course menu",
+    close: "Close menu",
+    /** Overall progress at the bottom of the drawer. */
+    overall: "{done} of {total} lessons done",
+    /** Per-section progress, e.g. "1/5". */
+    sectionProgress: "{done}/{total}",
+    sectionProgressLabel: "{done} of {total} lessons done",
+    done: "Done",
+  },
+  search: {
+    label: "Search",
+    /** Shown until the search palette lands (Task 10). */
+    comingSoon:
+      "Search is on its way. For now, browse the course from the menu.",
+    close: "Close",
+  },
   home: {
     tagline: "System design, one step at a time.",
-    placeholder: "The course is being built. Lessons will appear here soon.",
+    intro:
+      "Each lesson is a short story told with a live diagram: a real problem, the idea that fixes it, and the new problem that fix creates. Step through at your own pace, in English or Myanmar.",
+    /** Course size under the intro. */
+    stats: "{lessons} lessons · {sections} sections",
+    continue: "Continue where you left off",
+    start: "Start here",
+    /** Position in a lesson, on the continue card and lesson cards. */
+    stepOf: "Step {n} of {total}",
   },
   course: {
     /** Section titles, keyed by section id (the folder under src/content/lessons/). */

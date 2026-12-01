@@ -23,6 +23,14 @@
       transform: translateY(4px);
     }
   }
+
+  /* `animate-drawer-in`: the course menu sliding in from the left. */
+  --animate-drawer-in: drawer-in 0.2s ease-out;
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
 }
 
 @layer base {

@@ -104,6 +104,20 @@ Lessons are TypeScript data files, validated with zod and prerendered at build t
   `src/content/lessons/scaling/caching.ts • step 1 › sceneState.visible[3]: "queue" is not in scene.nodes`.
 - Body text marks highlights with `**word**` (`parseHighlights`); content is never rendered as HTML.
 
+## App shell and course home
+
+- **Header** (`src/components/shell/Header.tsx`): course menu, logo, search (⌘K / Ctrl+K), language
+  and theme. Search opens a placeholder dialog until the palette lands (Task 10).
+- **Course menu** (`CourseDrawer` + `Sidebar`): a modal `<dialog>` drawer, so focus is trapped and
+  Escape closes it; it also closes on navigation and on a click outside. Sections are collapsible
+  `<details>` with `done/total`; the current lesson is highlighted; lessons without content are
+  listed but muted; overall progress (`n / 40`) sits at the bottom.
+- **Home** (`/[locale]`): intro, a "continue where you left off" link (or "start here" before any
+  reading), and every section as a grid of lesson cards with minutes, level, steps and progress.
+- **Progress** (`src/lib/progress/`): completed lessons and the last step opened, in localStorage.
+  Components read it with `useProgress()`, which follows changes from this tab and other tabs and
+  is empty during server rendering, so hydration always matches.
+
 ## Lesson player
 
 `/[locale]/lessons/[slug]/[step]`. Every step has its own prerendered URL, and the URL is the
@@ -179,7 +193,8 @@ src/
     global-not-found.tsx              404 for unmatched URLs
     sitemap.ts  robots.ts
   components/
-    shell/    Header, Sidebar, ThemeSwitcher, LocaleSwitcher
+    shell/    Header, CourseDrawer, Sidebar, SearchTrigger, ThemeSwitcher, LocaleSwitcher
+    course/   home page progress (continue card, lesson and section progress)
     lesson/   LessonPlayer, StepCard, Stepper, MetricTiles, LearnList
     scene/    Stage, nodes/, PacketLayer, StaticFlows, Legend, Tag, Panel, useScene
     ui/       Button, Chip, Callout, Kbd
@@ -191,7 +206,7 @@ src/
     i18n/      config, dictionaries (en is the source type, my must match), digits, format,
                paths, metadata, negotiate
     scene/     engine, simulation, flows, geometry, metrics
-    progress/  localStorage progress
+    progress/  localStorage progress + useProgress()
     theme/     theme ids, init script, browser store
     fonts.ts  site.ts
   styles/

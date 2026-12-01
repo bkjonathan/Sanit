@@ -7,7 +7,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { SceneState } from "@/lib/scene/flows";
 import type { Layout, NodeId } from "@/lib/scene/geometry";
 import type { MetricValue } from "@/lib/scene/metrics";
-import { loadLesson } from "./load";
+import { courseTree, loadLesson } from "./load";
 import type { Block, Lesson, Level, StepKind } from "./schema";
 
 export interface PlayerStep {
@@ -107,4 +107,40 @@ export function nextLesson(slug: string, locale: Locale): NextLesson | null {
     title: (lesson?.title ?? ref.title)[locale],
     href: lesson ? `/${locale}/lessons/${ref.slug}/1` : null,
   };
+}
+
+export interface NavLesson {
+  slug: string;
+  title: string;
+  available: boolean;
+  minutes?: number;
+  level?: Level;
+  steps?: number;
+}
+
+export interface NavSection {
+  id: SectionId;
+  number: number;
+  title: string;
+  lessons: NavLesson[];
+}
+
+/** The whole course in one language, for the menu and the home page. */
+export function localizeCourse(
+  locale: Locale,
+  sectionTitles: Record<SectionId, string>,
+): NavSection[] {
+  return courseTree().map((section) => ({
+    id: section.id,
+    number: section.number,
+    title: sectionTitles[section.id],
+    lessons: section.lessons.map((lesson) => ({
+      slug: lesson.slug,
+      title: lesson.title[locale],
+      available: lesson.available,
+      minutes: lesson.minutes,
+      level: lesson.level,
+      steps: lesson.steps,
+    })),
+  }));
 }

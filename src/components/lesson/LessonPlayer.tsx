@@ -10,7 +10,7 @@ import type { Dictionary } from "@/lib/i18n";
 import type { Locale } from "@/lib/i18n/config";
 import { formatNumber } from "@/lib/i18n/digits";
 import { interpolate } from "@/lib/i18n/format";
-import { markLessonComplete } from "@/lib/progress/storage";
+import { markLessonComplete, rememberStep } from "@/lib/progress/storage";
 import { LearnList } from "./LearnList";
 import { MetricTiles } from "./MetricTiles";
 import { StepCard } from "./StepCard";
@@ -121,6 +121,7 @@ export function LessonPlayer({
   }, [router, index, total, locale, lesson.slug]);
 
   useEffect(() => {
+    rememberStep(lesson.slug, index + 1);
     if (index === total - 1) markLessonComplete(lesson.slug);
   }, [index, total, lesson.slug]);
 
