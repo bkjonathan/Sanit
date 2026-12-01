@@ -4,6 +4,7 @@
  * fails if a file in this folder is missing from the list.
  */
 
+import batchStream from "./architecture/batch-stream";
 import monolithMicroservices from "./architecture/monolith-microservices";
 import sagas from "./architecture/sagas";
 import serviceDiscovery from "./architecture/service-discovery";
@@ -66,4 +67,5 @@ export const lessonFiles: Record<string, unknown> = {
   "architecture/monolith-microservices": monolithMicroservices,
   "architecture/service-discovery": serviceDiscovery,
   "architecture/sagas": sagas,
+  "architecture/batch-stream": batchStream,
 };
