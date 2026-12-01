@@ -45,6 +45,9 @@ export default async function LocaleLayout({
   const { locale } = await params;
   if (!hasLocale(locale)) notFound();
   const dict = getDictionary(locale);
+  // Per locale: switching language keeps the other language's tree in the
+  // DOM (hidden, see Next's "Preserving UI state"), so a fixed id would repeat.
+  const mainId = `main-${locale}`;
 
   return (
     // suppressHydrationWarning: the theme script sets data-theme on <html> before hydration.
@@ -58,13 +61,13 @@ export default async function LocaleLayout({
       </head>
       <body className="flex min-h-dvh flex-col bg-bg text-ink">
         <a
-          href="#main"
+          href={`#${mainId}`}
           className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-card focus:p-2"
         >
           {dict.common.skipToContent}
         </a>
         <Header locale={locale} dict={dict} />
-        <main id="main" className="flex flex-1 flex-col">
+        <main id={mainId} className="flex flex-1 flex-col">
           {children}
         </main>
         <Analytics />

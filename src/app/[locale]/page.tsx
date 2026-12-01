@@ -59,20 +59,25 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
         />
       </section>
 
-      <section aria-labelledby="course-heading" className="flex flex-col gap-8">
-        <h2 id="course-heading" className="text-2xl font-extrabold">
+      {/* Ids carry the locale: Next keeps recent routes (e.g. /en and /my)
+          in the DOM, hidden, so a bare id would appear twice. */}
+      <section
+        aria-labelledby={`${locale}-course-heading`}
+        className="flex flex-col gap-8"
+      >
+        <h2 id={`${locale}-course-heading`} className="text-2xl font-extrabold">
           {dict.course.overview}
         </h2>
         {sections.map((section) => (
           <section
             key={section.id}
-            id={section.id}
-            aria-labelledby={`${section.id}-heading`}
+            id={`${locale}-${section.id}`}
+            aria-labelledby={`${locale}-${section.id}-heading`}
             className="flex flex-col gap-3"
           >
             <div className="flex items-baseline justify-between gap-3 border-b-2 border-line pb-1.5">
               <h3
-                id={`${section.id}-heading`}
+                id={`${locale}-${section.id}-heading`}
                 className="text-lg font-extrabold"
               >
                 <span className="text-mute">{pad(section.number)}</span>{" "}

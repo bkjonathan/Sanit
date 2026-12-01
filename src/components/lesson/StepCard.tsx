@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useId } from "react";
 import { Callout } from "@/components/ui/Callout";
 import { Kbd } from "@/components/ui/Kbd";
 import type { NextLesson, PlayerStep } from "@/lib/content/localize";
@@ -50,9 +51,12 @@ export function StepCard({
   onNext: () => void;
 }) {
   const upper = "[&:lang(en)]:uppercase";
+  // Not a fixed id: Next keeps recently visited routes in the DOM (hidden),
+  // so another language's or lesson's step card may be on the page too.
+  const titleId = useId();
   return (
     <section
-      aria-labelledby="step-title"
+      aria-labelledby={titleId}
       className="flex flex-col gap-3 rounded-card border-2 border-line bg-card p-4 shadow-card"
     >
       {/* Re-keyed per step so the entry animation replays. */}
@@ -69,7 +73,7 @@ export function StepCard({
         </div>
 
         <h2
-          id="step-title"
+          id={titleId}
           className="text-xl leading-snug font-extrabold [&:lang(my)]:leading-relaxed"
         >
           {step.title}
