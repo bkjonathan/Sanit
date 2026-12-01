@@ -742,6 +742,24 @@ function Worker({ label }: NodeProps) {
   );
 }
 
+/** A backend service: a prism with braces, named by the lesson. */
+function Service({ label }: NodeProps) {
+  const ink = "var(--node-app-ink)";
+  return (
+    <g>
+      <HexPrism rx={44} ry={25} depth={24} palette={tokens("app")} />
+      <path
+        d="M-6 -22c-3 0-3 2-3 4s0 3-2 3c2 0 2 1 2 3s0 4 3 4M6 -22c3 0 3 2 3 4s0 3 2 3c-2 0-2 1-2 3s0 4-3 4"
+        fill="none"
+        stroke={ink}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+      />
+      <Label text={label} y={3} fill={ink} size={10} />
+    </g>
+  );
+}
+
 /** Another app server in a fleet: the same prism, never drawn as a stack. */
 function AppCopy({ label }: NodeProps) {
   return <App label={label} />;
@@ -761,6 +779,9 @@ export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
     app2: AppCopy,
     app3: AppCopy,
     worker: Worker,
+    svc: Service,
+    svc2: Service,
+    svc3: Service,
     cache: Cache,
     db: Db,
     store: Store,

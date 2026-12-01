@@ -52,6 +52,7 @@ export const metricIds = [
   "lockWait",
   "retries",
   "uploadTime",
+  "payload",
   "capacity",
   "cost",
   "uptime",

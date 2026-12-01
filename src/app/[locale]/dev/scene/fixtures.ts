@@ -217,6 +217,16 @@ export const stages = {
       worker: { x: 575, y: 240 },
     },
   },
+  api: {
+    nodes: ["client", "app", "svc", "svc2", "svc3"],
+    layout: {
+      client: { x: 85, y: 330 },
+      app: { x: 255, y: 210 },
+      svc: { x: 470, y: 90 },
+      svc2: { x: 530, y: 215 },
+      svc3: { x: 470, y: 340 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -825,6 +835,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...consensusPresets(),
   ...transactionPresets(),
   ...mediaPresets(),
+  ...apiPresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -1367,5 +1378,36 @@ function mediaPresets(): Record<
     ),
     servecdn: at("servecdn", ["users", "cdn", "blob"], tiles(10, 25)),
     segments: at("segments", ["users", "cdn", "blob"], tiles(10, 25)),
+  };
+}
+
+/** REST, RPC and GraphQL: a phone, an API and three services. */
+function apiPresets(): Record<
+  "restmany" | "graphql" | "nplusone" | "rpc" | "retrypost",
+  Preset
+> {
+  const all: NodeId[] = ["client", "app", "svc", "svc2", "svc3"];
+  const tiles = (trips: number, kb: number): MetricValue[] => [
+    { id: "longTrips", value: trips },
+    { id: "payload", value: kb, unit: "KB" },
+  ];
+  const names = {
+    app: { en: "API", my: "API" },
+    svc: { en: "Users", my: "Users" },
+    svc2: { en: "Orders", my: "Orders" },
+    svc3: { en: "Products", my: "Products" },
+  };
+  const at = (mode: FlowMode, metrics: MetricValue[]): Preset => ({
+    stage: "api",
+    state: { visible: all, mode },
+    metrics,
+    names,
+  });
+  return {
+    restmany: at("restmany", tiles(3, 180)),
+    graphql: at("graphql", tiles(1, 14)),
+    nplusone: at("nplusone", tiles(1, 14)),
+    rpc: at("rpc", tiles(1, 14)),
+    retrypost: at("retrypost", tiles(2, 2)),
   };
 }

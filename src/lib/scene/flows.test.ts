@@ -138,6 +138,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "db", "cdn", "blob", "queue", "worker"],
   ],
   [
+    ["restmany", "graphql", "nplusone", "rpc", "retrypost"],
+    ["client", "app", "svc", "svc2", "svc3"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -860,5 +864,39 @@ describe("files and media", () => {
     expect(
       work.some((l) => l.from.node === "worker" && l.to.node === "db"),
     ).toBe(true);
+  });
+});
+
+describe("rest, rpc and graphql", () => {
+  const legs = (mode: FlowMode) =>
+    (programs[mode][0]?.emit(ctx()) ?? []).flatMap(legsOf);
+  const trips = (mode: FlowMode) =>
+    legs(mode).filter((l) => l.from.node === "client" && l.to.node === "app")
+      .length;
+
+  it("makes three trips over the mobile network with REST, one with GraphQL", () => {
+    expect(trips("restmany")).toBe(3);
+    expect(trips("graphql")).toBe(1);
+  });
+
+  it("asks every service for a GraphQL query", () => {
+    const asked = new Set(
+      legs("graphql")
+        .filter((l) => l.from.node === "app" && l.to.node.startsWith("svc"))
+        .map((l) => l.to.node),
+    );
+    expect(asked).toEqual(new Set(["svc", "svc2", "svc3"]));
+  });
+
+  it("retries a lost POST with a key, and the service doesn't apply it twice", () => {
+    const writes = legs("retrypost").filter(
+      (l) => l.to.node === "svc2" && l.packet === "fill" && l.shape !== "ring",
+    );
+    expect(writes).toHaveLength(2);
+    const applied = legs("retrypost").filter(
+      (l) =>
+        l.from.node === "svc2" && l.shape === "ring" && l.packet === "fill",
+    );
+    expect(applied).toHaveLength(1);
   });
 });

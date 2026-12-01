@@ -23,6 +23,9 @@ export const nodeIds = [
   "cdn",
   "queue",
   "worker",
+  "svc",
+  "svc2",
+  "svc3",
   "store",
   "replica",
   "replica2",
@@ -182,6 +185,28 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     badge: p(0, 62),
     radius: 44,
   },
+  // Backend services, named per lesson ("Users", "Orders", "Payments").
+  svc: {
+    at: p(470, 90),
+    ports: {},
+    tag: p(0, -54),
+    badge: p(0, 60),
+    radius: 44,
+  },
+  svc2: {
+    at: p(530, 215),
+    ports: {},
+    tag: p(0, -54),
+    badge: p(0, 60),
+    radius: 44,
+  },
+  svc3: {
+    at: p(470, 340),
+    ports: {},
+    tag: p(0, -54),
+    badge: p(0, 60),
+    radius: 44,
+  },
   // The hash ring: a track on the ground that servers sit on.
   ring: { at: p(330, 215), ports: {}, tag: p(0, 0), radius: 150 },
   // Data stores drawn as labelled cylinders. Lessons place them.
@@ -291,6 +316,9 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["queue", "worker"],
   ["worker", "blob"],
   ["worker", "db"],
+  ["app", "svc"],
+  ["app", "svc2"],
+  ["app", "svc3"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

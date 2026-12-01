@@ -220,7 +220,7 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   (`queueSlot`) and creeps forward. Napkin Math uses `browse`, `crowd`, `upload`, `views` and
   `photoapp`: API calls along the top (users → app → database), photos along the bottom
   (users → CDN → object storage). Later sections keep their programs in
-  `src/lib/scene/programs/<section>.ts` (`scaling.ts`, `data.ts`, …), built from the helpers in `flow-kit.ts` (`trip` for a
+  `src/lib/scene/programs/<section>.ts` (`scaling.ts`, `data.ts`, `communication.ts`, …), built from the helpers in `flow-kit.ts` (`trip` for a
   request out along a path and back, `failLegs`, `pick`, `up`); each file lists its modes at the
   top, grouped by lesson, and each mode has a preset on the dev route.
   A step's `down` nodes are drawn greyed with a red cross; flows route around them (or fail on
@@ -244,7 +244,7 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
 - **Nodes** (`src/components/scene/nodes/`): `users`, `app`, `cache`, `db`, `crawler`, `client`
   (a laptop), `queue` (a tray of slots), `blob` (object storage), and the network gear `dns`,
   `cdn` and `lb` (the `--node-net-*` tokens), `app2`/`app3` (more app servers, for a fleet),
-  `worker` (takes jobs from a queue), and
+  `worker` (takes jobs from a queue), `svc`/`svc2`/`svc3` (backend services, named per lesson), and
   labelled cylinders for data: `store` (another kind of database), `replica`/`replica2` and
   `shard`/`shard2`/`shard3`, and `ring`, a hash ring on the ground that keys walk around
   (`ringOffset` gives a point on it; `extras.vnodes` marks virtual nodes). A step's `extras.servers` above 1 draws the app server as a stack with "× n" on it.
