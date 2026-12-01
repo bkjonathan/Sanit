@@ -215,7 +215,9 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   `assets`, `reuse`, `edge` and `production`, where slower legs stand for longer distances.
   Latency & Throughput uses `steady`, `queueing`, `overload`, `shed`, `cheaper`, `fanout` and
   `batch`: a request that has to wait joins the queue tray as far back as its wait is long
-  (`queueSlot`) and creeps forward.
+  (`queueSlot`) and creeps forward. Napkin Math uses `browse`, `crowd`, `upload`, `views` and
+  `photoapp`: API calls along the top (users → app → database), photos along the bottom
+  (users → CDN → object storage).
 - **Links and legend:** a dashed link is drawn only while both ends are visible and the step's mode
   sends packets over it (`linksUsed`); the candidate pairs are `defaultEdges` in `geometry.ts`. The
   legend lists the packet types the lesson's steps use (`packetsUsed`), so it stays put between
@@ -232,8 +234,9 @@ The animated isometric stage that every lesson drives through its steps' `sceneS
   included) is drawn once as a static arrow in its packet colour, and metrics show their final
   values.
 - **Nodes** (`src/components/scene/nodes/`): `users`, `app`, `cache`, `db`, `crawler`, `client`
-  (a laptop), `queue` (a tray of slots), and the network gear `dns`, `cdn` and `lb` (the
-  `--node-net-*` tokens) so far.
+  (a laptop), `queue` (a tray of slots), `blob` (object storage), and the network gear `dns`,
+  `cdn` and `lb` (the `--node-net-*` tokens) so far. A step's `extras.servers` above 1 draws the
+  app server as a stack with "× n" on it.
 - **Load badges** (`LoadBadge.tsx`): a node listed in `loadMetrics` (`metrics.ts`) gets a live
   meter whenever the step has that metric: database CPU on `db`, server busy on `app`. Above 70 %
   the bar turns red and the node gets `data-hot`. To add one: draw it there (theme tokens only), give it a

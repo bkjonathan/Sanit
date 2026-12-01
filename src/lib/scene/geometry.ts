@@ -12,6 +12,7 @@ export const nodeIds = [
   "users",
   "client",
   "dns",
+  "blob",
   "app",
   "cache",
   "db",
@@ -126,6 +127,13 @@ export const placements: Partial<Record<NodeId, NodePlacement>> = {
     tag: p(0, -42),
     radius: 64,
   },
+  // Object storage: where files (photos, video) live, apart from the database.
+  blob: {
+    at: p(500, 340),
+    ports: {},
+    tag: p(0, -52),
+    radius: 40,
+  },
   crawler: {
     at: p(62, 246),
     ports: { app: p(14, 4) },
@@ -152,6 +160,9 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["lb", "app"],
   ["users", "queue"],
   ["queue", "app"],
+  ["users", "cdn"],
+  ["cdn", "blob"],
+  ["app", "blob"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

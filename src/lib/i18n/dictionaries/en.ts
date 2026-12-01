@@ -147,6 +147,7 @@ export const en = {
       users: "Users",
       client: "Browser",
       dns: "DNS",
+      blob: "Object storage",
       app: "App Server",
       cache: "Cache",
       db: "Database",
@@ -162,6 +163,8 @@ export const en = {
     cacheDetail: "in memory",
     /** Caption under the users platform. */
     usersCount: "{n} users",
+    /** On the app server when it stands for several. */
+    serversCount: "× {n}",
     dbCaption: "database",
     tagsLabel: "Notes on the diagram",
     legend: {
@@ -193,10 +196,15 @@ export const en = {
       p99: "P99 latency",
       throughput: "Throughput",
       busy: "Server busy",
+      peakRps: "Peak requests",
+      servers: "App servers",
+      storageYear: "Photos per year",
+      bandwidth: "Peak bandwidth",
     } satisfies Record<MetricId, string>,
     metricWords: {
       fresh: "fresh",
       stale: "stale",
+      unknown: "?",
     } satisfies Record<MetricWord, string>,
   },
   notFound: {

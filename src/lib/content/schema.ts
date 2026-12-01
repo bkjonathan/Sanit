@@ -50,7 +50,10 @@ const sceneState = z.strictObject({
   hitRate: z.number().min(0).max(1).optional(),
   crawler: z.boolean().optional(),
   extras: z
-    .strictObject({ users: z.number().int().nonnegative().optional() })
+    .strictObject({
+      users: z.number().int().nonnegative().optional(),
+      servers: z.number().int().positive().optional(),
+    })
     .optional(),
 });
 

@@ -10,7 +10,10 @@ import { HexPrism, Label, Shadow, tokens } from "./shapes";
 export interface NodeProps {
   /** Name drawn on the node. */
   label: string;
-  /** Second, smaller line (e.g. "in memory"). */
+  /**
+   * Second, smaller text: "in memory" under the cache; on the app server, a
+   * count ("× 15") that also draws it as a stack of servers.
+   */
   detail?: string;
   /** Cache only: memory is full (shows the fill bar). */
   full?: boolean;
@@ -18,11 +21,21 @@ export interface NodeProps {
 
 const line = "var(--line)";
 
-/** App server: a blue hex prism with a server icon. */
-function App({ label }: NodeProps) {
+/** App server: a blue hex prism with a server icon; a stack when it stands for several. */
+function App({ label, detail }: NodeProps) {
   const ink = "var(--node-app-ink)";
   return (
     <g>
+      {detail && (
+        <g opacity={0.85}>
+          <g transform="translate(28 -16)">
+            <HexPrism rx={48} ry={27} depth={26} palette={tokens("app")} />
+          </g>
+          <g transform="translate(14 -8)">
+            <HexPrism rx={48} ry={27} depth={26} palette={tokens("app")} />
+          </g>
+        </g>
+      )}
       <HexPrism rx={48} ry={27} depth={26} palette={tokens("app")} />
       <rect
         x={-9}
@@ -43,6 +56,30 @@ function App({ label }: NodeProps) {
         strokeWidth={1.2}
       />
       <Label text={label} y={1} fill={ink} />
+      {detail && (
+        <g>
+          <rect
+            x={34}
+            y={-50}
+            width={42}
+            height={17}
+            rx={8.5}
+            fill="var(--card)"
+            stroke={line}
+            strokeWidth={1.2}
+          />
+          <text
+            x={55}
+            y={-37.5}
+            fill="var(--ink)"
+            fontSize={11}
+            fontWeight={700}
+            textAnchor="middle"
+          >
+            {detail}
+          </text>
+        </g>
+      )}
     </g>
   );
 }
@@ -455,6 +492,63 @@ function Queue({ label }: NodeProps) {
   );
 }
 
+/** Object storage: an open bucket with a photo on it. */
+function Blob({ label }: NodeProps) {
+  const users = tokens("users");
+  return (
+    <g>
+      <Shadow cy={40} rx={34} ry={9} />
+      <path
+        d="M-32 -4 L-25 34 A25 9 0 0 0 25 34 L32 -4 Z"
+        fill={users("front")}
+        stroke={line}
+        strokeWidth={1.3}
+        strokeLinejoin="round"
+      />
+      <ellipse
+        cx={0}
+        cy={-4}
+        rx={32}
+        ry={11}
+        fill={users("left")}
+        stroke={line}
+        strokeWidth={1.3}
+      />
+      <ellipse cx={0} cy={-2} rx={25} ry={7} fill={users("right")} />
+      <g transform="translate(0 16)">
+        <rect
+          x={-12}
+          y={-9}
+          width={24}
+          height={18}
+          rx={2}
+          fill="var(--card)"
+          stroke={line}
+          strokeWidth={1.1}
+        />
+        <path
+          d="M-10 7 L-3 -1 L2 4 L5 1 L10 7 Z"
+          fill="var(--node-cache-front)"
+          stroke={line}
+          strokeWidth={0.8}
+          strokeLinejoin="round"
+        />
+        <circle cx={5} cy={-4} r={2} fill="var(--warn)" />
+      </g>
+      <text
+        x={0}
+        y={58}
+        fill="var(--ink)"
+        fontSize={10}
+        fontWeight={700}
+        textAnchor="middle"
+      >
+        {label}
+      </text>
+    </g>
+  );
+}
+
 export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
   {
     users: Users,
@@ -462,6 +556,7 @@ export const nodeCatalogue: Partial<Record<NodeId, ComponentType<NodeProps>>> =
     dns: Dns,
     cdn: Cdn,
     lb: Lb,
+    blob: Blob,
     queue: Queue,
     app: App,
     cache: Cache,

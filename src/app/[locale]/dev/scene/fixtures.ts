@@ -43,6 +43,15 @@ export const stages = {
       db: { x: 482, y: 302 },
     },
   },
+  napkin: {
+    nodes: ["users", "app", "db", "cdn", "blob"],
+    layout: {
+      users: { x: 125, y: 300 },
+      app: { x: 300, y: 170 },
+      db: { x: 470, y: 215 },
+      cdn: { x: 300, y: 355 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -102,6 +111,27 @@ function load(
     { id: "p99", value: p99, unit: "ms", health: health.p95(p99) },
     { id: "throughput", value: rps, unit: "req/s" },
     { id: "busy", value: busy, unit: "%", health: health.cpu(busy) },
+  ];
+}
+
+/** Peak requests, app servers, photos per year, peak bandwidth ("?" until estimated). */
+function estimates(
+  rps?: number,
+  servers?: number,
+  tb?: number,
+  gbps?: number,
+): MetricValue[] {
+  const est = (
+    id: MetricValue["id"],
+    value: number | undefined,
+    unit?: string,
+  ): MetricValue =>
+    value === undefined ? { id, value: "unknown" } : { id, value, unit };
+  return [
+    est("peakRps", rps, "req/s"),
+    est("servers", servers),
+    est("storageYear", tb, "TB"),
+    est("bandwidth", gbps, "Gbps"),
   ];
 }
 
@@ -549,5 +579,46 @@ export const presets: Record<FlowMode, Preset> = {
         text: { en: "1 commit per 50 writes", my: "write ၅၀ ကို commit ၁ ခါ" },
       },
     ],
+  },
+  browse: {
+    stage: "napkin",
+    state: { visible: ["users", "app", "db"], mode: "browse" },
+    metrics: estimates(),
+  },
+  crowd: {
+    stage: "napkin",
+    state: {
+      visible: ["users", "app", "db"],
+      mode: "crowd",
+      extras: { servers: 15 },
+    },
+    metrics: estimates(10000, 15),
+  },
+  upload: {
+    stage: "napkin",
+    state: {
+      visible: ["users", "app", "db", "blob"],
+      mode: "upload",
+      extras: { servers: 15 },
+    },
+    metrics: estimates(10000, 15, 730),
+  },
+  views: {
+    stage: "napkin",
+    state: {
+      visible: ["users", "app", "db", "cdn", "blob"],
+      mode: "views",
+      extras: { servers: 15 },
+    },
+    metrics: estimates(10000, 15, 730, 32),
+  },
+  photoapp: {
+    stage: "napkin",
+    state: {
+      visible: ["users", "app", "db", "cdn", "blob"],
+      mode: "photoapp",
+      extras: { servers: 15, users: 10000000 },
+    },
+    metrics: estimates(10000, 15, 730, 32),
   },
 };

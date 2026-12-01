@@ -129,6 +129,7 @@ export const my: Dictionary = {
       users: "User တွေ",
       client: "Browser",
       dns: "DNS",
+      blob: "Object storage",
       app: "App Server",
       cache: "Cache",
       db: "Database",
@@ -143,6 +144,7 @@ export const my: Dictionary = {
     },
     cacheDetail: "memory ထဲမှာ",
     usersCount: "user {n}",
+    serversCount: "× {n}",
     dbCaption: "database",
     tagsLabel: "ပုံပေါ်က မှတ်ချက်တွေ",
     legend: {
@@ -174,10 +176,15 @@ export const my: Dictionary = {
       p99: "P99 ကြာချိန်",
       throughput: "Throughput",
       busy: "Server အလုပ်များမှု",
+      peakRps: "Peak request",
+      servers: "App server အရေအတွက်",
+      storageYear: "တစ်နှစ် ဓာတ်ပုံ storage",
+      bandwidth: "Peak bandwidth",
     },
     metricWords: {
       fresh: "အသစ်",
       stale: "ဟောင်း",
+      unknown: "?",
     },
   },
   notFound: {

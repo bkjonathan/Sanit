@@ -37,6 +37,14 @@ const throughputModes: FlowMode[] = [
   "fanout",
   "batch",
 ];
+const napkinNodes: NodeId[] = ["users", "app", "db", "cdn", "blob"];
+const napkinModes: FlowMode[] = [
+  "browse",
+  "crowd",
+  "upload",
+  "views",
+  "photoapp",
+];
 /** The stage each mode is drawn on: the lesson that uses it. */
 const geometryFor = (mode: FlowMode) =>
   createGeometry(
@@ -44,7 +52,9 @@ const geometryFor = (mode: FlowMode) =>
       ? journeyNodes
       : throughputModes.includes(mode)
         ? throughputNodes
-        : cachingNodes,
+        : napkinModes.includes(mode)
+          ? napkinNodes
+          : cachingNodes,
   );
 
 const ctx = (over: Partial<FlowContext> = {}): FlowContext => ({
@@ -307,5 +317,41 @@ describe("latency and throughput", () => {
   it("draws every part of a burst under reduced motion", () => {
     expect(packetsUsed([{ mode: "batch" }])).toContain("fill");
     expect(linksUsed("fanout").has("app|db")).toBe(true);
+  });
+});
+
+describe("napkin math", () => {
+  const legs = (mode: FlowMode, random: number) =>
+    programs[mode]
+      .flatMap((e) => e.emit(ctx({ random: () => random })))
+      .flatMap(legsOf);
+
+  it("sends photos to object storage and only a small row to the database", () => {
+    const upload = legs("upload", 0.5).filter((l) => l.packet === "fill");
+    expect(
+      upload.some((l) => l.to.node === "blob" && l.shape === "square"),
+    ).toBe(true);
+    const row = upload.find((l) => l.to.node === "db");
+    expect(row?.shape).toBeUndefined();
+  });
+
+  it("serves most photo views from the CDN", () => {
+    const hit = programs.views[1]?.emit(ctx({ random: () => 0.5 }))[0];
+    const miss = programs.views[1]?.emit(ctx({ random: () => 0.95 }))[0];
+    expect(legsOf(hit as Flow).some((l) => l.to.node === "blob")).toBe(false);
+    expect(legsOf(miss as Flow).some((l) => l.to.node === "blob")).toBe(true);
+  });
+
+  it("sends far more reads than writes in the full app", () => {
+    const perSecond = (everyMs: number) => 1000 / everyMs;
+    const [api, view, upload] = programs.photoapp;
+    const reads = perSecond(api?.everyMs ?? 0) + perSecond(view?.everyMs ?? 0);
+    expect(reads / perSecond(upload?.everyMs ?? 1)).toBeGreaterThan(30);
+  });
+
+  it("links the API path and the photo path", () => {
+    expect(linksUsed("photoapp")).toEqual(
+      new Set(["app|users", "app|db", "cdn|users", "blob|cdn", "app|blob"]),
+    );
   });
 });

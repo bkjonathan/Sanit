@@ -20,11 +20,15 @@ export const metricIds = [
   "p99",
   "throughput",
   "busy",
+  "peakRps",
+  "servers",
+  "storageYear",
+  "bandwidth",
 ] as const;
 export type MetricId = (typeof metricIds)[number];
 
 /** Word values (shown instead of a number). Each needs a dictionary label (`scene.metricWords`). */
-export const metricWords = ["fresh", "stale"] as const;
+export const metricWords = ["fresh", "stale", "unknown"] as const;
 export type MetricWord = (typeof metricWords)[number];
 
 export type Health = "ok" | "warn" | "bad";

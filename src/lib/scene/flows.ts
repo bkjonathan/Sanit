@@ -37,7 +37,12 @@ export type FlowMode =
   | "shed"
   | "cheaper"
   | "fanout"
-  | "batch";
+  | "batch"
+  | "browse"
+  | "crowd"
+  | "upload"
+  | "views"
+  | "photoapp";
 
 export const flowModes: readonly FlowMode[] = [
   "nocache",
@@ -65,6 +70,11 @@ export const flowModes: readonly FlowMode[] = [
   "cheaper",
   "fanout",
   "batch",
+  "browse",
+  "crowd",
+  "upload",
+  "views",
+  "photoapp",
 ];
 
 export type PacketType =
@@ -105,6 +115,8 @@ export interface SceneState {
   extras?: {
     /** Number shown in the users caption ("20,000 users"). */
     users?: number;
+    /** App servers: above 1, the app is drawn as a stack with "× n" on it. */
+    servers?: number;
   };
 }
 
@@ -641,6 +653,46 @@ const batched = () => {
   ];
 };
 
+// ---- napkin math: a photo-sharing app ------------------------------------
+//
+// Two paths: API calls (users → app → database) along the top, photos
+// (users → CDN → object storage) along the bottom.
+
+/** An API call: feed, likes, profile. */
+const apiCall = () =>
+  flow([
+    link("users", "app", "request", 600),
+    link("app", "db", "request", 380),
+    link("db", "app", "response", 380),
+    link("app", "users", "response", 600),
+  ]);
+
+/** A photo upload: the file goes to object storage, a small row to the database. */
+const photoUpload = () =>
+  flow([
+    link("users", "app", "fill", 700, { shape: "square" }),
+    link("app", "blob", "fill", 600, {
+      shape: "square",
+      fork: flow([link("app", "db", "fill", 380)]),
+    }),
+    link("blob", "app", "response", 400),
+    link("app", "users", "response", 600),
+  ]);
+
+/** A photo view: served by the CDN; now and then it has to fetch from storage. */
+const photoView = (ctx: FlowContext) =>
+  ctx.random() < 0.9
+    ? flow([
+        link("users", "cdn", "request", 420),
+        link("cdn", "users", "response", 420),
+      ])
+    : flow([
+        link("users", "cdn", "request", 420),
+        link("cdn", "blob", "miss", 520),
+        link("blob", "cdn", "response", 520),
+        link("cdn", "users", "response", 420),
+      ]);
+
 // ---- programs -----------------------------------------------------------
 
 const every = (everyMs: number, emit: Emitter["emit"]): Emitter => ({
@@ -688,6 +740,15 @@ export const programs: Record<FlowMode, Emitter[]> = {
   cheaper: [every(150, (ctx) => [lighter(ctx)])],
   fanout: [every(700, fannedOut)],
   batch: [every(1000, batched)],
+  browse: [every(330, () => [apiCall()])],
+  crowd: [every(85, () => [apiCall()])],
+  upload: [every(200, () => [apiCall()]), every(1100, () => [photoUpload()])],
+  views: [every(260, () => [apiCall()]), every(70, (ctx) => [photoView(ctx)])],
+  photoapp: [
+    every(200, () => [apiCall()]),
+    every(70, (ctx) => [photoView(ctx)]),
+    every(2600, () => [photoUpload()]),
+  ],
 };
 
 /**

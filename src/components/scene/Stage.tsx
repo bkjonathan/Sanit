@@ -140,7 +140,17 @@ export function Stage({
 
   const nodeLabel: Partial<Record<NodeId, { label: string; detail?: string }>> =
     {
-      app: { label: labels.nodes.app },
+      app: {
+        label: labels.nodes.app,
+        detail:
+          (state.extras?.servers ?? 1) > 1
+            ? interpolate(
+                labels.serversCount,
+                { n: state.extras?.servers ?? 1 },
+                locale,
+              )
+            : undefined,
+      },
       cache: { label: labels.nodes.cache, detail: labels.cacheDetail },
       crawler: { label: labels.nodes.crawler },
     };
