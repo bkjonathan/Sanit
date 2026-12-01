@@ -5,6 +5,7 @@
  */
 
 import messageQueues from "./communication/message-queues";
+import pubSubEvents from "./communication/pub-sub-events";
 import restRpcGraphql from "./communication/rest-rpc-graphql";
 import capConsistency from "./data-storage/cap-consistency";
 import consensusLeaders from "./data-storage/consensus-leaders";
@@ -48,4 +49,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/files-media": filesMedia,
   "communication/rest-rpc-graphql": restRpcGraphql,
   "communication/message-queues": messageQueues,
+  "communication/pub-sub-events": pubSubEvents,
 };
