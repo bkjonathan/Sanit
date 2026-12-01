@@ -4,6 +4,7 @@
  * fails if a file in this folder is missing from the list.
  */
 
+import indexes from "./data-storage/indexes";
 import sqlNosql from "./data-storage/sql-nosql";
 import latencyThroughput from "./foundations/latency-throughput";
 import napkinMath from "./foundations/napkin-math";
@@ -24,4 +25,5 @@ export const lessonFiles: Record<string, unknown> = {
   "scaling/caching": caching,
   "scaling/content-delivery": contentDelivery,
   "data-storage/sql-nosql": sqlNosql,
+  "data-storage/indexes": indexes,
 };
