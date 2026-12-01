@@ -36,6 +36,7 @@ import loadBalancing from "./scaling/load-balancing";
 import statelessServices from "./scaling/stateless-services";
 import verticalHorizontal from "./scaling/vertical-horizontal";
 import authentication from "./security/authentication";
+import authorization from "./security/authorization";
 
 export const lessonFiles: Record<string, unknown> = {
   "foundations/request-journey": requestJourney,
@@ -70,4 +71,5 @@ export const lessonFiles: Record<string, unknown> = {
   "architecture/sagas": sagas,
   "architecture/batch-stream": batchStream,
   "security/authentication": authentication,
+  "security/authorization": authorization,
 };
