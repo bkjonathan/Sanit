@@ -5,6 +5,7 @@
  */
 
 import monolithMicroservices from "./architecture/monolith-microservices";
+import sagas from "./architecture/sagas";
 import serviceDiscovery from "./architecture/service-discovery";
 import messageQueues from "./communication/message-queues";
 import pubSubEvents from "./communication/pub-sub-events";
@@ -64,4 +65,5 @@ export const lessonFiles: Record<string, unknown> = {
   "reliability/observability": observability,
   "architecture/monolith-microservices": monolithMicroservices,
   "architecture/service-discovery": serviceDiscovery,
+  "architecture/sagas": sagas,
 };
