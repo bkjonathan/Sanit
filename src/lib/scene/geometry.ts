@@ -244,6 +244,11 @@ export const defaultEdges: [NodeId, NodeId][] = [
   ["app", "shard"],
   ["app", "shard2"],
   ["app", "shard3"],
+  ["cache", "db"],
+  ["store", "cache"],
+  ["cache", "shard3"],
+  ["shard", "shard2"],
+  ["shard2", "shard3"],
 ];
 
 /** A point in the scene: a node's port toward another node, or an offset from a node. */

@@ -104,6 +104,28 @@ export const stages = {
       cache: { x: 300, y: 70 },
     },
   },
+  engine: {
+    nodes: [
+      "users",
+      "app",
+      "cache",
+      "store",
+      "db",
+      "shard",
+      "shard2",
+      "shard3",
+    ],
+    layout: {
+      users: { x: 100, y: 330 },
+      app: { x: 235, y: 215 },
+      cache: { x: 330, y: 85 },
+      store: { x: 500, y: 110 },
+      db: { x: 480, y: 290 },
+      shard: { x: 400, y: 320 },
+      shard2: { x: 495, y: 290 },
+      shard3: { x: 585, y: 260 },
+    },
+  },
 } satisfies Record<string, DemoStage>;
 
 export interface Preset {
@@ -703,6 +725,7 @@ export const presets: Record<FlowMode, Preset> = {
   ...deliveryPresets(),
   ...storePresets(),
   ...indexPresets(),
+  ...enginePresets(),
 };
 
 /** Load balancing: one preset per mode, server 2 down where it matters. */
@@ -874,5 +897,43 @@ function indexPresets(): Record<"fullscan" | "indexseek" | "writeamp", Preset> {
     fullscan: at("fullscan", tiles(2300, 50000000, 95)),
     indexseek: at("indexseek", tiles(3, 12, 15)),
     writeamp: at("writeamp", tiles(40, 12, 55)),
+  };
+}
+
+/** Storage engines: in place, write-ahead log, and an LSM tree. */
+function enginePresets(): Record<
+  "inplace" | "wal" | "replay" | "lsmwrite" | "lsmread" | "compact",
+  Preset
+> {
+  const tiles = (writes: number, files: number): MetricValue[] => [
+    { id: "writes", value: writes },
+    { id: "filesRead", value: files },
+  ];
+  const btree: NodeId[] = ["users", "app", "cache", "store", "db"];
+  const lsm: NodeId[] = [
+    "users",
+    "app",
+    "cache",
+    "store",
+    "shard",
+    "shard2",
+    "shard3",
+  ];
+  const at = (
+    mode: FlowMode,
+    visible: NodeId[],
+    metrics: MetricValue[],
+  ): Preset => ({
+    stage: "engine",
+    state: { visible, mode },
+    metrics,
+  });
+  return {
+    inplace: at("inplace", ["users", "app", "db"], tiles(2000, 1)),
+    wal: at("wal", btree, tiles(20000, 1)),
+    replay: at("replay", btree, tiles(0, 1)),
+    lsmwrite: at("lsmwrite", lsm, tiles(100000, 1)),
+    lsmread: at("lsmread", lsm, tiles(100000, 3)),
+    compact: at("compact", lsm, tiles(80000, 2)),
   };
 }

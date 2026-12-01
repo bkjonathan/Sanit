@@ -73,6 +73,10 @@ const stageOf: [readonly FlowMode[], NodeId[]][] = [
     ["users", "app", "db", "store", "cache"],
   ],
   [
+    ["inplace", "wal", "replay", "lsmwrite", "lsmread", "compact"],
+    ["users", "app", "cache", "store", "db", "shard", "shard2", "shard3"],
+  ],
+  [
     ["farorigin", "edgehit", "purge", "passthrough", "swr"],
     ["users", "cdn", "app", "db"],
   ],
@@ -549,5 +553,24 @@ describe("indexes", () => {
 
   it("updates every index on a write", () => {
     expect(atDb("writeamp", 1).length).toBeGreaterThan(1);
+  });
+});
+
+describe("storage engines", () => {
+  const legs = (mode: FlowMode, i = 0) =>
+    (programs[mode][i]?.emit(ctx()) ?? []).flatMap(legsOf);
+
+  it("acknowledges a logged write before the data files are touched", () => {
+    const write = legs("wal");
+    expect(write.some((l) => l.to.node === "store")).toBe(true);
+    expect(write.some((l) => l.to.node === "db")).toBe(false);
+    expect(legs("wal", 1).some((l) => l.to.node === "db")).toBe(true);
+  });
+
+  it("checks newer files before older ones on an LSM read", () => {
+    const read = legs("lsmread", 1)
+      .filter((l) => l.from.node === "app")
+      .map((l) => l.to.node);
+    expect(read.indexOf("shard3")).toBeLessThan(read.indexOf("shard2"));
   });
 });

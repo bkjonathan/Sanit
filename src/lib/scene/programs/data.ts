@@ -8,6 +8,7 @@ import {
   type FlowContext,
   type FlowLeg,
   flow,
+  hold,
   link,
   pick,
   ring,
@@ -25,6 +26,13 @@ export const dataModes = [
   "fullscan",
   "indexseek",
   "writeamp",
+  // storage engines
+  "inplace",
+  "wal",
+  "replay",
+  "lsmwrite",
+  "lsmread",
+  "compact",
 ] as const;
 export type DataMode = (typeof dataModes)[number];
 
@@ -101,6 +109,84 @@ const writeAmp = () =>
     link("app", "users", "response", 520),
   ]);
 
+// ---- storage engines ---------------------------------------------------------
+//
+// Inside one database: the engine (app), memory (cache), the write-ahead log
+// (store), data files (db) and, for an LSM tree, sorted files (shards).
+
+const write = (legs: FlowLeg[]) =>
+  flow([
+    link("users", "app", "fill", 480, { shape: "square" }),
+    ...legs,
+    link("app", "users", "response", 480),
+  ]);
+
+/** Each write seeks out its page in the data file and rewrites it there. */
+const inPlace = () =>
+  write([
+    link("app", "db", "fill", 320, { shape: "square" }),
+    hold({ node: "db", dy: -8 }, "fill", 700),
+    link("db", "app", "response", 320),
+  ]);
+
+/** Append to the log, update the page in memory, acknowledge. Pages reach disk later. */
+const walWrite = () =>
+  write([
+    link("app", "store", "fill", 280, { shape: "square" }),
+    link("store", "app", "response", 220, {
+      fork: flow([link("app", "cache", "fill", 300, { shape: "square" })]),
+    }),
+  ]);
+
+/** A checkpoint: memory writes its changed pages to the data files in one batch. */
+const checkpoint = () =>
+  flow([
+    link("cache", "db", "fill", 900, { shape: "square" }),
+    ring({ node: "db", dy: -8 }, "fill", 400),
+  ]);
+
+/** After a crash: replay the log into memory. */
+const replayLog = (i: number) =>
+  flow([link("store", "cache", "fill", 700, { shape: "square" })], i * 140);
+
+/** LSM: the write goes to the log and the in-memory table; nothing else. */
+const lsmWrite = () =>
+  write([
+    link("app", "store", "fill", 260, { shape: "square" }),
+    link("store", "app", "response", 200, {
+      fork: flow([link("app", "cache", "fill", 280, { shape: "square" })]),
+    }),
+  ]);
+
+/** The memtable is full: write it out as a new sorted file. */
+const flush = () =>
+  flow([
+    link("cache", "shard3", "fill", 1000, { shape: "square" }),
+    ring({ node: "shard3", dy: -6 }, "fill", 400),
+  ]);
+
+/** A read checks memory, then the files from newest to oldest, until it finds the key. */
+const lsmRead = () =>
+  flow([
+    link("users", "app", "request", 480),
+    link("app", "cache", "miss", 260),
+    link("cache", "app", "miss", 220),
+    link("app", "shard3", "miss", 320),
+    link("shard3", "app", "miss", 300),
+    link("app", "shard2", "request", 320),
+    link("shard2", "app", "response", 300),
+    link("app", "users", "response", 480),
+  ]);
+
+/** Compaction: two older files are merged into one, dropping overwritten keys. */
+const compact = () => [
+  flow([
+    link("shard", "shard2", "fill", 1100, { shape: "square" }),
+    ring({ node: "shard2", dy: -6 }, "fill", 500),
+  ]),
+  flow([link("shard3", "shard2", "fill", 1100, { shape: "square" })], 200),
+];
+
 export const dataPrograms: Record<DataMode, Emitter[]> = {
   sqlquery: [every(240, (ctx) => [sqlQuery(ctx)])],
   docread: [every(240, () => [docRead()])],
@@ -110,4 +196,12 @@ export const dataPrograms: Record<DataMode, Emitter[]> = {
   fullscan: [every(420, () => [fullScan()])],
   indexseek: [every(200, () => [indexSeek()])],
   writeamp: [every(200, () => [indexSeek()]), every(600, () => [writeAmp()])],
+  inplace: [every(260, () => [inPlace()])],
+  wal: [every(120, () => [walWrite()]), every(3000, () => [checkpoint()])],
+  replay: [
+    every(2400, () => Array.from({ length: 8 }, (_, i) => replayLog(i))),
+  ],
+  lsmwrite: [every(90, () => [lsmWrite()]), every(2600, () => [flush()])],
+  lsmread: [every(90, () => [lsmWrite()]), every(600, () => [lsmRead()])],
+  compact: [every(110, () => [lsmWrite()]), every(3200, compact)],
 };
