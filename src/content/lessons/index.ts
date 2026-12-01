@@ -10,6 +10,7 @@ import replication from "./data-storage/replication";
 import sharding from "./data-storage/sharding";
 import sqlNosql from "./data-storage/sql-nosql";
 import storageEngines from "./data-storage/storage-engines";
+import uniqueIds from "./data-storage/unique-ids";
 import latencyThroughput from "./foundations/latency-throughput";
 import napkinMath from "./foundations/napkin-math";
 import requestJourney from "./foundations/request-journey";
@@ -34,4 +35,5 @@ export const lessonFiles: Record<string, unknown> = {
   "data-storage/replication": replication,
   "data-storage/sharding": sharding,
   "data-storage/consistent-hashing": consistentHashing,
+  "data-storage/unique-ids": uniqueIds,
 };
